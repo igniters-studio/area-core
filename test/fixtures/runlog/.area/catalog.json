@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "name": "app_opened",
+      "params": [
+        {
+          "name": "entry_point",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "icon",
+            "notification",
+            "link",
+            "widget",
+            "shortcut",
+            "other"
+          ]
+        },
+        {
+          "name": "is_first_launch",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "aha_moment_reached",
+      "params": [
+        {
+          "name": "aha_version",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "workout_saved",
+      "params": [
+        {
+          "name": "workout_kind",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "run",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "onboarding_started",
+      "params": [
+        {
+          "name": "onboarding_version",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "onboarding_completed",
+      "params": [
+        {
+          "name": "onboarding_version",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "permission_granted",
+      "params": [
+        {
+          "name": "permission_type",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "notifications",
+            "location"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "permission_denied",
+      "params": []
+    },
+    {
+      "name": "notification_opened",
+      "params": [
+        {
+          "name": "notification_type",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "reminder",
+            "weekly_digest"
+          ]
+        },
+        {
+          "name": "delivery_type",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "local"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paywall_shown",
+      "params": [
+        {
+          "name": "paywall_trigger",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "run_limit"
+          ]
+        },
+        {
+          "name": "premium",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ShareTapped",
+      "params": []
+    }
+  ]
+}

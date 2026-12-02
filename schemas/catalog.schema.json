@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/igniters-studio/area-core/schemas/catalog.schema.json",
+  "title": "area-core event catalog",
+  "description": "The events the app's code defines, with their properties: the input of the checks. Generated from the code by the app's own script when it has one; otherwise derived from the code by the area-audit or area-plan skill, which says so. Never a list kept by hand. Keys other than these are allowed and ignored.",
+  "type": "object",
+  "required": [
+    "version",
+    "events"
+  ],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Version of this format."
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "params"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name the app sends."
+          },
+          "params": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "type",
+                "required"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "enum": [
+                    "string",
+                    "number",
+                    "integer",
+                    "boolean"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "enum": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  },
+                  "description": "The closed list of values, when the code closes it."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

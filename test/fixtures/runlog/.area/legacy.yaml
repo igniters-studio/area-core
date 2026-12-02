@@ -1,0 +1,7 @@
+area_version: 0.3.0
+adopted_at: 2026-11-01
+events:
+  workout_saved:
+    as: core_action_completed
+    properties:
+      workout_kind: core_action_type

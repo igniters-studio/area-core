@@ -1,0 +1,16 @@
+version: 0.1.0
+app:
+  name: Runlog
+  platform: both
+  sector: health_fitness
+  frequency: weekly
+business_model:
+  summary: Free to log runs; a Pro plan unlocks training plans.
+  paid_tiers: [free, pro]
+questions:
+  - id: q1
+    text: Do runners who allow notifications come back more often?
+validation:
+  by_owner: true
+  date: 2026-11-02
+sources: []

@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { mapCatalog } from '../src/mapping.ts';
+import { validateAgainst } from '../src/schemas.ts';
+import { score } from '../src/score.ts';
+import type { Inventory } from '../src/types.ts';
+import { catalogOf, ROOT, runlog } from './helpers.ts';
+
+const verdicts = (d: ReturnType<typeof score>, key: 'events' | 'kpis') =>
+  Object.fromEntries((d[key] as { verdict: string; id?: string; event?: string }[]).map((x) => [x.id ?? x.event, x.verdict]));
+
+const inventory = (): Inventory => JSON.parse(readFileSync(`${ROOT}schemas/examples/inventory.json`, 'utf8'));
+
+test('score from the catalog and the plan: events, KPIs and pillars', () => {
+  const { mapping, named, project } = runlog();
+  const d = score({ mapping, named: named.events, plan: project.plan, context: project.context, now: new Date('2026-12-02T00:00:00Z') });
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+  assert.equal(d.basis, 'catalog');
+  assert.deepEqual(d.unchecked, ['foundations', 'surfaces', 'semantics']);
+  const events = verdicts(d, 'events');
+  assert.equal(events.core_action_completed, 'correct');
+  assert.equal(events.permission_denied, 'incomplete');
+  assert.equal(events.notification_opened, 'wrong');
+  assert.equal(events.satisfaction_prompt_answered, 'missing');
+  assert.equal(events.onboarding_step_completed, 'not_applicable');
+  assert.equal(events.screen_viewed, 'not_applicable');
+  assert.deepEqual(d.score.mvt, { correct: 6, expected: 9 });
+  const legacy = d.events.find((e) => e.event === 'core_action_completed')!;
+  assert.equal(legacy.app_event, 'workout_saved');
+  assert.equal(legacy.status, 'legacy');
+
+  const kpis = verdicts(d, 'kpis');
+  assert.equal(kpis.core_usage_rate, 'measurable', 'a legacy event counts as its AREA entry');
+  assert.equal(kpis.permission_acceptance_rate, 'partial');
+  assert.equal(kpis.onboarding_step_dropoff, 'not_applicable', 'its input is skipped in the plan');
+  assert.equal(kpis.advocacy_intent_rate, 'not_measurable');
+  assert.equal(kpis.nps, 'not_applicable');
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(d.score.pillars).map(([p, s]) => [p, s.verdict])),
+    { activation: 'measurable', retention: 'measurable', engagement: 'measurable', advocacy: 'not_measurable' },
+  );
+  assert.equal(d.aha_version, 'second-run-7d');
+  assert.deepEqual(d.app_events, [
+    { name: 'paywall_shown', status: 'app_defined', question: 'Which limits make runners see the paywall?' },
+    { name: 'ShareTapped', status: 'error', question: null },
+  ]);
+});
+
+test('score: a legacy event missing a required property makes its KPIs partial', () => {
+  const legacy = { area_version: '0.3.0', adopted_at: '2026-11-01', events: { session_began: { as: 'app_opened' } } };
+  const catalog = catalogOf(
+    { name: 'session_began', params: [{ name: 'entry_point', type: 'string', required: true, enum: ['icon'] }] },
+    { name: 'aha_moment_reached', params: [{ name: 'aha_version', type: 'string', required: true }] },
+    { name: 'core_action_completed', params: [{ name: 'core_action_type', type: 'string', required: true }] },
+  );
+  const { project } = runlog();
+  const d = score({ mapping: mapCatalog(catalog, legacy), named: [], plan: project.plan });
+  const kpis = verdicts(d, 'kpis');
+  assert.equal(kpis.activation_rate, 'partial');
+  assert.ok(d.kpis.find((k) => k.id === 'activation_rate')!.reasons.includes('session_began does not carry is_first_launch'));
+  assert.equal(kpis.core_usage_rate, 'measurable');
+  assert.equal(verdicts(d, 'events').app_opened, 'incomplete');
+});
+
+test('score without a plan: mechanics inferred, core definitions unknown', () => {
+  const { mapping, named } = runlog();
+  const d = score({ mapping, named: named.events });
+  assert.deepEqual(d.unchecked, ['plan', 'foundations', 'surfaces', 'semantics']);
+  assert.equal(d.mechanics.find((m) => m.id === 'notifications')!.source, 'inferred');
+  assert.equal(verdicts(d, 'kpis').core_usage_rate, 'partial');
+  assert.equal(verdicts(d, 'kpis').advocacy_intent_rate, 'not_measurable', 'no satisfaction question, NPS or invitation is sent');
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+});
+
+test('score from an inventory: Foundations, surfaces and semantics', () => {
+  const { mapping, named, project } = runlog();
+  const d = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory: inventory() });
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+  assert.equal(d.basis, 'inventory');
+  assert.deepEqual(d.unchecked, []);
+  assert.deepEqual(Object.fromEntries(d.foundations.map((f) => [f.id, f.verdict])), {
+    identity: 'met',
+    common_properties: 'incomplete',
+    consent: 'met',
+    test_data: 'incomplete',
+  });
+  const common = d.foundations.find((f) => f.id === 'common_properties')!;
+  assert.deepEqual(common.findings, ['user_plan is never updated when the state changes']);
+  const events = verdicts(d, 'events');
+  assert.equal(events.core_action_completed, 'coverage_gap', 'the widget does not send it; the background import is not a user path');
+  const core = d.events.find((e) => e.event === 'core_action_completed')!;
+  assert.deepEqual([core.surfaces_covered, core.surfaces_expected], [1, 2]);
+  assert.equal(events.permission_granted, 'wrong');
+  assert.equal(verdicts(d, 'kpis').core_usage_rate, 'partial');
+  assert.ok(d.kpis.find((k) => k.id === 'activation_rate')!.reasons.some((r) => r.startsWith('Foundations: test data')));
+});
+
+test('score from an inventory: a required consent without a gate is missing', () => {
+  const { mapping, named, project } = runlog();
+  const plan = structuredClone(project.plan!);
+  plan.mechanics.consent = { present: true };
+  const d = score({ mapping, named: named.events, plan, inventory: inventory() });
+  assert.equal(d.foundations.find((f) => f.id === 'consent')!.verdict, 'missing');
+  assert.equal(verdicts(d, 'events').analytics_consent_granted, 'missing');
+});
+
+test('score: an unobserved Foundation stays unchecked, it is never read as missing', () => {
+  const { mapping, named, project } = runlog();
+  const inv = inventory();
+  inv.foundations.common_properties = null;
+  inv.foundations.consent.gate.present = null;
+  const plan = structuredClone(project.plan!);
+  plan.mechanics.consent = { present: true };
+  const d = score({ mapping, named: named.events, plan, inventory: inv });
+  assert.equal(d.foundations.find((f) => f.id === 'common_properties')!.verdict, 'unchecked');
+  assert.equal(d.foundations.find((f) => f.id === 'consent')!.verdict, 'unchecked');
+});
+
+test('score from an inventory: an event defined but never sent is missing; a wrong event keeps its surfaces', () => {
+  const { mapping, named, project } = runlog();
+  const inv = inventory();
+  inv.events.find((e) => e.name === 'aha_moment_reached')!.sent = false;
+  inv.events.find((e) => e.name === 'permission_granted')!.surfaces = [
+    { action: 'ask', location: { file: 'a.ts', line: 1 }, emits: true },
+    { action: 'ask', location: { file: 'b.ts', line: 1 }, emits: false },
+  ];
+  const d = score({ mapping, named: named.events, plan: project.plan, inventory: inv });
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+  assert.equal(verdicts(d, 'events').aha_moment_reached, 'missing');
+  assert.equal(verdicts(d, 'kpis').activation_rate, 'not_measurable');
+  const granted = d.events.find((e) => e.event === 'permission_granted')!;
+  assert.deepEqual([granted.verdict, granted.surfaces_covered, granted.surfaces_expected], ['wrong', 1, 2]);
+});

@@ -1,0 +1,36 @@
+name: Release
+
+# Publishes area-core to npm, with provenance, when a version tag (v0.1.0…) is pushed. The tag must
+# match package.json, and the plugin's version and pinned npx commands must follow it.
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: corepack enable
+      - run: yarn install --immutable
+      - name: The tag, the package and the plugin name one version
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          test "v$VERSION" = "$GITHUB_REF_NAME"
+          test "$(node -p 'require("./.claude-plugin/plugin.json").version')" = "$VERSION"
+          grep -q "area-core@$VERSION" .claude-plugin/plugin.json
+      - run: yarn check
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
