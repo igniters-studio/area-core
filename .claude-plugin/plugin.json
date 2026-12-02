@@ -1,0 +1,37 @@
+{
+  "name": "area-core",
+  "version": "0.1.0",
+  "description": "Plan, audit and fix a React Native / Expo app's analytics tracking with the AREA Framework: deterministic checks, KPI verdicts per pillar, a read-only MCP server, and an optional warning on changed screens without tracking.",
+  "homepage": "https://github.com/igniters-studio/area-core",
+  "repository": "https://github.com/igniters-studio/area-core",
+  "license": "Apache-2.0",
+  "keywords": ["analytics", "tracking", "react-native", "expo", "audit", "area-framework"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "area": {
+      "command": "npx",
+      "args": ["--yes", "area-core@0.1.0", "mcp"]
+    }
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx --yes area-core@0.1.0 scan --changed --hook || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "userConfig": {
+    "analytics_guard": {
+      "type": "boolean",
+      "title": "Warn on screens without tracking",
+      "description": "At the end of a turn, warns when a changed screen adds interaction without any tracking call. Never blocks. false turns it off.",
+      "default": true
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "area-core",
+  "owner": {
+    "name": "Kevin Tersigni"
+  },
+  "metadata": {
+    "description": "area-core: the AREA Framework applied to a mobile app's repo.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "area-core",
+      "source": "./",
+      "description": "Plan, audit and fix a React Native / Expo app's analytics tracking with the AREA Framework: deterministic checks, KPI verdicts per pillar, a read-only MCP server, and an optional warning on changed screens without tracking."
+    }
+  ]
+}

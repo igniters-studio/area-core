@@ -1,0 +1,156 @@
+# area-core
+
+**Le [framework AREA](https://github.com/igniters-studio/area-framework), appliqué au repo d'une app mobile.**
+
+AREA dit quoi tracker et pourquoi. area-core vérifie qu'une app le fait, et dit quels KPI son tracking permet déjà de lire.
+
+`v0.1.0` · AREA `0.3.0` · [Apache 2.0](LICENSE) · [English](README.md) · Français
+
+Pensé d'abord pour React Native et Expo, il a trois parties :
+
+- **Une ligne de commande déterministe**, `area-core`, sans LLM :
+  - contrôle le nommage et le Minimum Viable Tracking ;
+  - donne un verdict pour chaque KPI ;
+  - note chaque pilier ;
+  - vérifie que la liste legacy reste fermée.
+- **Trois skills**, au format Agent Skills :
+  - `area-plan` écrit le plan de tracking ;
+  - `area-audit` lit le code et écrit le diagnostic ;
+  - `area-fix` traduit les recommandations en code.
+- **Un serveur MCP en lecture seule**, `area-core mcp`. Il sert à n'importe quel agent le registre AREA et le contrôle de nommage.
+
+area-core lit AREA dans le package [`area-framework`](https://www.npmjs.com/package/area-framework), épinglé sur une version exacte, jamais dans une copie. Chaque version d'area-core suit une version d'AREA, et `area-core --version` affiche les deux.
+
+## Documentation
+
+| Guide | Contenu |
+| --- | --- |
+| [Démarrer](docs/fr/getting-started.md) | D'une app sans AREA à un plan, un score et des contrôles en CI, app neuve ou existante |
+| [La ligne de commande](docs/fr/cli.md) | Chaque commande et option, avec des sorties réelles, les codes de sortie et une recette de CI |
+| [Les skills](docs/fr/skills.md) | Ce que font, demandent et écrivent `area-plan`, `area-audit` et `area-fix` |
+| [Les fichiers](docs/fr/files.md) | Tout le contenu de `.area/`, champ par champ |
+| [Comment le score est décidé](docs/fr/scoring.md) | Les règles derrière chaque verdict |
+| [Le serveur MCP](docs/fr/mcp.md) | Ses outils, et comment l'ajouter à un agent |
+
+Les guides existent aussi [en anglais](docs/getting-started.md).
+
+## Installation
+
+**Dans une app**, en dépendance de développement, pour que les contrôles tournent de la même façon en CI :
+
+```bash
+npm install --save-dev --save-exact area-core
+npx area-core --help
+```
+
+**Dans Claude Code**, en plugin. Il apporte les skills, le serveur MCP et un avertissement facultatif :
+
+```bash
+claude plugin marketplace add igniters-studio/area-core
+claude plugin install area-core@area-core
+```
+
+L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modifié qui ajoute une interaction sans aucun appel de tracking. Il ne bloque jamais, et l'option `analytics_guard` du plugin, mise à `false`, le coupe.
+
+**Pour un autre agent** :
+- les skills : `npx skills add igniters-studio/area-core` ;
+- le serveur MCP : `npx --yes area-core@0.1.0 mcp`, en stdio.
+
+## Les fichiers d'une app
+
+Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'app, versionné avec le code :
+
+| Fichier | Contenu | Écrit par |
+| --- | --- | --- |
+| `.area/plan.yaml` | Le plan de tracking au sens d'AREA (détail sous le tableau) | `area-plan`, validé par le propriétaire de l'app |
+| `.area/context.yaml` | Ce que le code ne montre pas : l'app, son modèle économique, les objectifs et questions du propriétaire, les sources dont il est tiré | `area-plan` |
+| `.area/legacy.yaml` | Les events que l'app envoyait déjà quand elle a adopté AREA, au [format d'AREA](https://github.com/igniters-studio/area-framework/blob/main/spec/fr/mvt.md) | `area-plan`, une fois |
+| `.area/sources/` | Les documents dont vient le contexte, un PRD par exemple | le propriétaire de l'app |
+| `.area/catalog.json` | Le catalogue d'events : les events et propriétés que le code définit | le code de l'app, par un générateur |
+| `.area/audit/inventory.json` | Ce que fait le code : des faits, jamais de verdict | `area-core scan`, puis `area-audit` |
+| `.area/audit/diagnostic.json` | Les verdicts, le score, le plan d'action | `area-core score`, puis `area-audit` |
+
+Le plan de tracking contient :
+- l'objectif de chaque pilier ;
+- l'action cœur et le moment aha ;
+- les fenêtres de mesure ;
+- les mécaniques présentes ;
+- les listes fermées et les events propres à l'app, chacun avec la question à laquelle il répond.
+
+Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.1.0` aujourd'hui.
+
+### Le catalogue d'events
+
+Les contrôles lisent les events dans un catalogue que génère le code, jamais dans une liste tenue à la main. Son format est celui de l'exemple en anglais du [README](README.md#the-event-catalog). Toute autre clé est permise et ignorée. Son chemin est donné par `catalog` dans le plan, et vaut `.area/catalog.json` par défaut. Si l'app n'a pas de générateur, `area-audit` écrit le catalogue à partir du code et le signale dans son rapport.
+
+## La ligne de commande
+
+Ses commandes :
+
+| Commande | Rôle |
+| --- | --- |
+| `area-core check` | Les trois contrôles du catalogue : `names`, `plan` et `legacy-closure` |
+| `area-core score` | Le score : Minimum Viable Tracking et verdicts des KPI |
+| `area-core validate <fichier>...` | Valide des fichiers contre les schémas ; `legacy.yaml` passe par le validateur d'AREA |
+| `area-core scan` | Lit le code : stack, écrans, imports de SDK, vues d'écran manuelles |
+| `area-core scan --changed` | Les écrans modifiés qui ajoutent une interaction sans tracking |
+| `area-core mcp` | Le serveur MCP (stdio, lecture seule) |
+
+Chaque commande prend `--root <dossier>` (l'app, le dossier courant par défaut) et `--json`.
+
+Codes de sortie :
+- `0` : aucun contrôle n'a trouvé d'erreur ; un avertissement ou un point à relire ne fait pas échouer ;
+- `1` : un contrôle a trouvé une erreur ;
+- `2` : la commande ne peut pas tourner.
+
+- **`check names`** donne un statut à chaque event du catalogue :
+  - `area` : un event défini par AREA ;
+  - `legacy` : un event de `.area/legacy.yaml`. Il garde son nom et compte comme l'event AREA qu'il remplit ;
+  - `app_defined` : un event propre à l'app, au nom conforme ;
+  - `error` : un event propre à l'app, hors liste legacy, dont le nom enfreint une règle.
+
+  Il contrôle aussi les noms de propriétés, le préfixe `is_` ou `has_` des booléens, la longueur des valeurs, et 25 propriétés au plus par event.
+- **`check plan`** confronte le catalogue au plan :
+  - les events du socle et ceux des mécaniques présentes sont envoyés. Un event à condition peut être écarté dans le plan, avec sa raison ;
+  - chaque event AREA porte ses propriétés requises, du bon type, avec des valeurs prises dans les listes fermées. Un event legacy est lu à travers sa correspondance ;
+  - les listes propres à l'app sont celles du plan ;
+  - chaque event de l'app y est écrit avec sa question ;
+  - chaque mécanique y est déclarée, présente ou absente.
+- **`check legacy-closure`** prouve par l'historique git que la liste legacy est fermée depuis `adopted_at`. La référence est la liste telle que commitée ce jour-là ou avant. Ensuite :
+  - modifier `area_version` ou `adopted_at` est une erreur ;
+  - un retrait est un avertissement ;
+  - un ajout est signalé **à relire**. AREA ne permet un ajout que pour l'ancien nom d'une entrée qu'il a renommée, et il ne publie pas encore ses renommages en données : area-core ne peut donc ni accepter ni refuser l'ajout, c'est à une personne de le vérifier ;
+  - un clone superficiel fait échouer le contrôle, faute d'historique. Il ne passe jamais en silence. En CI : `fetch-depth: 0`.
+- **`score`** écrit la partie déterministe du diagnostic :
+  - les Fondations (identité, propriétés communes, consentement, données de test séparées), chacune `met`, `incomplete`, `missing` ou `unchecked` ;
+  - le verdict de chaque event AREA ;
+  - le verdict AREA de chaque KPI (`measurable`, `partial`, `not_measurable`), avec ses raisons ;
+  - le score : la part des events attendus du Minimum Viable Tracking qui sont corrects, et, par pilier, le verdict de son KPI de référence.
+
+  Un event legacy compte comme l'event AREA qu'il remplit. S'il lui manque une propriété requise, les KPI qui en ont besoin passent en `partial`. Sans inventaire d'audit, le diagnostic dit ce qu'il n'a pas pu contrôler (`unchecked`). Le score est entièrement public : il n'a pas de partie cachée.
+- **`scan`** lit le code sans l'interpréter. Il trouve :
+  - la stack ;
+  - les écrans d'Expo Router ;
+  - les imports d'un SDK d'analytics hors de l'adaptateur. L'adaptateur est un dossier nommé `analytics`, ou les chemins donnés par `adapter` dans le plan ;
+  - les vues d'écran envoyées à la main.
+
+  `--inventory <fichier>` écrit le squelette d'un inventaire, que complète `area-audit`.
+
+## Le serveur MCP
+
+Il est en lecture seule : aucun fichier, aucun réseau, rien d'écrit. Il sert le registre AREA de sa version, avec cinq outils :
+- `get_framework` ;
+- `get_naming_rules` ;
+- `check_name` ;
+- `candidate_events` : les events qu'un ensemble de mécaniques rend obligatoires ;
+- `get_entry`.
+
+Le raisonnement reste à l'agent. La configuration est celle du [README en anglais](README.md#the-mcp-server).
+
+## Contribuer
+
+Les questions et idées vont dans les discussions d'[area-framework](https://github.com/igniters-studio/area-framework/discussions). Pour travailler sur le repo : `corepack enable`, `yarn install`, puis `yarn check`. Il faut Node 22.18 ou plus récent.
+
+## Licence
+
+[Apache 2.0](LICENSE). Le registre AREA que lit area-core est versé au domaine public ([CC0 1.0](https://github.com/igniters-studio/area-framework/blob/main/registry/LICENSE)). Voir [NOTICE](NOTICE).

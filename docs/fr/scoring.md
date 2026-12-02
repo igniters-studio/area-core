@@ -1,0 +1,84 @@
+# Comment le score est décidé
+
+`area-core score` applique les règles d'AREA au catalogue d'events et au plan, et à l'inventaire de l'audit quand il y en a un. Chaque règle ci-dessous est dans [`src/score.ts`](../../src/score.ts) et couverte par des tests. Aucun verdict ne dépend d'un LLM. Le score est entièrement public : rien n'est réservé à un autre produit.
+
+## 1. Quelles mécaniques l'app contient
+
+Pour chaque mécanique d'AREA (onboarding, autorisations, notifications, parrainage…), la présence vient de la première source qui répond :
+
+1. **Le plan** (`mechanics.<id>.present`) : la décision du propriétaire de l'app.
+2. **L'inventaire de l'audit** : ce que montre le code, avec des preuves.
+3. **Le catalogue** : la mécanique est déduite présente quand l'un de ses events est défini.
+
+Chaque diagnostic enregistre quelle source a répondu pour chaque mécanique (`mechanics[].source`).
+
+## 2. Quels events sont attendus
+
+| Event | Attendu quand |
+| --- | --- |
+| Le socle : `app_opened`, `aha_moment_reached`, `core_action_completed` | Toujours. |
+| `analytics_consent_granted` | La mécanique `consent` est présente, c'est-à-dire que la réglementation exige un consentement. |
+| Les events d'une mécanique | La mécanique est présente, sauf si le plan écarte l'un de ses events à condition, avec sa raison. |
+
+Un event qui n'est pas attendu est `not_applicable`, et sort du score.
+
+## 3. Le verdict de chaque event attendu
+
+L'app remplit un event AREA soit sous son nom AREA, soit par un event legacy. Un event legacy compte comme l'event AREA qu'il remplit, avec ses propriétés et ses valeurs traduites. La première règle qui s'applique donne le verdict :
+
+| Verdict | Quand | Compte comme |
+| --- | --- | --- |
+| `missing` | Aucun event ne le remplit, ou l'inventaire dit qu'aucun code ne l'envoie (`sent: false`). | un manque |
+| `wrong` | Une valeur hors de la liste fermée d'AREA, une propriété du mauvais type, ou un problème sémantique relevé par l'audit (il part avant le résultat, une annulation envoyée à la simple fermeture, un doublon…). | un manque |
+| `incomplete` | Une propriété requise manque. | un manque |
+| `coverage_gap` | L'audit a trouvé des surfaces de l'action qui ne l'envoient pas. Les chemins que l'utilisateur ne déclenche pas, comme une synchronisation en arrière-plan, sont laissés de côté. | un manque |
+| `correct` | Aucun des cas ci-dessus. | correct |
+
+Le **Minimum Viable Tracking** est le nombre d'events attendus `correct` sur l'ensemble des events attendus.
+
+## 4. Les Fondations
+
+Elles viennent de l'inventaire de l'audit. Un champ laissé à `null` n'a pas été observé, et n'est jamais lu comme manquant.
+
+| Fondation | `missing` | `incomplete` |
+| --- | --- | --- |
+| Identité | — | L'utilisateur est identifié par un email ; l'identifiant ne vient pas du système d'authentification ; un identifiant qui change n'est pas relié au précédent ; avec des comptes, pas de réinitialisation à la déconnexion. |
+| Propriétés communes | Aucune de `app_version`, `platform`, `environment` n'est définie. | L'une d'elles manque ; `user_plan` (quand l'app a des paliers payants) ou `is_trial` (quand elle a un essai) manque ou n'est jamais mis à jour. |
+| Consentement, quand il est requis | Aucun verrou de consentement. | Le verrou est ouvert par défaut ; les events d'avant le consentement sont mis en file d'attente au lieu d'être jetés ; un chemin envoie avant le consentement. |
+| Données de test | Ni environnement séparé, ni détection à l'exécution. | Pas de propriété `environment` ni de projet séparé ; l'environnement est fixé à la compilation, donc une build TestFlight envoie comme la production ; l'équipe n'est pas marquée avec `is_internal`. |
+
+Chaque Fondation est `met`, `incomplete`, `missing` ou `unchecked`. Sans inventaire, les quatre sont `unchecked`.
+
+## 5. Le verdict de chaque KPI
+
+AREA donne à chaque KPI ses entrées, ses propriétés requises, et parfois les mécaniques dont il a besoin. area-core tire le verdict d'un KPI du premier cas qui s'applique :
+
+1. **Les mécaniques.** Si le KPI a besoin de mécaniques et que l'app n'en a aucune, le KPI est `not_applicable`. Pour le KPI de référence d'un pilier, il est plutôt `not_measurable` : l'Advocacy demande une question de satisfaction, un NPS ou une invitation.
+2. **Les entrées.** Une entrée qui vient d'une mécanique que l'app n'a pas est une alternative, pas une exigence. L'Advocacy, par exemple, lit celles de ses trois mécaniques que l'app contient. Si une entrée dont le KPI a besoin est écartée dans le plan, le KPI est `not_applicable`.
+3. **`not_measurable`.** Une entrée dont le KPI a besoin est `missing`.
+4. **`partial`.** Au moins une de ces conditions est vraie, et le diagnostic liste chacune de celles qui le sont :
+   - il n'y a pas de plan, donc le moment aha ou l'action cœur n'est écrit nulle part ;
+   - un event que lit le KPI n'a pas une propriété dont le KPI a besoin. C'est ainsi qu'un event legacy auquel manque une propriété requise ne fait passer en `partial` que les KPI qui ont besoin de cette propriété ;
+   - un event que lit le KPI est `wrong` ou a un `coverage_gap` ;
+   - une Fondation est `incomplete` ou `missing`.
+5. **`measurable`.** Aucune des conditions ci-dessus n'est vraie.
+
+Chaque KPI indique aussi le **volume** avec lequel il se lit, comme le demande AREA : un taux ne voyage jamais sans le nombre d'utilisateurs qu'il compte.
+
+## 6. Le score par pilier
+
+Chaque pilier reçoit deux choses :
+
+- le verdict de son **KPI de référence** : `activation_rate`, `core_retention`, `core_usage_rate` ou `advocacy_intent_rate` ;
+- le nombre de ses KPI mesurables, partiels, non mesurables et non applicables.
+
+Aucun nombre unique ne fusionne les piliers. Un pilier qui ne peut pas être lu n'est pas compensé par un autre.
+
+## Ce que veut dire `unchecked`
+
+| Listé | Parce que | Alors |
+| --- | --- | --- |
+| `plan` | Il n'y a pas de `.area/plan.yaml`. | Les mécaniques sont déduites, et les définitions de l'action cœur et du moment aha sont inconnues. |
+| `foundations`, `surfaces`, `semantics` | Aucun inventaire n'a été donné. | Les verdicts ci-dessus ne valent que pour ce que montrent le catalogue et le plan. |
+
+Lancez le skill `area-audit` pour tous les contrôler.

@@ -1,0 +1,135 @@
+# Les fichiers d'une app
+
+Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'app, et est versionné avec le code. Chaque format a un JSON Schema dans [`schemas/`](../../schemas) et un exemple complet dans [`schemas/examples/`](../../schemas/examples). Les exemples suivent Runlog, une app de course fictive. `npx area-core validate <file>` vérifie un fichier par rapport à son schéma.
+
+```
+.area/
+├── plan.yaml            the tracking plan                       written by area-plan, validated by the owner
+├── context.yaml         what the code cannot show               written by area-plan
+├── legacy.yaml          the events sent before AREA, once       written by area-plan, AREA's format
+├── sources/             the documents the context comes from    a PRD, notes (often a link)
+├── catalog.json         the events the code defines             generated from the code (or another path)
+└── audit/
+    ├── inventory.json   what the code does: facts only          scan, then area-audit
+    ├── diagnostic.json  what the tracking can measure           score, then area-audit
+    └── report.md        the diagnostic, for a person            area-audit
+```
+
+Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.1.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
+
+## `plan.yaml`
+
+[Schéma](../../schemas/plan.schema.json) · [exemple](../../schemas/examples/plan.yaml)
+
+| Clé | Contient |
+| --- | --- |
+| `version`, `area_version` | La version du schéma, et la version d'AREA que suit l'app. |
+| `catalog` | Le chemin du catalogue d'events, depuis la racine du repo. Par défaut : `.area/catalog.json`. |
+| `adapter` | Les chemins où le SDK d'analytics peut être importé. Par défaut : tout dossier nommé `analytics`. |
+| `goals` | L'objectif business de chaque pilier, écrit pour l'app. |
+| `core_action` | Sa description et la liste fermée des `core_action_type`. Requis. |
+| `aha_moment` | Sa description, son `aha_version` et l'historique des définitions précédentes. Requis. |
+| `windows` | La fenêtre d'activation en jours, la période de l'usage cœur et celle de l'Advocacy, les points de lecture de la rétention, le seuil des utilisateurs intensifs. |
+| `mechanics` | Chaque mécanique d'AREA, `present: true` ou `false`. `skip` nomme un event à condition qui ne s'applique pas, avec la raison : `onboarding_step_completed` pour un onboarding en une seule étape, par exemple. Requis. |
+| `closed_lists` | Les listes propres à l'app pour les propriétés dont AREA laisse les valeurs à l'app : `feature_name`, `screen_name`, `step_name`, `content_type`, `user_plan`. |
+| `app_events` | Les events propres à l'app, chacun avec la `question` à laquelle il répond et, en option, son `kpi`. |
+| `setup_changes` | Les changements de dispositif datés qui touchent un KPI, comme la fréquence de la question de satisfaction. |
+
+## `context.yaml`
+
+[Schéma](../../schemas/context.schema.json) · [exemple](../../schemas/examples/context.yaml)
+
+- **`app` :** le nom de l'app, sa plateforme, son secteur et sa persona, plus `frequency` (`daily`, `weekly` ou `occasional`), qui fixe les fenêtres par défaut.
+- **`business_model` :** un résumé, les valeurs de `user_plan` (`paid_tiers`) et la présence ou non d'un essai.
+- **`objectives` et `questions` :** ceux du propriétaire de l'app. Le diagnostic répond à chaque question.
+- **`validation` :** `by_owner: false` signifie que le contenu est une proposition, à lire comme des hypothèses.
+- **`sources` :** chaque fichier dont le contexte a été distillé, avec son `sha256`. Un hash qui change appelle une nouvelle distillation.
+
+## `legacy.yaml`
+
+C'est le [format d'AREA](https://github.com/igniters-studio/area-framework/blob/main/spec/fr/mvt.md), écrit une fois quand une app existante adopte AREA :
+
+```yaml
+area_version: 0.3.0      # the version of AREA at adoption
+adopted_at: 2026-11-01   # the day the list closes
+events:
+  workout_saved:                       # the name the app already sends
+    as: core_action_completed          # the AREA event it fills
+    properties:
+      workout_kind: core_action_type   # same values: the name is enough
+  session_began:
+    as: app_opened
+    properties:
+      first_run: is_first_launch
+      origin:                          # different values: the name and the values
+        as: entry_point
+        values: { push: notification, home_icon: icon }
+```
+
+`npx area-core validate legacy` lui applique le validateur d'AREA. `npx area-core check legacy-closure` prouve que la liste est restée fermée ([cli.md](cli.md#check-legacy-closure)).
+
+## Le catalogue d'events
+
+[Schéma](../../schemas/catalog.schema.json) · [exemple](../../schemas/examples/catalog.json)
+
+```json
+{
+  "version": 1,
+  "events": [
+    {
+      "name": "app_opened",
+      "params": [
+        { "name": "entry_point", "type": "string", "required": true, "enum": ["icon", "notification", "link", "widget", "shortcut", "other"] },
+        { "name": "is_first_launch", "type": "boolean", "required": true }
+      ]
+    }
+  ]
+}
+```
+
+- **`type` :** `string`, `number`, `integer` ou `boolean`.
+- **`enum` :** présent quand le code ferme les valeurs. Sans lui, la propriété accepte n'importe quelle valeur.
+- **Les autres clés :** un `$comment` ou le `source` d'un event, par exemple, sont ignorés.
+- **Ce qu'il liste :** les events que le code **définit**. Savoir si un site d'appel envoie vraiment chacun d'eux, c'est le travail de l'audit (`sent` dans l'inventaire).
+
+Générez le catalogue à partir du code, jamais à la main : sinon, il est périmé dès le premier changement. Le skill `area-plan` propose un générateur quand l'app n'en a pas.
+
+## `audit/inventory.json`
+
+[Schéma](../../schemas/inventory.schema.json) · [exemple](../../schemas/examples/inventory.json)
+
+L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit la partie déterministe ; le skill `area-audit` complète le reste. Quand un champ vaut `null`, ce fait n'a pas été observé, et le score le lit comme `unchecked`.
+
+- **`app` :** le commit, la branche et la stack.
+- **`mechanics` :** chacune présente ou absente, avec sa preuve.
+- **`events` :** chaque event que l'app définit, avec :
+  - son statut (`area`, `legacy`, `app_defined` ou `error`) et l'event AREA qu'il remplit ;
+  - `sent` ;
+  - ses propriétés ;
+  - ses `surfaces` : chaque action, où elle s'exécute, si elle envoie l'event, et si c'est un chemin que l'utilisateur déclenche ;
+  - ses `semantic_issues`.
+- **`screens` :** les écrans déclarés et les noms d'écran envoyés.
+- **`sdk_imports` :** les imports d'un SDK d'analytics hors de l'adaptateur.
+- **`foundations` :**
+  - l'identité : la source de l'identifiant, l'usage d'un email, les réinitialisations ;
+  - les propriétés communes, et si elles restent à jour ;
+  - le consentement : le verrou, et les contournements qui envoient avant le consentement ;
+  - les données de test : la propriété `environment`, si l'environnement est détecté à l'exécution, et `is_internal`.
+- **`divergences` :** là où le plan ou le propriétaire de l'app dit une chose et le code en montre une autre.
+
+## `audit/diagnostic.json`
+
+[Schéma](../../schemas/diagnostic.schema.json) · [exemple](../../schemas/examples/diagnostic.json)
+
+`score` écrit :
+
+- `basis` et `unchecked` ;
+- le verdict de chaque Fondation ;
+- le score : le ratio du Minimum Viable Tracking, et le KPI de référence de chaque pilier avec son verdict et ses décomptes ;
+- les mécaniques, avec la source de la présence de chacune ;
+- le verdict de chaque event AREA ;
+- le verdict de chaque KPI, avec ses raisons ;
+- les events propres à l'app, avec leur question ;
+- chaque constat des contrôles.
+
+Le skill `area-audit` ajoute `summary`, `action_plan` et `questions`. Comment chaque verdict est décidé : [scoring.md](scoring.md).

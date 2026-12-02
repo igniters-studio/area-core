@@ -1,0 +1,230 @@
+# La ligne de commande
+
+`area-core` contrôle le tracking d'une app par rapport au framework AREA, sans LLM : la même entrée donne toujours la même sortie. Chaque version contrôle par rapport à une seule version d'AREA, et `area-core --version` nomme les deux.
+
+```bash
+npx area-core <command> [options]
+```
+
+Les exemples ci-dessous tournent sur Runlog, l'app fictive de la fixture de test ([`test/fixtures/runlog`](../../test/fixtures/runlog)).
+
+## Options communes
+
+| Option | Sens |
+| --- | --- |
+| `--root <dir>` | Le repo de l'app. Par défaut : le dossier courant. Les fichiers de `.area/` sont lus à partir de là. |
+| `--catalog <file>` | Le catalogue d'events, depuis le dossier courant. Par défaut : le `catalog` du plan, lu depuis la racine, sinon `.area/catalog.json`. |
+| `--json` | Une sortie lisible par une machine, sur stdout. |
+| `-h`, `--help` / `-v`, `--version` | L'aide ; la version d'area-core et celle d'AREA. |
+
+Les chemins donnés en ligne de commande (`--catalog`, `--inventory`, `--out`, les fichiers de `validate`) sont lus depuis le dossier courant, comme pour toute ligne de commande.
+
+## Codes de sortie
+
+| Code | Sens |
+| --- | --- |
+| `0` | Aucun contrôle n'a trouvé d'erreur. Les avertissements (`!`) et les points à relire (`?`) ne font pas échouer. |
+| `1` | Un contrôle a trouvé une erreur (`✘`). C'est un résultat, pas un plantage. |
+| `2` | La commande ne peut pas tourner : mauvais usage, pas de catalogue, un fichier illisible. |
+
+## `check`
+
+```bash
+npx area-core check                  # names, plan and legacy-closure
+npx area-core check names
+npx area-core check plan
+npx area-core check legacy-closure
+```
+
+Chaque constat a une sévérité, le contrôle qui l'a trouvé, un code stable (dans `--json`) et un message qui dit quoi faire.
+
+### `check names`
+
+Donne à chaque event du catalogue son statut, puis contrôle les noms :
+
+```
+$ npx area-core check names
+AREA 0.3.0 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
+
+✘ [names] paywall_shown: boolean "premium" does not start with is_ or has_
+✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
+✘ [names] "ShareTapped" does not end with an object then a verb of the vocabulary (started, completed, …). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
+
+3 error(s), 0 warning(s), 0 to review
+```
+
+| Statut | Sens |
+| --- | --- |
+| `area` | Un event défini par AREA. |
+| `legacy` | Listé dans `.area/legacy.yaml`. Il garde son nom et compte comme l'event AREA qu'il remplit ; son nom n'est pas contrôlé. |
+| `app_defined` | Un event propre à l'app, nommé selon les règles d'AREA. |
+| `error` | Un event propre à l'app, hors de la liste legacy, dont le nom enfreint une règle. |
+
+Ce qu'il contrôle :
+
+- **Les noms d'events :** le motif et la longueur ; la grammaire objet puis verbe, avec un verbe du vocabulaire d'AREA ; les noms et préfixes que réservent les outils d'analytics (`screen_view`, `firebase_…`).
+- **Les propriétés :** les noms, `is_` ou `has_` devant un booléen, la longueur des valeurs, 25 propriétés au plus par event.
+- **Les doublons :** un event listé deux fois.
+- **Les events legacy :** un event AREA envoyé à côté de l'event legacy qui le remplit (l'event legacy le remplace), et un event legacy que le catalogue n'a plus.
+
+### `check plan`
+
+Contrôle le catalogue par rapport au plan et au registre d'AREA :
+
+```
+$ npx area-core check plan
+✘ [plan] satisfaction_prompt_answered is not sent: required by the satisfaction_prompt mechanic
+✘ [plan] permission_denied: required property permission_type is missing
+✘ [plan] notification_opened: notification_type sends "weekly_digest", outside AREA's list (reminder, re_engagement, …)
+! [plan] ShareTapped is the app's own event, and the plan writes no question it answers
+```
+
+| Code | Sévérité | Quand |
+| --- | --- | --- |
+| `event_missing` | erreur | Un event du socle, ou un event d'une mécanique que le plan déclare présente, n'est pas dans le catalogue. Un event à condition peut être écarté dans le plan, avec sa raison. |
+| `required_property_missing` | erreur | Il manque une propriété requise à un event AREA, ou à l'event legacy qui le remplit. |
+| `property_type` | erreur | Le type d'une propriété diffère de celui d'AREA. |
+| `value_outside_closed_list` | erreur | Une valeur est hors de la liste fermée d'AREA, après la correspondance des valeurs legacy. |
+| `unknown_mechanic`, `invalid_skip` | erreur | Le plan nomme une mécanique qu'AREA n'a pas, ou écarte un event qui n'a pas de condition. |
+| `property_optional_in_code` | avertissement | AREA exige la propriété, le code la rend facultative. |
+| `closed_list_open_in_code` | avertissement | Le code accepte n'importe quelle valeur là où AREA ou le plan ferme la liste. |
+| `closed_list_undocumented`, `closed_list_differs` | avertissement | Une liste propre à l'app (`feature_name`, `screen_name`…) manque dans le plan, ou diffère de celle du code. |
+| `mechanic_undeclared` | avertissement | Le plan ne dit pas si l'app a une mécanique. |
+| `mechanic_absent_but_sent` | avertissement | Le plan dit qu'une mécanique est absente, mais ses events sont envoyés. |
+| `app_event_undocumented`, `app_event_not_sent` | avertissement | Un event de l'app n'a pas de question dans le plan, ou le plan liste un event que le catalogue n'a pas. |
+| `area_version_differs`, `no_plan` | avertissement | Le plan suit une autre version d'AREA, ou il n'y a pas de plan. |
+
+### `check legacy-closure`
+
+Prouve par git que la liste legacy est restée fermée depuis `adopted_at` :
+
+```
+$ npx area-core check legacy-closure
+.area/legacy.yaml, compared with c5b4da5e1662 (2026-10-30)
+? [legacy_closure] run_shared was added after 2026-11-01. AREA allows an addition after adopted_at only as the old name of an entry it renamed; it does not publish its renames as data yet, so check this one by hand.
+
+0 error(s), 0 warning(s), 1 to review
+```
+
+- **La référence :** la liste telle que commitée le jour d'`adopted_at` ou avant. C'est la première version commitée qui fixe `adopted_at` : changer la date ensuite ne la déplace donc pas.
+- **Les erreurs :**
+  - un changement d'`area_version` ou d'`adopted_at` ;
+  - une liste qui s'est fermée sans avoir été commitée ;
+  - un clone superficiel, ou un dossier hors de git. L'historique manque, donc le contrôle échoue plutôt que de passer en silence.
+- **À relire (`?`) :** un event, une propriété ou une valeur ajoutés, ou une correspondance modifiée. AREA ne les permet que pour ses propres renommages, et il ne publie pas encore ses renommages en données : une personne décide.
+- **Les avertissements :** un event, une propriété ou une valeur retirés.
+
+Sans `.area/legacy.yaml`, il n'y a rien à contrôler. Avant `adopted_at`, la liste est encore ouverte, donc aucun constat.
+
+## `score`
+
+```bash
+npx area-core score
+npx area-core score --inventory .area/audit/inventory.json --out .area/audit/diagnostic.json
+```
+
+`score` calcule la partie déterministe du diagnostic et l'affiche :
+
+```
+$ npx area-core score --inventory .area/audit/inventory.json
+AREA 0.3.0 score · basis: inventory
+
+Minimum Viable Tracking: 4/9 expected events correct
+
+Activation  activation_rate        partial         (0 measurable, 4 partial, 0 not measurable, 1 n/a)
+Retention   core_retention         partial         (0 measurable, 4 partial, 0 not measurable, 0 n/a)
+Engagement  core_usage_rate        partial         (0 measurable, 3 partial, 0 not measurable, 2 n/a)
+Advocacy    advocacy_intent_rate   not measurable  (0 measurable, 0 partial, 2 not measurable, 10 n/a)
+
+Foundations: identity met · common properties incomplete · consent met · test data incomplete
+
+Events to fix:
+  core_action_completed (as workout_saved): coverage gap, not sent from 1 of 2 surfaces: src/widgets/quick-log.tsx
+  permission_granted: wrong, fires before outcome at src/features/permissions/request.ts:10: …
+  permission_denied: incomplete, required properties missing: permission_type
+  …
+```
+
+| Option | Sens |
+| --- | --- |
+| `--inventory <file>` | L'inventaire d'un audit : ajoute les Fondations, les surfaces et la sémantique. Sans lui, elles sont listées sous `unchecked`. |
+| `--out <file>` | Écrit le diagnostic en JSON, valide selon [`schemas/diagnostic.schema.json`](../../schemas/diagnostic.schema.json). |
+
+`score` sort toujours avec `0` : un score bas est un résultat. Les règles derrière chaque verdict sont dans [scoring.md](scoring.md).
+
+## `validate`
+
+```bash
+npx area-core validate .area/plan.yaml .area/context.yaml .area/audit/diagnostic.json
+npx area-core validate legacy                     # .area/legacy.yaml, with AREA's own validator
+npx area-core validate my-file.json --schema inventory
+```
+
+Le schéma se déduit du nom du fichier : `plan`, `context`, `inventory`, `diagnostic`, `catalog`, et aussi `event-catalog.json`. Pour d'autres noms, utilisez `--schema`. Un fichier nommé `legacy.yaml` passe par le validateur d'AREA lui-même : area-core ne réimplémente jamais le format d'AREA.
+
+## `scan`
+
+```bash
+npx area-core scan
+npx area-core scan --inventory .area/audit/inventory.json [--force]
+npx area-core scan --changed
+```
+
+`scan` lit le code sans l'interpréter. Il signale :
+
+- la stack : Expo ou React Native, Expo Router ou React Navigation, les SDK d'analytics installés ;
+- les écrans que déclare Expo Router, avec leurs routes ;
+- les imports d'un SDK d'analytics hors de l'adaptateur. L'adaptateur est tout dossier nommé `analytics`, ou les chemins que le plan donne dans `adapter`. Chaque event doit passer par un seul endroit ;
+- les vues d'écran envoyées à la main : `screen_view` est réservé par les outils d'analytics, et le `screen_viewed` d'AREA part de la navigation, en un seul endroit.
+
+`--inventory <file>` écrit le squelette d'un inventaire : les events avec leur statut, les écrans, et les mécaniques du plan. Les champs qui demandent à quelqu'un de lire le code (`sent`, surfaces, sémantique, Fondations) restent vides ou `null`, pour que le skill `area-audit` les remplisse. Ajoutez `--force` pour écraser un fichier existant.
+
+`--changed` liste les écrans de la modification non commitée qui ajoutent une interaction (`onPress`, un lien, une navigation) et ne contiennent aucun appel de tracking. Avec `--hook`, il parle le protocole d'un Stop hook de Claude Code : un avertissement au plus, jamais un échec, et rien du tout quand l'option `analytics_guard` du plugin vaut `false`.
+
+## `mcp`
+
+```bash
+npx area-core mcp
+```
+
+Lance le serveur MCP en lecture seule, sur stdio. Voir [mcp.md](mcp.md).
+
+## En CI
+
+`check` fait échouer le build sur une erreur. `check legacy-closure` a besoin de tout l'historique git :
+
+```yaml
+# .github/workflows/tracking.yml
+name: Tracking
+on: pull_request
+jobs:
+  area:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # check legacy-closure reads the history of .area/legacy.yaml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx area-core check
+      - run: npx area-core score
+```
+
+Régénérez le catalogue d'events avant `check` si la CI ne le commite pas, pour que le contrôle lise le code de la PR.
+
+## En bibliothèque
+
+Les mêmes contrôles tournent sur des données que vous avez déjà chargées :
+
+```ts
+import { checkNames, checkPlan, mapCatalog, score } from 'area-core';
+
+const named = checkNames(catalog, legacy);
+const mapping = mapCatalog(catalog, legacy);
+const findings = [...named.findings, ...mapping.findings, ...checkPlan(mapping, named.events, plan)];
+const diagnostic = score({ mapping, named: named.events, plan, findings });
+```
+
+Les types de chaque fichier sont exportés aussi (`Plan`, `Catalog`, `Inventory`, `Diagnostic`…).

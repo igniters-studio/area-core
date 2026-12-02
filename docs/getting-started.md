@@ -1,0 +1,112 @@
+# Getting started
+
+This guide takes an app from no AREA at all to a tracking plan, a first score, and checks that keep it right. It covers a new app and an existing one. The [AREA Framework](https://github.com/igniters-studio/area-framework) itself is not explained here: read its README first if the four pillars, the core action and the aha moment are new to you.
+
+## 1. Install
+
+In the app's repo, as a development dependency pinned to an exact version, so every machine and the CI run the same checks against the same version of AREA:
+
+```bash
+npm install --save-dev --save-exact area-core
+npx area-core --version          # area-core 0.1.0 (AREA 0.3.0)
+```
+
+With Yarn: `yarn add --dev --exact area-core`. In Claude Code, add the plugin too. It brings the three skills, the MCP server and the optional warning on changed screens:
+
+```bash
+claude plugin marketplace add igniters-studio/area-core
+claude plugin install area-core@area-core --scope project
+```
+
+Install it at project scope. At user scope, the plugin would also load in repos that are not apps.
+
+## 2. Give the checks an event catalog
+
+The checks read the events from a catalog that the code generates, never from a list kept by hand. The format is a JSON file, described in [files.md](files.md#the-event-catalog).
+
+- If your events are typed in one place (a union of names, a map of definitions), a short script can export them. The `area-plan` skill proposes one when the app has none, see [skills.md](skills.md#area-plan).
+- Point the plan to the catalog: set `catalog: <path>` in `.area/plan.yaml`. Until the plan exists, pass `--catalog <path>` to each command.
+
+## 3. Write the tracking plan
+
+The plan, `.area/plan.yaml`, says what the app tracks and why:
+
+- the goal of each pillar;
+- the core action and the aha moment;
+- the windows;
+- which of AREA's mechanics the app has;
+- the app's own closed lists and events.
+
+The quickest way is the `area-plan` skill. In Claude Code, ask:
+
+> Write the AREA tracking plan of this app from docs/PRD.md.
+
+It reads the sources you put in `.area/sources/` (a PRD, notes) and the code. It asks you only what neither can tell, such as the core action, the aha moment and the goals. Then it writes `.area/context.yaml` and `.area/plan.yaml`, and ends with a first score.
+
+To write the plan by hand, start from the [commented example](../schemas/examples/plan.yaml). Then check it:
+
+```bash
+npx area-core validate .area/plan.yaml
+```
+
+### An existing app: the legacy list
+
+An app that already sends events never renames them. Renaming would cut every series its dashboards read. Instead, at adoption, it lists them once in `.area/legacy.yaml`: each existing event, the AREA event it fills, and how its properties and values map to AREA's. `area-plan` writes this list in the same run as the plan.
+
+From then on:
+
+- a legacy event counts as the AREA event it fills, in every check and in the score;
+- the list closes on its `adopted_at` date. Every new event follows AREA's names, and `area-core check legacy-closure` proves it from the file's git history.
+
+## 4. Check and score
+
+```bash
+npx area-core check     # naming, plan, legacy list: exit 1 on an error
+npx area-core score     # what the tracking can measure, pillar by pillar
+```
+
+`check` lists the errors to fix: an event that breaks the naming, a required event or property missing, a value outside AREA's lists. `score` gives each pillar the verdict of its reference KPI: measurable, partial or not measurable. The full rules are in [scoring.md](scoring.md).
+
+From the catalog and the plan alone, `score` cannot see three things, and says so under `unchecked`:
+
+- the Foundations: identity, common properties, consent, test data;
+- the surfaces: is the event sent from every place the action happens?
+- the semantics: does the event fire at the right moment?
+
+The audit covers them.
+
+## 5. Audit
+
+The `area-audit` skill reads the code where a program cannot: it follows each action to every surface that runs it, and checks the four Foundations. Ask:
+
+> Audit the tracking of this app.
+
+It writes three files:
+
+- `.area/audit/inventory.json`: the facts;
+- `.area/audit/diagnostic.json`: the verdicts, the score, an ordered action plan, and answers to the questions in `context.yaml`;
+- `.area/audit/report.md`: the same, for a person to read.
+
+It never changes the app's code.
+
+## 6. Fix, then keep it right
+
+The `area-fix` skill applies one item of the action plan at a time, or instruments a feature you just built:
+
+> Fix A4 of the audit.
+> Instrument the new sharing feature.
+
+Each fix ends with `check` and `score`, before and after. Then two habits keep the tracking right:
+
+- **In CI**, run `npx area-core check`. It fails the build on an error. See [cli.md](cli.md#in-ci).
+- **In Claude Code**, the plugin's Stop hook warns at the end of a turn when a changed screen adds interaction without any tracking call. It never blocks. The plugin option `analytics_guard` turns it off.
+
+## Where things are
+
+| You want to | Read |
+| --- | --- |
+| Every command, option and output | [cli.md](cli.md) |
+| What each skill does, asks and writes | [skills.md](skills.md) |
+| The files in `.area/` | [files.md](files.md) |
+| How a verdict is decided | [scoring.md](scoring.md) |
+| The MCP server and its tools | [mcp.md](mcp.md) |
