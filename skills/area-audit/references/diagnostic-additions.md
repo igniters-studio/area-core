@@ -1,0 +1,126 @@
+# What the audit adds to the diagnostic
+
+`area-core score` writes the deterministic part of `.area/audit/diagnostic.json`: Foundations,
+event and KPI verdicts, the score, the findings of the checks. The audit adds three top-level keys,
+and only those: `summary`, `action_plan`, `questions` (schema: `schemas/diagnostic.schema.json` of
+area-core). Everything `score` wrote stays as it is: to change a verdict, correct the inventory and
+score again. Scoring again rewrites the file, so add the three keys **after** the last `score`.
+
+Add them with a small script that reads the JSON, sets the three keys and writes it back
+(`node -e` or `jq`), rather than by retyping the file. Then:
+
+```bash
+npx area-core validate .area/audit/diagnostic.json
+```
+
+## `summary`
+
+One or two sentences for the head of the report: which pillars can be read and which cannot, and
+the one or two causes that matter most. Name the app's own events and surfaces, not generic ones.
+
+> Runlog can read Activation, Retention and Engagement only partially: the quick-log widget does
+> not send workout_saved, and TestFlight builds send as production. Advocacy cannot be read: the
+> satisfaction question sends nothing.
+
+## `action_plan`
+
+Ordered fixes. Each item fixes one cause, which may repair several events or KPIs.
+
+### Order
+
+1. **Foundations** (`kind: foundation`): a broken Foundation makes every pillar partial. Consent
+   first when consent is required (data that should not exist), then identity, test data, common
+   properties.
+2. **What moves a reference KPI**: the events whose gap appears in the `reasons` of
+   `activation_rate`, `core_retention`, `core_usage_rate` or `advocacy_intent_rate` (read the
+   reference KPI of each pillar from `score.pillars`). Within this group, the fix that repairs the
+   most reference KPIs comes first.
+3. **The rest**: the other KPIs, the naming errors, the documentation items.
+
+`rank` follows that order, from 1. `id` is short and stable (`A1`, `A2`…).
+
+### Kind
+
+| kind | When |
+| --- | --- |
+| `foundation` | the fix repairs a Foundation |
+| `fix` | the event exists and is wrong, incomplete or misses surfaces |
+| `implement` | the event is missing: a present mechanic, a core event, or an app event a question needs |
+| `document` | nothing to code: list a role in `.area/legacy.yaml`, write a question for an app event, declare a mechanic, add a catalog generator |
+
+### Fields
+
+- `title`: the fix, in the imperative: "Send workout_saved from the quick-log widget".
+- `events`: the AREA events this fix makes correct (the AREA name, even when the app sends a
+  legacy name).
+- `kpis`: the KPIs whose verdict it improves, by registry id, taken from the diagnostic's `kpis`
+  and their `reasons`.
+- `problem`: what is wrong today and what it does to the data, in the app's words.
+- `fix`: what to change, and where. Prefer the chokepoint (the service, the adapter, the shared
+  component that executes the action) over each caller: instrumenting the service covers every
+  surface by construction, and a required context parameter (`source`, `entry_point`) makes the
+  compiler prove nothing was forgotten. Say what the non-user paths must not do.
+- `code`: suggested code, short, in the app's own style, through its `track()` adapter. **The audit
+  never applies it.**
+- `agent_prompt`: an instruction a coding agent can follow without having read the audit: the
+  files, the change, the constraints (through the adapter, at the chokepoint, no event on non-user
+  paths, values from the closed list) and how to check it (`npx area-core check`, then the runtime
+  check of that event).
+
+Example:
+
+```json
+{
+  "id": "A2",
+  "rank": 2,
+  "title": "Send workout_saved from the quick-log widget",
+  "kind": "fix",
+  "events": ["core_action_completed"],
+  "kpis": ["core_usage_rate", "core_retention", "core_action_frequency"],
+  "problem": "Runs saved from the quick-log widget send nothing: the core action is undercounted and so is retention.",
+  "fix": "Track inside saveRun() in src/features/workouts/save.ts, which both the screen and the widget call, with a required source parameter; remove the call from the screen. The health import calls saveRun() too: pass it a flag that skips tracking.",
+  "code": "export async function saveRun(run: Run, opts: { source: 'screen' | 'widget' | 'import' }) {\n  const saved = await db.runs.insert(run);\n  if (opts.source !== 'import') track('workout_saved', { workout_kind: run.kind });\n  return saved;\n}",
+  "agent_prompt": "In src/features/workouts/save.ts, make saveRun() send workout_saved (workout_kind from run.kind) after the insert succeeds, through the track() adapter, with a required `source` option. Remove the track call from src/app/(tabs)/index.tsx. Pass source 'widget' from src/widgets/quick-log.tsx and 'import' from src/features/sync/import-health.ts, where nothing is sent. Run `npx area-core check`, then save a run from the widget with the analytics debug view open."
+}
+```
+
+Every item says the fix is a proposal. Applying it is the `area-fix` skill's job, with the owner.
+
+### Items that are easy to forget
+
+- A reset with `trigger: launch` or `other` in the inventory: a `foundation` item, even though the
+  identity verdict may read `met`.
+- A role played but not declared (see reading-the-code.md): a `document` item for the legacy list,
+  done through the `area-plan` skill.
+- A catalog the audit wrote by hand: a `document` item to generate it from the code.
+- An app event with no question in the plan: a `document` item, or removing the event if no
+  question justifies it.
+- A divergence between the plan and the code: a `document` item to settle it with the owner.
+
+The paywall, trials and purchases are not part of AREA's pillars. When the app tracks them, they
+are its own events: fix their naming and their question like any app event, never as an AREA gap.
+
+## `questions`
+
+One entry per question of `.area/context.yaml`, with the same `id` and `text`. No context, or no
+questions in it: leave the array empty and say so in the report.
+
+For each question:
+
+1. Translate it into what would answer it: AREA KPIs (registry ids) and the events they read, or
+   the app's own events when no AREA KPI covers it.
+2. Take the verdicts from the diagnostic: the KPIs' and the events'.
+3. Give the verdict:
+
+| verdict | When |
+| --- | --- |
+| `answerable` | every KPI it needs is `measurable`, every event it needs is `correct` |
+| `partial` | it can be read, with a known bias: a KPI `partial`, an event with a coverage gap |
+| `unanswerable` | an event it needs is missing or wrong in a way that hides the answer, or nothing in the tracking relates to it |
+
+4. `reason`: what is missing, in one sentence. `unlocked_by`: the `action_plan` ids that would
+   make it answerable. A question that needs an app event not yet tracked gets an `implement` item
+   with the question written in the plan's `app_events`.
+
+A question about causes ("does X make users stay?") is answered by a correlation at best: say so
+in `reason`. Only an experiment proves an effect.
