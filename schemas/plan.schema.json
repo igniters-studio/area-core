@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/igniters-studio/area-core/schemas/plan.schema.json",
+  "title": "area-core tracking plan",
+  "description": "The app's tracking plan, .area/plan.yaml: what it tracks and why, as AREA's Minimum Viable Tracking describes it. The legacy list stays in its own file, .area/legacy.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "area_version", "core_action", "aha_moment", "mechanics"],
+  "properties": {
+    "version": { "$ref": "#/definitions/semver", "description": "Version of this schema." },
+    "area_version": { "$ref": "#/definitions/semver", "description": "The version of AREA the app follows." },
+    "catalog": { "type": "string", "description": "Path of the event catalog from the repo root. Default: .area/catalog.json." },
+    "adapter": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Paths (from the repo root) where the analytics SDK may be imported. Default: any folder named analytics."
+    },
+    "goals": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The business goal of each pillar, written for the app.",
+      "properties": {
+        "activation": { "type": "string" },
+        "retention": { "type": "string" },
+        "engagement": { "type": "string" },
+        "advocacy": { "type": "string" }
+      }
+    },
+    "core_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "types"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "types": { "$ref": "#/definitions/values", "description": "The closed list of core_action_type." }
+      }
+    },
+    "aha_moment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "aha_version"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "aha_version": { "type": "string", "minLength": 1 },
+        "history": {
+          "type": "array",
+          "description": "Earlier definitions, oldest first.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["aha_version", "description"],
+            "properties": {
+              "aha_version": { "type": "string" },
+              "description": { "type": "string" },
+              "until": { "type": "string", "format": "date" }
+            }
+          }
+        }
+      }
+    },
+    "windows": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The windows and thresholds chosen. Changing one starts a new series.",
+      "properties": {
+        "activation_days": { "type": "integer", "minimum": 1 },
+        "core_usage": { "enum": ["day", "week", "month"] },
+        "advocacy": { "enum": ["month", "quarter"] },
+        "retention_read_at": { "type": "array", "items": { "type": "string" } },
+        "power_user_threshold": { "type": "string" }
+      }
+    },
+    "mechanics": {
+      "type": "object",
+      "description": "Each AREA mechanic, present or not. A present mechanic makes its events required.",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["present"],
+        "properties": {
+          "present": { "type": "boolean" },
+          "note": { "type": "string" },
+          "skip": {
+            "type": "object",
+            "description": "Events of a present mechanic whose condition does not hold, each with why (onboarding_step_completed for a one-step onboarding).",
+            "additionalProperties": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "closed_lists": {
+      "type": "object",
+      "description": "The app's own closed lists, for the AREA properties whose values are app_defined (feature_name, screen_name, step_name, content_type, user_plan…).",
+      "additionalProperties": { "$ref": "#/definitions/values" }
+    },
+    "app_events": {
+      "type": "object",
+      "description": "The app's own events, beyond Minimum Viable Tracking, each with the question it answers.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question"],
+        "properties": {
+          "question": { "type": "string", "minLength": 1 },
+          "kpi": { "type": "string" }
+        }
+      }
+    },
+    "setup_changes": {
+      "type": "array",
+      "description": "Setup changes that affect a KPI, such as how often the satisfaction question is asked.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "change"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "change": { "type": "string" },
+          "kpis": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "semver": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+    "values": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+  }
+}

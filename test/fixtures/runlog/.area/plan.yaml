@@ -1,0 +1,37 @@
+# Runlog's tracking plan, the fixture of area-core's tests.
+version: 0.1.0
+area_version: 0.3.0
+catalog: .area/catalog.json
+goals:
+  activation: Bring new runners to their first logged run in their first week.
+  retention: Make runners come back every week to log a run.
+core_action:
+  description: The runner logs a run or a walk.
+  types: [run, walk]
+aha_moment:
+  description: The runner logs a second run within 7 days of the first.
+  aha_version: second-run-7d
+windows:
+  activation_days: 7
+  core_usage: week
+mechanics:
+  consent: { present: false, note: Distributed outside regions that require consent. }
+  onboarding:
+    present: true
+    skip:
+      onboarding_step_completed: The onboarding is a single screen.
+  permissions: { present: true }
+  navigation: { present: false }
+  features: { present: false }
+  notifications: { present: true }
+  deep_links: { present: false }
+  satisfaction_prompt: { present: true }
+  nps: { present: false }
+  review_prompt: { present: false }
+  referral: { present: false }
+  content_sharing: { present: false }
+  co_creation: { present: false }
+  rewards: { present: false }
+app_events:
+  paywall_shown:
+    question: Which limits make runners see the paywall?

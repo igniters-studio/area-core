@@ -1,0 +1,168 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/igniters-studio/area-core/schemas/context.schema.json",
+  "title": "area-core app context",
+  "description": "The distilled context of the app, .area/context.yaml: what the code cannot show, proposed from the sources (a PRD, notes) and validated by the owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "app",
+    "validation",
+    "sources"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "platform"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "platform": {
+          "enum": [
+            "ios",
+            "android",
+            "both"
+          ]
+        },
+        "sector": {
+          "type": "string"
+        },
+        "persona": {
+          "type": "string"
+        },
+        "frequency": {
+          "enum": [
+            "daily",
+            "weekly",
+            "occasional"
+          ],
+          "description": "How often the app is meant to be used: it sets the default windows."
+        }
+      }
+    },
+    "business_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "paid_tiers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values of user_plan, free included."
+        },
+        "trial": {
+          "type": "boolean"
+        }
+      }
+    },
+    "objectives": {
+      "type": "array",
+      "description": "The owner's objectives of the moment: objective, then KPI, then events.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "pillar": {
+            "enum": [
+              "activation",
+              "retention",
+              "engagement",
+              "advocacy"
+            ]
+          },
+          "kpi": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "description": "What the owner wants to know; the diagnostic answers each one.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by_owner"
+      ],
+      "properties": {
+        "by_owner": {
+          "type": "boolean",
+          "description": "false: proposed by the audit, read as hypotheses."
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "description": "The files this context was distilled from, under .area/sources/. A changed hash calls for a new distillation.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

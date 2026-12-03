@@ -1,0 +1,352 @@
+#!/usr/bin/env node
+/**
+ * The area-core command line. Exit codes: 0 when no check finds an error (warnings and items to
+ * review do not fail), 1 when one does, 2 when the command cannot run (bad usage, missing input).
+ */
+import { existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+import { LEGACY_FILE, validateLegacy } from 'area-framework';
+
+import { checkNames } from './check-names.ts';
+import { checkPlan } from './check-plan.ts';
+import { checkLegacyClosure } from './closure.ts';
+import { inventorySkeleton } from './inventory.ts';
+import { mapCatalog } from './mapping.ts';
+import { serve } from './mcp.ts';
+import { loadProject, readDocument } from './project.ts';
+import type { Project } from './project.ts';
+import { AREA_VERSION, registry } from './registry.ts';
+import { changedScreensWithoutTracking, scan } from './scan.ts';
+import { score } from './score.ts';
+import { SCHEMA_NAMES, SCHEMAS_DIR, schemaForFile, validateAgainst } from './schemas.ts';
+import type { SchemaName } from './schemas.ts';
+import type { Diagnostic, Finding, Inventory } from './types.ts';
+import { VERSION } from './version.ts';
+
+const HELP = `area-core ${VERSION} — the AREA Framework ${AREA_VERSION}, applied to an app's repo
+
+Usage:
+  area-core check [names|plan|legacy-closure]   Check the event catalog against AREA (all three by default)
+  area-core score                               Score the tracking: Minimum Viable Tracking and KPI verdicts
+  area-core validate <file>...                  Validate files against area-core's schemas (legacy.yaml: AREA's validator)
+  area-core scan                                Read the code: stack, screens, SDK imports, manual screen views
+  area-core scan --changed                      Changed screens that add interaction without tracking
+  area-core mcp                                 Serve the AREA registry over MCP (stdio, read-only)
+
+Options:
+  --root <dir>          The app's repo (default: the current folder)
+  --catalog <file>      The event catalog (default: the plan's catalog, else .area/catalog.json)
+  --inventory <file>    score: an audit's inventory. scan: write the inventory skeleton there
+  --out <file>          score: write the diagnostic there
+  --schema <name>       validate: ${SCHEMA_NAMES.join(', ')}
+  --force               scan --inventory: overwrite an existing file
+  --hook                scan --changed: output for a Claude Code Stop hook, never fails
+  --json                Machine-readable output
+  -v, --version         Print the version
+  -h, --help            Print this help`;
+
+class UsageError extends Error {}
+
+const ICON = { error: '✘', warning: '!', review: '?' } as const;
+
+function counts(findings: readonly Finding[]) {
+  return {
+    errors: findings.filter((f) => f.severity === 'error').length,
+    warnings: findings.filter((f) => f.severity === 'warning').length,
+    review: findings.filter((f) => f.severity === 'review').length,
+  };
+}
+
+function printFindings(findings: readonly Finding[]) {
+  for (const f of findings) console.log(`${ICON[f.severity]} [${f.check}] ${f.message}`);
+  const c = counts(findings);
+  console.log(`\n${c.errors} error(s), ${c.warnings} warning(s), ${c.review} to review`);
+}
+
+function requireCatalog(project: Project) {
+  if (!project.catalog) {
+    const broken = project.findings.find((f) => f.subject === project.catalogPath);
+    throw new UsageError(
+      broken
+        ? `the event catalog is invalid: ${broken.message}`
+        : `no event catalog at ${project.catalogPath}: generate one from the code, then pass --catalog or set catalog in .area/plan.yaml`,
+    );
+  }
+  return project.catalog;
+}
+
+function runChecks(project: Project, which: string) {
+  const catalog = requireCatalog(project);
+  const named = checkNames(catalog, project.legacy);
+  const mapping = mapCatalog(catalog, project.legacy);
+  const findings: Finding[] = [...project.findings];
+  if (which === 'all' || which === 'names') findings.push(...named.findings, ...mapping.findings);
+  if (which === 'all' || which === 'plan') findings.push(...checkPlan(mapping, named.events, project.plan));
+  if (which === 'all' || which === 'legacy-closure') findings.push(...checkLegacyClosure(project.root).findings);
+  return { named, mapping, findings };
+}
+
+function check(args: { sub?: string; root: string; catalog?: string; json: boolean }) {
+  const which = args.sub ?? 'all';
+  if (!['all', 'names', 'plan', 'legacy-closure'].includes(which)) throw new UsageError(`unknown check "${which}": names, plan or legacy-closure`);
+  if (which === 'legacy-closure') {
+    const result = checkLegacyClosure(args.root);
+    if (args.json) console.log(JSON.stringify(result, null, 2));
+    else {
+      console.log(existsSync(join(args.root, LEGACY_FILE)) ? `${LEGACY_FILE}${result.reference ? `, compared with ${result.reference.commit.slice(0, 12)} (${result.reference.date})` : ''}` : `no ${LEGACY_FILE}: nothing to check`);
+      printFindings(result.findings);
+    }
+    return counts(result.findings).errors ? 1 : 0;
+  }
+  const project = loadProject(args.root, { catalog: args.catalog });
+  const { named, findings } = runChecks(project, which);
+  const order = { error: 0, warning: 1, review: 2 };
+  findings.sort((a, b) => order[a.severity] - order[b.severity]);
+  if (args.json) {
+    console.log(JSON.stringify({ area_version: AREA_VERSION, catalog: project.catalogPath, events: named.events, findings }, null, 2));
+  } else {
+    const by = (s: string) => named.events.filter((e) => e.status === s).length;
+    console.log(`AREA ${AREA_VERSION} · ${project.catalogPath}: ${named.events.length} events (${by('area')} area, ${by('legacy')} legacy, ${by('app_defined')} app_defined, ${by('error')} error)\n`);
+    printFindings(findings);
+  }
+  return counts(findings).errors ? 1 : 0;
+}
+
+function readInventory(root: string, file: string): Inventory {
+  const { data, error } = readDocument(resolve(root, file));
+  if (error) throw new UsageError(`${file} ${error}`);
+  if (data === undefined) throw new UsageError(`no inventory at ${file}`);
+  const errors = validateAgainst('inventory', data);
+  if (errors.length) throw new UsageError(`${file} is not a valid inventory:\n  ${errors.join('\n  ')}`);
+  return data as Inventory;
+}
+
+const VERDICT_LABEL = { measurable: 'measurable', partial: 'partial', not_measurable: 'not measurable', not_applicable: 'not applicable' } as const;
+
+function printScore(d: Diagnostic) {
+  console.log(`AREA ${d.area_version} score · basis: ${d.basis}${d.unchecked.length ? ` · unchecked: ${d.unchecked.join(', ')}` : ''}\n`);
+  console.log(`Minimum Viable Tracking: ${d.score.mvt.correct}/${d.score.mvt.expected} expected events correct\n`);
+  for (const pillar of ['activation', 'retention', 'engagement', 'advocacy'] as const) {
+    const p = d.score.pillars[pillar];
+    const name = registry.pillars.pillars.find((x) => x.id === pillar)!.name;
+    console.log(`${name.padEnd(11)} ${p.reference_kpi.padEnd(22)} ${VERDICT_LABEL[p.verdict].padEnd(15)} (${p.measurable} measurable, ${p.partial} partial, ${p.not_measurable} not measurable, ${p.not_applicable} n/a)`);
+  }
+  console.log(`\nFoundations: ${d.foundations.map((f) => `${f.id.replace('_', ' ')} ${f.verdict}`).join(' · ')}`);
+  const gaps = d.events.filter((e) => !['correct', 'not_applicable'].includes(e.verdict));
+  if (gaps.length) {
+    console.log('\nEvents to fix:');
+    for (const e of gaps) console.log(`  ${e.event}${e.app_event && e.app_event !== e.event ? ` (as ${e.app_event})` : ''}: ${e.verdict.replace('_', ' ')}, ${e.reason}`);
+  }
+  const weak = d.kpis.filter((k) => k.verdict === 'partial' || k.verdict === 'not_measurable');
+  if (weak.length) {
+    console.log('\nKPIs not fully measurable:');
+    for (const k of weak) console.log(`  ${k.id}${k.reference ? ' (reference)' : ''}: ${VERDICT_LABEL[k.verdict]}, ${k.reasons.join('; ')}`);
+  }
+  const c = counts(d.findings);
+  console.log(`\nChecks: ${c.errors} error(s), ${c.warnings} warning(s), ${c.review} to review (area-core check for details)`);
+}
+
+function scoreCommand(args: { root: string; catalog?: string; inventory?: string; out?: string; json: boolean }) {
+  const project = loadProject(args.root, { catalog: args.catalog });
+  const { named, mapping, findings } = runChecks(project, 'all');
+  const inventory = args.inventory ? readInventory(args.root, args.inventory) : undefined;
+  const diagnostic = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory, findings });
+  const errors = validateAgainst('diagnostic', diagnostic);
+  if (errors.length) throw new Error(`area-core produced an invalid diagnostic (a bug):\n  ${errors.join('\n  ')}`);
+  if (args.out) {
+    const out = resolve(args.root, args.out);
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, `${JSON.stringify(diagnostic, null, 2)}\n`);
+  }
+  if (args.json) console.log(JSON.stringify(diagnostic, null, 2));
+  else {
+    printScore(diagnostic);
+    if (args.out) console.log(`\nDiagnostic written to ${args.out}`);
+  }
+  return 0;
+}
+
+function validateFiles(files: string[], schema?: string) {
+  if (schema && !(SCHEMA_NAMES as readonly string[]).includes(schema)) throw new UsageError(`unknown schema "${schema}": ${SCHEMA_NAMES.join(', ')}`);
+  if (files.length === 0) throw new UsageError('validate needs at least one file');
+  let failed = 0;
+  for (const file of files) {
+    const { data, error } = readDocument(resolve(file));
+    if (error || data === undefined) {
+      failed++;
+      console.log(`✘ ${file}: ${error ?? 'not found'}`);
+      continue;
+    }
+    if (!schema && basename(file) === basename(LEGACY_FILE)) {
+      const result = validateLegacy(data, registry);
+      for (const w of result.warnings) console.log(`! ${file}: ${w}`);
+      if (result.errors.length) {
+        failed++;
+        console.log(`✘ ${file} (AREA ${AREA_VERSION} legacy list):\n  ${result.errors.join('\n  ')}`);
+      } else console.log(`✔ ${file} (AREA ${AREA_VERSION} legacy list)`);
+      continue;
+    }
+    const name = (schema as SchemaName | undefined) ?? schemaForFile(file);
+    if (!name) {
+      failed++;
+      console.log(`✘ ${file}: cannot tell its schema from its name, pass --schema`);
+      continue;
+    }
+    const errors = validateAgainst(name, data);
+    if (errors.length) {
+      failed++;
+      console.log(`✘ ${file} (${name}):\n  ${errors.join('\n  ')}`);
+    } else console.log(`✔ ${file} (${name})`);
+  }
+  return failed ? 1 : 0;
+}
+
+function validateExamples() {
+  const dir = join(SCHEMAS_DIR, 'examples');
+  const files = readdirSync(dir).map((f) => join(dir, f));
+  return validateFiles(files);
+}
+
+async function readStdin(): Promise<string> {
+  if (process.stdin.isTTY) return '';
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function scanCommand(args: { root: string; changed: boolean; hook: boolean; inventory?: string; force: boolean; catalog?: string; json: boolean }) {
+  if (args.changed) {
+    if (args.hook) {
+      // A Stop hook: a warning at most, never a failure, never twice in a row.
+      try {
+        if (process.env.CLAUDE_PLUGIN_OPTION_ANALYTICS_GUARD === 'false') return 0;
+        let input: { stop_hook_active?: boolean; cwd?: string } = {};
+        try {
+          input = JSON.parse((await readStdin()) || '{}');
+        } catch {
+          return 0;
+        }
+        if (input.stop_hook_active) return 0;
+        const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || args.root;
+        const flagged = changedScreensWithoutTracking(root);
+        if (flagged.length) {
+          const message = [
+            'area-core: these changed screens add interaction without any tracking call:',
+            ...flagged.map((f) => `  • ${f}`),
+            'To instrument them: the area-fix skill. To turn this warning off: the analytics_guard option of the area-core plugin.',
+          ].join('\n');
+          console.log(JSON.stringify({ systemMessage: message }));
+        }
+      } catch {
+        // never block the stop
+      }
+      return 0;
+    }
+    const flagged = changedScreensWithoutTracking(args.root);
+    if (args.json) console.log(JSON.stringify({ screens: flagged }, null, 2));
+    else console.log(flagged.length ? `Changed screens adding interaction without tracking:\n${flagged.map((f) => `  ${f}`).join('\n')}` : 'No changed screen adds interaction without tracking.');
+    return 0;
+  }
+
+  const project = loadProject(args.root, { catalog: args.catalog });
+  const result = scan(args.root, project.plan?.adapter);
+  if (args.inventory) {
+    const out = resolve(args.root, args.inventory);
+    if (existsSync(out) && !args.force) throw new UsageError(`${args.inventory} exists: pass --force to overwrite it`);
+    const catalog = requireCatalog(project);
+    const named = checkNames(catalog, project.legacy);
+    const inventory = inventorySkeleton(project, named.events, mapCatalog(catalog, project.legacy), result);
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, `${JSON.stringify(inventory, null, 2)}\n`);
+  }
+  if (args.json) console.log(JSON.stringify(result, null, 2));
+  else {
+    const s = result.stack;
+    console.log(`Stack: ${s.framework}, ${s.navigation}, analytics: ${s.analytics_providers.join(', ') || 'none found'}`);
+    console.log(`Screens: ${result.screens.length}${result.screens.length ? `\n${result.screens.map((x) => `  ${x.route.padEnd(30)} ${x.file}`).join('\n')}` : ''}`);
+    if (result.findings.length) {
+      console.log('');
+      printFindings(result.findings);
+    }
+    if (args.inventory) console.log(`\nInventory skeleton written to ${args.inventory}: the area-audit skill completes it.`);
+  }
+  return 0;
+}
+
+export async function main(argv: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      root: { type: 'string' },
+      catalog: { type: 'string' },
+      inventory: { type: 'string' },
+      out: { type: 'string' },
+      schema: { type: 'string' },
+      examples: { type: 'boolean', default: false },
+      changed: { type: 'boolean', default: false },
+      hook: { type: 'boolean', default: false },
+      force: { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false },
+      version: { type: 'boolean', short: 'v', default: false },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+  });
+  const [command, ...rest] = positionals;
+  if (values.version) {
+    console.log(`area-core ${VERSION} (AREA ${AREA_VERSION})`);
+    return 0;
+  }
+  if (values.help || !command) {
+    console.log(HELP);
+    return command || values.help ? 0 : 2;
+  }
+  const root = resolve(values.root ?? '.');
+  // Paths given on the command line are read from the current folder, like any command line;
+  // only the plan's own `catalog` is read from the app's root.
+  const fromHere = (path?: string) => (path === undefined ? undefined : resolve(path));
+  values.catalog = fromHere(values.catalog);
+  values.inventory = fromHere(values.inventory);
+  values.out = fromHere(values.out);
+  switch (command) {
+    case 'check':
+      return check({ sub: rest[0], root, catalog: values.catalog, json: values.json });
+    case 'score':
+      return scoreCommand({ root, catalog: values.catalog, inventory: values.inventory, out: values.out, json: values.json });
+    case 'validate':
+      if (values.examples) return validateExamples();
+      if (rest[0] === 'legacy') return validateFiles([rest[1] ?? join(root, LEGACY_FILE)]);
+      return validateFiles(rest, values.schema);
+    case 'scan':
+      return scanCommand({ root, changed: values.changed, hook: values.hook, inventory: values.inventory, force: values.force, catalog: values.catalog, json: values.json });
+    case 'mcp':
+      await serve();
+      return 0;
+    default:
+      throw new UsageError(`unknown command "${command}"\n\n${HELP}`);
+  }
+}
+
+// Run only as the entry point (a bin link included), not when the tests import it.
+function isEntry(): boolean {
+  try {
+    return process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntry()) {
+  main(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error: unknown) => {
+      console.error(`area-core: ${(error as Error).message}`);
+      process.exitCode = error instanceof UsageError || (error as { code?: string }).code?.startsWith('ERR_PARSE_ARGS') ? 2 : 1;
+    },
+  );
+}

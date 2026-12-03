@@ -1,0 +1,219 @@
+/**
+ * The types of area-core's files. The JSON Schemas in schemas/ are the contract; these types follow
+ * them, and the tests check that each example satisfies both.
+ */
+
+export type Pillar = 'activation' | 'retention' | 'engagement' | 'advocacy';
+
+export interface Location {
+  file: string;
+  line?: number;
+}
+
+/** A finding of a check. `review`: something a person must look at, neither accepted nor refused. */
+export interface Finding {
+  severity: 'error' | 'warning' | 'review';
+  check: 'names' | 'plan' | 'legacy' | 'legacy_closure' | 'scan';
+  code: string;
+  subject?: string;
+  message: string;
+  location?: Location;
+}
+
+// ---- Event catalog (schemas/catalog.schema.json) ----
+
+export interface CatalogParam {
+  name: string;
+  type: 'string' | 'number' | 'integer' | 'boolean';
+  required: boolean;
+  enum?: (string | number)[];
+}
+
+export interface CatalogEvent {
+  name: string;
+  params: CatalogParam[];
+}
+
+export interface Catalog {
+  version: 1;
+  events: CatalogEvent[];
+}
+
+// ---- Tracking plan (schemas/plan.schema.json) ----
+
+export interface PlanMechanic {
+  present: boolean;
+  note?: string;
+  skip?: Record<string, string>;
+}
+
+export interface Plan {
+  version: string;
+  area_version: string;
+  catalog?: string;
+  adapter?: string[];
+  goals?: Partial<Record<Pillar, string>>;
+  core_action: { description: string; types: string[] };
+  aha_moment: {
+    description: string;
+    aha_version: string;
+    history?: { aha_version: string; description: string; until?: string }[];
+  };
+  windows?: {
+    activation_days?: number;
+    core_usage?: 'day' | 'week' | 'month';
+    advocacy?: 'month' | 'quarter';
+    retention_read_at?: string[];
+    power_user_threshold?: string;
+  };
+  mechanics: Record<string, PlanMechanic>;
+  closed_lists?: Record<string, string[]>;
+  app_events?: Record<string, { question: string; kpi?: string }>;
+  setup_changes?: { date: string; change: string; kpis?: string[] }[];
+}
+
+// ---- App context (schemas/context.schema.json) ----
+
+export interface AppContext {
+  version: string;
+  app: {
+    name: string;
+    platform: 'ios' | 'android' | 'both';
+    sector?: string;
+    persona?: string;
+    frequency?: 'daily' | 'weekly' | 'occasional';
+  };
+  business_model?: { summary?: string; paid_tiers?: string[]; trial?: boolean };
+  objectives?: { id: string; text: string; pillar?: Pillar; kpi?: string; events?: string[] }[];
+  questions?: { id: string; text: string }[];
+  validation: { by_owner: boolean; date?: string };
+  sources: { path: string; sha256: string }[];
+}
+
+// ---- Inventory (schemas/inventory.schema.json) ----
+
+export type EventStatus = 'area' | 'legacy' | 'app_defined' | 'error';
+
+export interface InventoryEvent {
+  name: string;
+  status: EventStatus;
+  fills?: string | null;
+  defined_at?: Location[];
+  sent?: boolean | null;
+  properties: string[];
+  surfaces?: { action: string; location: Location; emits: boolean; non_user?: boolean }[];
+  semantic_issues?: {
+    kind: 'fires_before_outcome' | 'fires_on_non_user_path' | 'cancel_on_dismiss' | 'duplicate' | 'wrong_property_value' | 'other';
+    location: Location;
+    note?: string;
+  }[];
+}
+
+export interface Inventory {
+  version: string;
+  generated_at: string;
+  tool: { name: 'area-core'; version: string };
+  area_version: string;
+  aha_version?: string;
+  app: {
+    name?: string;
+    repository?: string;
+    branch?: string;
+    commit: string;
+    stack: {
+      framework: 'expo' | 'react-native' | 'other';
+      navigation: 'expo-router' | 'react-navigation' | 'other' | 'none';
+      analytics_providers: ('firebase' | 'mixpanel' | 'amplitude' | 'posthog' | 'segment' | 'other')[];
+    };
+  };
+  mechanics: { id: string; present: boolean; evidence?: Location[]; note?: string }[];
+  events: InventoryEvent[];
+  screens: { declared: string[]; emitted: string[] };
+  sdk_imports?: { package: string; location: Location }[];
+  foundations: {
+    identity: {
+      identifies_from_auth: boolean | null;
+      links_previous_id?: boolean | null;
+      uses_email: boolean | null;
+      resets: { location: Location; trigger: 'sign_out' | 'consent_withdrawn' | 'launch' | 'other' }[];
+    };
+    common_properties: { name: string; has_setter: boolean; location?: Location }[] | null;
+    consent: {
+      gate: { present: boolean | null; location?: Location; closed_by_default?: boolean; queues_before_consent?: boolean };
+      bypasses: {
+        kind: 'direct_sdk_call' | 'emits_at_init' | 'property_before_consent' | 'third_party_sdk' | 'other';
+        location: Location;
+      }[];
+    };
+    test_data: { environment_property: boolean | null; detected_at_runtime: boolean | null; is_internal: boolean | null };
+  };
+  divergences?: { topic: string; plan_says: string; code_shows: string; evidence?: Location[] }[];
+}
+
+// ---- Diagnostic (schemas/diagnostic.schema.json) ----
+
+export type KpiVerdict = 'measurable' | 'partial' | 'not_measurable' | 'not_applicable';
+export type EventVerdict = 'correct' | 'incomplete' | 'coverage_gap' | 'wrong' | 'missing' | 'not_applicable';
+export type FoundationId = 'identity' | 'common_properties' | 'consent' | 'test_data';
+
+export interface PillarScore {
+  reference_kpi: string;
+  verdict: Exclude<KpiVerdict, 'not_applicable'>;
+  measurable: number;
+  partial: number;
+  not_measurable: number;
+  not_applicable: number;
+}
+
+export interface Diagnostic {
+  version: string;
+  generated_at: string;
+  tool: { name: 'area-core'; version: string };
+  area_version: string;
+  plan_area_version?: string;
+  aha_version?: string;
+  basis: 'catalog' | 'inventory';
+  unchecked: ('plan' | 'foundations' | 'surfaces' | 'semantics')[];
+  inventory?: { version: string; commit: string; branch?: string };
+  summary?: string;
+  foundations: { id: FoundationId; verdict: 'met' | 'incomplete' | 'missing' | 'unchecked'; findings: string[]; evidence?: Location[] }[];
+  score: { mvt: { correct: number; expected: number }; pillars: Record<Pillar, PillarScore> };
+  mechanics: { id: string; pillar?: Pillar; present: boolean; source: 'plan' | 'inventory' | 'inferred' }[];
+  events: {
+    event: string;
+    app_event: string | null;
+    status?: 'area' | 'legacy';
+    layer: 'core' | 'foundations' | 'mechanic';
+    pillar?: Pillar;
+    mechanic?: string;
+    verdict: EventVerdict;
+    reason?: string;
+    missing_properties?: string[];
+    surfaces_covered?: number;
+    surfaces_expected?: number;
+  }[];
+  kpis: { id: string; pillar: Pillar; reference: boolean; verdict: KpiVerdict; reasons: string[]; volume?: string }[];
+  app_events: { name: string; status: 'app_defined' | 'error'; question: string | null }[];
+  findings: Finding[];
+  action_plan?: {
+    id: string;
+    rank: number;
+    title: string;
+    kind: 'foundation' | 'fix' | 'implement' | 'document';
+    events?: string[];
+    kpis?: string[];
+    problem?: string;
+    fix?: string;
+    code?: string;
+    agent_prompt?: string;
+  }[];
+  questions?: {
+    id: string;
+    text: string;
+    kpis?: string[];
+    events?: string[];
+    verdict: 'answerable' | 'partial' | 'unanswerable';
+    reason: string;
+    unlocked_by?: string[];
+  }[];
+}

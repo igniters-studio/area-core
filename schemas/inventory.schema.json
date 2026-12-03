@@ -1,0 +1,543 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/igniters-studio/area-core/schemas/inventory.schema.json",
+  "title": "area-core inventory",
+  "description": "What the app's code does, observed by the audit: facts only, no verdict and no source code. `area-core scan --inventory` writes its deterministic part; the area-audit skill completes it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "generated_at",
+    "tool",
+    "area_version",
+    "app",
+    "mechanics",
+    "events",
+    "screens",
+    "foundations"
+  ],
+  "properties": {
+    "version": {
+      "$ref": "#/definitions/semver",
+      "description": "Version of this schema."
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "const": "area-core"
+        },
+        "version": {
+          "$ref": "#/definitions/semver"
+        }
+      }
+    },
+    "area_version": {
+      "$ref": "#/definitions/semver",
+      "description": "The version of AREA the inventory was read against."
+    },
+    "aha_version": {
+      "type": "string",
+      "description": "The aha_version in force in the plan, when there is one."
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "stack"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string",
+          "description": "owner/name"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{7,40}|uncommitted)$"
+        },
+        "stack": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "framework",
+            "navigation",
+            "analytics_providers"
+          ],
+          "properties": {
+            "framework": {
+              "enum": [
+                "expo",
+                "react-native",
+                "other"
+              ]
+            },
+            "navigation": {
+              "enum": [
+                "expo-router",
+                "react-navigation",
+                "other",
+                "none"
+              ]
+            },
+            "analytics_providers": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "firebase",
+                  "mixpanel",
+                  "amplitude",
+                  "posthog",
+                  "segment",
+                  "other"
+                ]
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "mechanics": {
+      "type": "array",
+      "description": "Each AREA mechanic, present in the code or not, with the evidence.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "present"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/location"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "Every event the app defines or sends.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status",
+          "properties"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name the app sends."
+          },
+          "status": {
+            "enum": [
+              "area",
+              "legacy",
+              "app_defined",
+              "error"
+            ],
+            "description": "area: an AREA event; legacy: listed in .area/legacy.yaml; app_defined: the app's own, compliant; error: unlisted and not compliant."
+          },
+          "fills": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The AREA event it fills: itself for area, the legacy entry's for legacy."
+          },
+          "defined_at": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/location"
+            }
+          },
+          "sent": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether any code sends it. false: defined (in the catalog, a type, a helper) but no call site; it then counts as missing. null or absent: not checked."
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "surfaces": {
+            "type": "array",
+            "description": "Every surface that runs the underlying action, found through the code that executes it, not through the event name.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "location",
+                "emits"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "location": {
+                  "$ref": "#/definitions/location"
+                },
+                "emits": {
+                  "type": "boolean"
+                },
+                "non_user": {
+                  "type": "boolean",
+                  "description": "A path the user does not trigger (restore, sync, background task)."
+                }
+              }
+            }
+          },
+          "semantic_issues": {
+            "type": "array",
+            "description": "Wiring that makes the event wrong rather than absent.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "location"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "fires_before_outcome",
+                    "fires_on_non_user_path",
+                    "cancel_on_dismiss",
+                    "duplicate",
+                    "wrong_property_value",
+                    "other"
+                  ]
+                },
+                "location": {
+                  "$ref": "#/definitions/location"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "screens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declared",
+        "emitted"
+      ],
+      "description": "Screens the router declares, and screen_name values the code sends.",
+      "properties": {
+        "declared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "emitted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "sdk_imports": {
+      "type": "array",
+      "description": "Analytics SDK imports outside the adapter.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "package",
+          "location"
+        ],
+        "properties": {
+          "package": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/definitions/location"
+          }
+        }
+      }
+    },
+    "foundations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "common_properties",
+        "consent",
+        "test_data"
+      ],
+      "description": "The four Foundations of AREA, observed in the code. null: not observed yet.",
+      "properties": {
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "identifies_from_auth",
+            "uses_email",
+            "resets"
+          ],
+          "properties": {
+            "identifies_from_auth": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "The user id comes from the authentication system, after it confirmed the sign-in."
+            },
+            "links_previous_id": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "uses_email": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "resets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "location",
+                  "trigger"
+                ],
+                "properties": {
+                  "location": {
+                    "$ref": "#/definitions/location"
+                  },
+                  "trigger": {
+                    "enum": [
+                      "sign_out",
+                      "consent_withdrawn",
+                      "launch",
+                      "other"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "common_properties": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Common and user properties set on every event, and whether something keeps them up to date. null: not observed yet.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "has_setter"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "has_setter": {
+                "type": "boolean"
+              },
+              "location": {
+                "$ref": "#/definitions/location"
+              }
+            }
+          }
+        },
+        "consent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "gate",
+            "bypasses"
+          ],
+          "properties": {
+            "gate": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present"
+              ],
+              "properties": {
+                "present": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "null: not observed yet."
+                },
+                "location": {
+                  "$ref": "#/definitions/location"
+                },
+                "closed_by_default": {
+                  "type": "boolean"
+                },
+                "queues_before_consent": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "bypasses": {
+              "type": "array",
+              "description": "Paths that send before consent.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "location"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "direct_sdk_call",
+                      "emits_at_init",
+                      "property_before_consent",
+                      "third_party_sdk",
+                      "other"
+                    ]
+                  },
+                  "location": {
+                    "$ref": "#/definitions/location"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "test_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "environment_property",
+            "detected_at_runtime",
+            "is_internal"
+          ],
+          "properties": {
+            "environment_property": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "The environment property is set on every event, or each environment sends to its own project."
+            },
+            "detected_at_runtime": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "A TestFlight or internal-testing build is told apart at runtime, not by the build type."
+            },
+            "is_internal": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "The team's devices are flagged with is_internal."
+            }
+          }
+        }
+      }
+    },
+    "divergences": {
+      "type": "array",
+      "description": "The plan or the owner says one thing, the code shows another: a finding, never settled silently.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "topic",
+          "plan_says",
+          "code_shows"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "plan_says": {
+            "type": "string"
+          },
+          "code_shows": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/location"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Path from the repository root."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

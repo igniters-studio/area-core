@@ -1,0 +1,63 @@
+{
+  "name": "area-core",
+  "version": "0.1.0",
+  "description": "Apply the AREA Framework to a mobile app's repo: deterministic checks (naming, Minimum Viable Tracking, KPI verdicts), audit and fix skills, and a read-only MCP server.",
+  "keywords": [
+    "analytics",
+    "tracking-plan",
+    "mobile",
+    "react-native",
+    "expo",
+    "kpi",
+    "area-framework",
+    "mcp"
+  ],
+  "homepage": "https://github.com/igniters-studio/area-core#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/igniters-studio/area-core.git"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schemas/*": "./schemas/*",
+    "./package.json": "./package.json"
+  },
+  "bin": "./dist/cli.js",
+  "files": [
+    "dist",
+    "schemas",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "schemas": "node src/cli.ts validate --examples",
+    "no-brand": "node scripts/no-brand.ts",
+    "check": "yarn typecheck && yarn test && yarn schemas && yarn no-brand && yarn build",
+    "prepack": "yarn build"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "area-framework": "0.3.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "6.0.3"
+  },
+  "packageManager": "yarn@4.13.0",
+  "engines": {
+    "node": ">=22.18"
+  }
+}

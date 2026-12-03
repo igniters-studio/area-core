@@ -1,0 +1,393 @@
+{
+  "version": "0.1.0",
+  "generated_at": "2026-12-02T09:00:00.000Z",
+  "tool": {
+    "name": "area-core",
+    "version": "0.1.0"
+  },
+  "area_version": "0.3.0",
+  "aha_version": "second-run-7d",
+  "app": {
+    "name": "Runlog",
+    "repository": "example-org/runlog",
+    "branch": "main",
+    "commit": "4f9c2a1b7e3d",
+    "stack": {
+      "framework": "expo",
+      "navigation": "expo-router",
+      "analytics_providers": [
+        "firebase"
+      ]
+    }
+  },
+  "mechanics": [
+    {
+      "id": "consent",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "onboarding",
+      "present": true,
+      "evidence": [
+        {
+          "file": "src/app/onboarding.tsx",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "id": "permissions",
+      "present": true,
+      "evidence": [
+        {
+          "file": "src/features/permissions/request.ts",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "id": "navigation",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "features",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "notifications",
+      "present": true,
+      "evidence": [
+        {
+          "file": "src/features/reminders/schedule.ts",
+          "line": 20
+        }
+      ]
+    },
+    {
+      "id": "deep_links",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "satisfaction_prompt",
+      "present": true,
+      "evidence": [
+        {
+          "file": "src/features/feedback/ask.tsx",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "id": "nps",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "review_prompt",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "referral",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "content_sharing",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "co_creation",
+      "present": false,
+      "evidence": []
+    },
+    {
+      "id": "rewards",
+      "present": false,
+      "evidence": []
+    }
+  ],
+  "events": [
+    {
+      "name": "app_opened",
+      "status": "area",
+      "fills": "app_opened",
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [
+        "entry_point",
+        "is_first_launch"
+      ],
+      "surfaces": []
+    },
+    {
+      "name": "aha_moment_reached",
+      "status": "area",
+      "fills": "aha_moment_reached",
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [
+        "aha_version"
+      ],
+      "surfaces": []
+    },
+    {
+      "name": "workout_saved",
+      "status": "legacy",
+      "fills": "core_action_completed",
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [
+        "workout_kind"
+      ],
+      "surfaces": [
+        {
+          "action": "save a run",
+          "location": {
+            "file": "src/features/workouts/save.ts",
+            "line": 42
+          },
+          "emits": true
+        },
+        {
+          "action": "save a run",
+          "location": {
+            "file": "src/widgets/quick-log.tsx",
+            "line": 18
+          },
+          "emits": false
+        },
+        {
+          "action": "save a run",
+          "location": {
+            "file": "src/features/sync/import-health.ts",
+            "line": 55
+          },
+          "emits": false,
+          "non_user": true
+        }
+      ]
+    },
+    {
+      "name": "onboarding_started",
+      "status": "area",
+      "fills": "onboarding_started",
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [
+        "onboarding_version"
+      ],
+      "surfaces": []
+    },
+    {
+      "name": "onboarding_completed",
+      "status": "area",
+      "fills": "onboarding_completed",
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [
+        "onboarding_version"
+      ],
+      "surfaces": []
+    },
+    {
+      "name": "permission_granted",
+      "status": "area",
+      "fills": "permission_granted",
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [
+        "permission_type"
+      ],
+      "surfaces": [],
+      "semantic_issues": [
+        {
+          "kind": "fires_before_outcome",
+          "location": {
+            "file": "src/features/permissions/request.ts",
+            "line": 10
+          },
+          "note": "sent when the system dialog opens, before the answer"
+        }
+      ]
+    },
+    {
+      "name": "permission_denied",
+      "status": "area",
+      "fills": "permission_denied",
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [],
+      "surfaces": []
+    },
+    {
+      "name": "notification_opened",
+      "status": "area",
+      "fills": "notification_opened",
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [
+        "notification_type",
+        "delivery_type"
+      ],
+      "surfaces": []
+    },
+    {
+      "name": "paywall_shown",
+      "status": "app_defined",
+      "fills": null,
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [
+        "paywall_trigger",
+        "premium"
+      ],
+      "surfaces": []
+    },
+    {
+      "name": "ShareTapped",
+      "status": "error",
+      "fills": null,
+      "defined_at": [
+        {
+          "file": "src/features/analytics/catalog.ts",
+          "line": 10
+        }
+      ],
+      "properties": [],
+      "surfaces": []
+    }
+  ],
+  "screens": {
+    "declared": [
+      "/history",
+      "/",
+      "/+not-found"
+    ],
+    "emitted": []
+  },
+  "sdk_imports": [
+    {
+      "package": "@react-native-firebase/analytics",
+      "location": {
+        "file": "src/app/(tabs)/history.tsx",
+        "line": 1
+      }
+    }
+  ],
+  "foundations": {
+    "identity": {
+      "identifies_from_auth": true,
+      "links_previous_id": true,
+      "uses_email": false,
+      "resets": [
+        {
+          "location": {
+            "file": "src/features/auth/listener.ts",
+            "line": 14
+          },
+          "trigger": "sign_out"
+        }
+      ]
+    },
+    "common_properties": [
+      {
+        "name": "app_version",
+        "has_setter": true,
+        "location": {
+          "file": "src/features/analytics/super-properties.ts",
+          "line": 5
+        }
+      },
+      {
+        "name": "platform",
+        "has_setter": true,
+        "location": {
+          "file": "src/features/analytics/super-properties.ts",
+          "line": 6
+        }
+      },
+      {
+        "name": "environment",
+        "has_setter": true,
+        "location": {
+          "file": "src/features/analytics/super-properties.ts",
+          "line": 7
+        }
+      },
+      {
+        "name": "user_plan",
+        "has_setter": false,
+        "location": {
+          "file": "src/features/analytics/super-properties.ts",
+          "line": 8
+        }
+      }
+    ],
+    "consent": {
+      "gate": {
+        "present": false
+      },
+      "bypasses": []
+    },
+    "test_data": {
+      "environment_property": true,
+      "detected_at_runtime": false,
+      "is_internal": null
+    }
+  },
+  "divergences": [
+    {
+      "topic": "review prompt",
+      "plan_says": "the app has no review prompt",
+      "code_shows": "StoreReview.requestReview() is called after a third run",
+      "evidence": [
+        {
+          "file": "src/features/feedback/review.ts",
+          "line": 9
+        }
+      ]
+    }
+  ]
+}

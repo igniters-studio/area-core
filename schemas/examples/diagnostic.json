@@ -1,0 +1,785 @@
+{
+  "version": "0.1.0",
+  "generated_at": "2026-12-02T09:05:00.000Z",
+  "tool": {
+    "name": "area-core",
+    "version": "0.1.0"
+  },
+  "area_version": "0.3.0",
+  "aha_version": "second-run-7d",
+  "basis": "inventory",
+  "unchecked": [],
+  "inventory": {
+    "version": "0.1.0",
+    "commit": "4f9c2a1b7e3d",
+    "branch": "main"
+  },
+  "foundations": [
+    {
+      "id": "identity",
+      "verdict": "met",
+      "findings": [],
+      "evidence": [
+        {
+          "file": "src/features/auth/listener.ts",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "id": "common_properties",
+      "verdict": "incomplete",
+      "findings": [
+        "user_plan is never updated when the state changes"
+      ],
+      "evidence": [
+        {
+          "file": "src/features/analytics/super-properties.ts",
+          "line": 5
+        },
+        {
+          "file": "src/features/analytics/super-properties.ts",
+          "line": 6
+        },
+        {
+          "file": "src/features/analytics/super-properties.ts",
+          "line": 7
+        },
+        {
+          "file": "src/features/analytics/super-properties.ts",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "id": "consent",
+      "verdict": "met",
+      "findings": []
+    },
+    {
+      "id": "test_data",
+      "verdict": "incomplete",
+      "findings": [
+        "the environment is set at build time: a TestFlight build sends as production",
+        "not observed: whether the team is flagged with is_internal"
+      ]
+    }
+  ],
+  "score": {
+    "mvt": {
+      "correct": 4,
+      "expected": 9
+    },
+    "pillars": {
+      "activation": {
+        "reference_kpi": "activation_rate",
+        "verdict": "partial",
+        "measurable": 0,
+        "partial": 4,
+        "not_measurable": 0,
+        "not_applicable": 1
+      },
+      "retention": {
+        "reference_kpi": "core_retention",
+        "verdict": "partial",
+        "measurable": 0,
+        "partial": 4,
+        "not_measurable": 0,
+        "not_applicable": 0
+      },
+      "engagement": {
+        "reference_kpi": "core_usage_rate",
+        "verdict": "partial",
+        "measurable": 0,
+        "partial": 3,
+        "not_measurable": 0,
+        "not_applicable": 2
+      },
+      "advocacy": {
+        "reference_kpi": "advocacy_intent_rate",
+        "verdict": "not_measurable",
+        "measurable": 0,
+        "partial": 0,
+        "not_measurable": 2,
+        "not_applicable": 10
+      }
+    }
+  },
+  "mechanics": [
+    {
+      "id": "consent",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "onboarding",
+      "pillar": "activation",
+      "present": true,
+      "source": "plan"
+    },
+    {
+      "id": "permissions",
+      "pillar": "activation",
+      "present": true,
+      "source": "plan"
+    },
+    {
+      "id": "navigation",
+      "pillar": "engagement",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "features",
+      "pillar": "engagement",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "notifications",
+      "pillar": "retention",
+      "present": true,
+      "source": "plan"
+    },
+    {
+      "id": "deep_links",
+      "pillar": "retention",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "satisfaction_prompt",
+      "pillar": "advocacy",
+      "present": true,
+      "source": "plan"
+    },
+    {
+      "id": "nps",
+      "pillar": "advocacy",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "review_prompt",
+      "pillar": "advocacy",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "referral",
+      "pillar": "advocacy",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "content_sharing",
+      "pillar": "advocacy",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "co_creation",
+      "pillar": "advocacy",
+      "present": false,
+      "source": "plan"
+    },
+    {
+      "id": "rewards",
+      "pillar": "advocacy",
+      "present": false,
+      "source": "plan"
+    }
+  ],
+  "events": [
+    {
+      "event": "app_opened",
+      "app_event": "app_opened",
+      "status": "area",
+      "layer": "core",
+      "verdict": "correct"
+    },
+    {
+      "event": "aha_moment_reached",
+      "app_event": "aha_moment_reached",
+      "status": "area",
+      "layer": "core",
+      "pillar": "activation",
+      "verdict": "correct"
+    },
+    {
+      "event": "core_action_completed",
+      "app_event": "workout_saved",
+      "status": "legacy",
+      "layer": "core",
+      "pillar": "engagement",
+      "verdict": "coverage_gap",
+      "reason": "not sent from 1 of 2 surfaces: src/widgets/quick-log.tsx",
+      "surfaces_covered": 1,
+      "surfaces_expected": 2
+    },
+    {
+      "event": "analytics_consent_granted",
+      "app_event": null,
+      "layer": "foundations",
+      "mechanic": "consent",
+      "verdict": "not_applicable",
+      "reason": "the app has no consent required mechanic"
+    },
+    {
+      "event": "onboarding_started",
+      "app_event": "onboarding_started",
+      "status": "area",
+      "layer": "mechanic",
+      "pillar": "activation",
+      "mechanic": "onboarding",
+      "verdict": "correct"
+    },
+    {
+      "event": "onboarding_step_completed",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "activation",
+      "mechanic": "onboarding",
+      "verdict": "not_applicable",
+      "reason": "skipped in the plan: The onboarding is a single screen."
+    },
+    {
+      "event": "onboarding_completed",
+      "app_event": "onboarding_completed",
+      "status": "area",
+      "layer": "mechanic",
+      "pillar": "activation",
+      "mechanic": "onboarding",
+      "verdict": "correct"
+    },
+    {
+      "event": "permission_granted",
+      "app_event": "permission_granted",
+      "status": "area",
+      "layer": "mechanic",
+      "pillar": "activation",
+      "mechanic": "permissions",
+      "verdict": "wrong",
+      "reason": "fires before outcome at src/features/permissions/request.ts:10: sent when the system dialog opens, before the answer"
+    },
+    {
+      "event": "permission_denied",
+      "app_event": "permission_denied",
+      "status": "area",
+      "layer": "mechanic",
+      "pillar": "activation",
+      "mechanic": "permissions",
+      "verdict": "incomplete",
+      "reason": "required properties missing: permission_type",
+      "missing_properties": [
+        "permission_type"
+      ]
+    },
+    {
+      "event": "screen_viewed",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "engagement",
+      "mechanic": "navigation",
+      "verdict": "not_applicable",
+      "reason": "the app has no navigation mechanic"
+    },
+    {
+      "event": "feature_used",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "engagement",
+      "mechanic": "features",
+      "verdict": "not_applicable",
+      "reason": "the app has no features beyond the core action mechanic"
+    },
+    {
+      "event": "notification_opened",
+      "app_event": "notification_opened",
+      "status": "area",
+      "layer": "mechanic",
+      "pillar": "retention",
+      "mechanic": "notifications",
+      "verdict": "wrong",
+      "reason": "notification_type sends \"weekly_digest\", outside AREA's list (reminder, re_engagement, streak_reminder, social, promotional, content_update, transactional)"
+    },
+    {
+      "event": "deep_link_opened",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "retention",
+      "mechanic": "deep_links",
+      "verdict": "not_applicable",
+      "reason": "the app has no incoming links mechanic"
+    },
+    {
+      "event": "satisfaction_prompt_answered",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "satisfaction_prompt",
+      "verdict": "missing",
+      "reason": "required by the satisfaction_prompt mechanic, not sent"
+    },
+    {
+      "event": "nps_answered",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "nps",
+      "verdict": "not_applicable",
+      "reason": "the app has no nps mechanic"
+    },
+    {
+      "event": "review_prompt_triggered",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "review_prompt",
+      "verdict": "not_applicable",
+      "reason": "the app has no review prompt mechanic"
+    },
+    {
+      "event": "invite_shared",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "referral",
+      "verdict": "not_applicable",
+      "reason": "the app has no invitation or referral mechanic"
+    },
+    {
+      "event": "referral_link_opened",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "referral",
+      "verdict": "not_applicable",
+      "reason": "the app has no invitation or referral mechanic"
+    },
+    {
+      "event": "referral_code_applied",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "referral",
+      "verdict": "not_applicable",
+      "reason": "the app has no invitation or referral mechanic"
+    },
+    {
+      "event": "content_shared",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "content_sharing",
+      "verdict": "not_applicable",
+      "reason": "the app has no content sharing mechanic"
+    },
+    {
+      "event": "co_creation_contributed",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "co_creation",
+      "verdict": "not_applicable",
+      "reason": "the app has no co-creation mechanic"
+    },
+    {
+      "event": "reward_received",
+      "app_event": null,
+      "layer": "mechanic",
+      "pillar": "advocacy",
+      "mechanic": "rewards",
+      "verdict": "not_applicable",
+      "reason": "the app has no rewards mechanic"
+    }
+  ],
+  "kpis": [
+    {
+      "id": "activation_rate",
+      "pillar": "activation",
+      "reference": true,
+      "verdict": "partial",
+      "reasons": [
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ],
+      "volume": "Number of activated users in the cohort."
+    },
+    {
+      "id": "time_to_aha",
+      "pillar": "activation",
+      "reference": false,
+      "verdict": "partial",
+      "reasons": [
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ]
+    },
+    {
+      "id": "onboarding_completion_rate",
+      "pillar": "activation",
+      "reference": false,
+      "verdict": "partial",
+      "reasons": [
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ]
+    },
+    {
+      "id": "onboarding_step_dropoff",
+      "pillar": "activation",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "onboarding_step_completed: skipped in the plan: The onboarding is a single screen."
+      ]
+    },
+    {
+      "id": "permission_acceptance_rate",
+      "pillar": "activation",
+      "reference": false,
+      "verdict": "partial",
+      "reasons": [
+        "permission_denied does not carry permission_type",
+        "permission_granted: fires before outcome at src/features/permissions/request.ts:10: sent when the system dialog opens, before the answer",
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ]
+    },
+    {
+      "id": "core_usage_rate",
+      "pillar": "engagement",
+      "reference": true,
+      "verdict": "partial",
+      "reasons": [
+        "core_action_completed: not sent from 1 of 2 surfaces: src/widgets/quick-log.tsx",
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ],
+      "volume": "Number of users who completed the core action in the period."
+    },
+    {
+      "id": "core_action_frequency",
+      "pillar": "engagement",
+      "reference": false,
+      "verdict": "partial",
+      "reasons": [
+        "core_action_completed: not sent from 1 of 2 surfaces: src/widgets/quick-log.tsx",
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ]
+    },
+    {
+      "id": "power_user_ratio",
+      "pillar": "engagement",
+      "reference": false,
+      "verdict": "partial",
+      "reasons": [
+        "core_action_completed: not sent from 1 of 2 surfaces: src/widgets/quick-log.tsx",
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ]
+    },
+    {
+      "id": "feature_adoption_rate",
+      "pillar": "engagement",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: features"
+      ]
+    },
+    {
+      "id": "screen_reach_rate",
+      "pillar": "engagement",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: navigation"
+      ]
+    },
+    {
+      "id": "core_retention",
+      "pillar": "retention",
+      "reference": true,
+      "verdict": "partial",
+      "reasons": [
+        "core_action_completed: not sent from 1 of 2 surfaces: src/widgets/quick-log.tsx",
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ],
+      "volume": "Number of retained users at each reading point."
+    },
+    {
+      "id": "open_retention",
+      "pillar": "retention",
+      "reference": false,
+      "verdict": "partial",
+      "reasons": [
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ]
+    },
+    {
+      "id": "activated_vs_non_activated_retention",
+      "pillar": "retention",
+      "reference": false,
+      "verdict": "partial",
+      "reasons": [
+        "core_action_completed: not sent from 1 of 2 surfaces: src/widgets/quick-log.tsx",
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ]
+    },
+    {
+      "id": "return_channels",
+      "pillar": "retention",
+      "reference": false,
+      "verdict": "partial",
+      "reasons": [
+        "Foundations: common properties incomplete",
+        "Foundations: test data incomplete"
+      ]
+    },
+    {
+      "id": "advocacy_intent_rate",
+      "pillar": "advocacy",
+      "reference": true,
+      "verdict": "not_measurable",
+      "reasons": [
+        "satisfaction_prompt_answered is not sent"
+      ],
+      "volume": "Number of users who expressed an intent in the period."
+    },
+    {
+      "id": "declared_satisfaction",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_measurable",
+      "reasons": [
+        "satisfaction_prompt_answered is not sent"
+      ]
+    },
+    {
+      "id": "nps",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: nps"
+      ]
+    },
+    {
+      "id": "share_rate",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: content_sharing"
+      ]
+    },
+    {
+      "id": "contribution_rate",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: co_creation"
+      ]
+    },
+    {
+      "id": "contributor_retention_gap",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: co_creation"
+      ]
+    },
+    {
+      "id": "review_prompt_rate",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: review_prompt"
+      ]
+    },
+    {
+      "id": "referral_rate",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: referral"
+      ]
+    },
+    {
+      "id": "referral_link_conversion",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: referral"
+      ]
+    },
+    {
+      "id": "referred_per_referrer",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: referral"
+      ]
+    },
+    {
+      "id": "referred_activation_rate",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: referral"
+      ]
+    },
+    {
+      "id": "rewarded_referrers",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_applicable",
+      "reasons": [
+        "the app has none of these mechanics: rewards"
+      ]
+    }
+  ],
+  "app_events": [
+    {
+      "name": "paywall_shown",
+      "status": "app_defined",
+      "question": "Which limits make runners see the paywall?"
+    },
+    {
+      "name": "ShareTapped",
+      "status": "error",
+      "question": null
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "check": "names",
+      "code": "boolean_prefix",
+      "subject": "paywall_shown.premium",
+      "message": "paywall_shown: boolean \"premium\" does not start with is_ or has_"
+    },
+    {
+      "severity": "error",
+      "check": "names",
+      "code": "pattern",
+      "subject": "ShareTapped",
+      "message": "\"ShareTapped\" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA."
+    },
+    {
+      "severity": "error",
+      "check": "names",
+      "code": "object_verb",
+      "subject": "ShareTapped",
+      "message": "\"ShareTapped\" does not end with an object then a verb of the vocabulary (started, completed, failed, cancelled, reached, shown, dismissed, viewed, opened, used, granted, denied, answered, submitted, contributed, shared, applied, received, triggered). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA."
+    },
+    {
+      "severity": "error",
+      "check": "plan",
+      "code": "event_missing",
+      "subject": "satisfaction_prompt_answered",
+      "message": "satisfaction_prompt_answered is not sent: required by the satisfaction_prompt mechanic"
+    },
+    {
+      "severity": "error",
+      "check": "plan",
+      "code": "required_property_missing",
+      "subject": "permission_denied.permission_type",
+      "message": "permission_denied: required property permission_type is missing"
+    },
+    {
+      "severity": "error",
+      "check": "plan",
+      "code": "value_outside_closed_list",
+      "subject": "notification_opened.notification_type",
+      "message": "notification_opened: notification_type sends \"weekly_digest\", outside AREA's list (reminder, re_engagement, streak_reminder, social, promotional, content_update, transactional)"
+    },
+    {
+      "severity": "warning",
+      "check": "plan",
+      "code": "app_event_undocumented",
+      "subject": "ShareTapped",
+      "message": "ShareTapped is the app's own event, and the plan writes no question it answers"
+    }
+  ],
+  "summary": "Runlog can read Retention, Activation and Engagement only partially: the quick-log widget does not send workout_saved, and TestFlight builds send as production. Advocacy cannot be read: the satisfaction question sends nothing.",
+  "action_plan": [
+    {
+      "id": "A1",
+      "rank": 1,
+      "title": "Detect the environment at runtime",
+      "kind": "foundation",
+      "kpis": [
+        "activation_rate",
+        "core_retention",
+        "core_usage_rate"
+      ],
+      "problem": "environment is set from the build profile, so a TestFlight build sends as production.",
+      "fix": "Read the install source at runtime (the sandbox receipt on iOS, the installer package on Android) and set environment from it.",
+      "agent_prompt": "In src/features/analytics/super-properties.ts, set environment from the install source read at runtime instead of the build profile."
+    },
+    {
+      "id": "A2",
+      "rank": 2,
+      "title": "Send workout_saved from the quick-log widget",
+      "kind": "fix",
+      "events": [
+        "core_action_completed"
+      ],
+      "kpis": [
+        "core_usage_rate",
+        "core_retention"
+      ],
+      "problem": "Runs logged from the widget are not counted as core actions.",
+      "fix": "Send workout_saved with workout_kind when the widget saves a run, with the same identifier as the app.",
+      "code": "trackEvent('workout_saved', { workout_kind: kind });"
+    },
+    {
+      "id": "A3",
+      "rank": 3,
+      "title": "Send satisfaction_prompt_answered",
+      "kind": "implement",
+      "events": [
+        "satisfaction_prompt_answered"
+      ],
+      "kpis": [
+        "advocacy_intent_rate",
+        "declared_satisfaction"
+      ],
+      "fix": "Send it when the runner answers, with satisfaction_answer and trigger_context."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "text": "Do runners who allow notifications come back more often?",
+      "kpis": [
+        "core_retention",
+        "permission_acceptance_rate"
+      ],
+      "events": [
+        "permission_granted",
+        "permission_denied",
+        "core_action_completed"
+      ],
+      "verdict": "partial",
+      "reason": "permission_granted fires before the answer and permission_denied lacks permission_type.",
+      "unlocked_by": [
+        "A2"
+      ]
+    }
+  ]
+}

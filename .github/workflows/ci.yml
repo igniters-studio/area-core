@@ -1,0 +1,34 @@
+name: CI
+
+# Type check, tests, schema examples, the agnostic-name check and the build on every pull request,
+# then the packed tarball itself, as npm will publish it.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn check
+      - name: Run the packed package
+        run: |
+          npm pack
+          TARBALL="$PWD/area-core-$(node -p 'require("./package.json").version').tgz"
+          npx --yes --package "$TARBALL" area-core --version
+          npx --yes --package "$TARBALL" area-core check names --root test/fixtures/runlog || test $? -eq 1
+          npx --yes --package "$TARBALL" area-core validate schemas/examples/plan.yaml

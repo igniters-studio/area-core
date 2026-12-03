@@ -1,0 +1,84 @@
+# How the score is decided
+
+`area-core score` applies AREA's rules to the event catalog and the plan, and to the audit's inventory when there is one. Every rule below is in [`src/score.ts`](../src/score.ts) and covered by tests. No verdict depends on an LLM. The whole score is public: nothing is held back for another product.
+
+## 1. Which mechanics the app has
+
+For each of AREA's mechanics (onboarding, permissions, notifications, referral…), presence comes from the first source that answers:
+
+1. **The plan** (`mechanics.<id>.present`): the owner's decision.
+2. **The audit's inventory**: what the code shows, with evidence.
+3. **The catalog**: the mechanic is inferred present when one of its events is defined.
+
+Each diagnostic records which source answered for each mechanic (`mechanics[].source`).
+
+## 2. Which events are expected
+
+| Event | Expected when |
+| --- | --- |
+| The core: `app_opened`, `aha_moment_reached`, `core_action_completed` | Always. |
+| `analytics_consent_granted` | The `consent` mechanic is present, that is, regulation requires consent. |
+| The events of a mechanic | The mechanic is present, unless the plan skips one of its conditional events with a reason. |
+
+An event that is not expected is `not_applicable`, and leaves the score.
+
+## 3. The verdict of each expected event
+
+The app fills an AREA event either under its AREA name or through a legacy event. A legacy event counts as the AREA event it fills, with its properties and values translated. The first rule that matches gives the verdict:
+
+| Verdict | When | Counts as |
+| --- | --- | --- |
+| `missing` | No event fills it, or the inventory says no code sends it (`sent: false`). | a gap |
+| `wrong` | A value outside AREA's closed list, a property of the wrong type, or a semantic issue recorded by the audit (it fires before the outcome, a cancel on dismiss, a duplicate…). | a gap |
+| `incomplete` | A required property is missing. | a gap |
+| `coverage_gap` | The audit found surfaces of the action that do not send it. Paths the user does not trigger, such as a background sync, are left out. | a gap |
+| `correct` | None of the above. | correct |
+
+**Minimum Viable Tracking** is the number of `correct` expected events out of all expected events.
+
+## 4. The Foundations
+
+They come from the audit's inventory. A field left `null` was not observed, and is never read as missing.
+
+| Foundation | `missing` | `incomplete` |
+| --- | --- | --- |
+| Identity | — | The user is identified by an email; the id does not come from the authentication system; a changed id is not linked to the previous one; with accounts, no reset on sign-out. |
+| Common properties | None of `app_version`, `platform`, `environment` is set. | One of them is missing; `user_plan` (when the app has paid tiers) or `is_trial` (when it has a trial) is missing or never updated. |
+| Consent, when required | No consent gate. | The gate is open by default; events before consent are queued instead of dropped; a path sends before consent. |
+| Test data | Neither a separate environment nor runtime detection. | No `environment` property or separate project; the environment is set at build time, so a TestFlight build sends as production; the team is not flagged with `is_internal`. |
+
+Each Foundation is `met`, `incomplete`, `missing`, or `unchecked`. Without an inventory, all four are `unchecked`.
+
+## 5. The verdict of each KPI
+
+AREA gives every KPI its inputs, its required properties, and sometimes the mechanics it needs. area-core takes a KPI's verdict from the first case that applies:
+
+1. **The mechanics.** If the KPI needs mechanics and the app has none of them, the KPI is `not_applicable`. For a pillar's reference KPI, it is `not_measurable` instead: Advocacy needs a satisfaction question, an NPS or an invitation.
+2. **The inputs.** An input that comes from a mechanic the app does not have is an alternative, not a requirement. Advocacy, for example, reads whichever of its three mechanics the app has. If an input the KPI needs is skipped in the plan, the KPI is `not_applicable`.
+3. **`not_measurable`.** An input the KPI needs is `missing`.
+4. **`partial`.** At least one of these holds, and the diagnostic lists each one that does:
+   - there is no plan, so the aha moment or the core action is not written down;
+   - an event the KPI reads lacks a property the KPI needs. This is how a legacy event that lacks a required property makes partial only the KPIs that need that property;
+   - an event the KPI reads is `wrong` or has a `coverage_gap`;
+   - a Foundation is `incomplete` or `missing`.
+5. **`measurable`.** None of the above holds.
+
+Each KPI also states the **volume** it is read with, as AREA asks: a rate never travels without the number of users behind it.
+
+## 6. The score per pillar
+
+Each pillar gets two things:
+
+- the verdict of its **reference KPI**: `activation_rate`, `core_retention`, `core_usage_rate` or `advocacy_intent_rate`;
+- how many of its KPIs are measurable, partial, not measurable and not applicable.
+
+There is no single number that merges the pillars. A pillar that cannot be read is not compensated by another.
+
+## What `unchecked` means
+
+| Listed | Because | Then |
+| --- | --- | --- |
+| `plan` | There is no `.area/plan.yaml`. | The mechanics are inferred, and the core definitions are unknown. |
+| `foundations`, `surfaces`, `semantics` | No inventory was given. | The verdicts above hold only for what the catalog and the plan show. |
+
+Run the `area-audit` skill to check them all.
