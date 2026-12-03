@@ -4,14 +4,17 @@ This guide takes an app from no AREA at all to a tracking plan, a first score, a
 
 ## 1. Install
 
-In the app's repo, as a development dependency pinned to an exact version, so every machine and the CI run the same checks against the same version of AREA:
+In the app's repo, as a development dependency pinned to an exact version, so every machine and the CI run the same checks against the same version of AREA. Use the app's own package manager:
 
-```bash
-npm install --save-dev --save-exact @igniters/area-core
-npx area-core --version          # area-core 0.1.0 (AREA 0.3.0)
-```
+| | npm | Yarn | pnpm | Bun |
+| --- | --- | --- | --- | --- |
+| Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
+| Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.2.0 …` | `yarn dlx @igniters/area-core@0.2.0 …` | `pnpm dlx @igniters/area-core@0.2.0 …` | `bunx @igniters/area-core@0.2.0 …` |
 
-With Yarn: `yarn add --dev --exact @igniters/area-core`. In Claude Code, add the plugin too. It brings the three skills, the MCP server and the optional warning on changed screens:
+Then check it: `area-core --version` prints `area-core 0.2.0 (AREA 0.3.0)`. The examples of these guides write `npx area-core`: use the form of your package manager.
+
+In Claude Code, add the plugin too. It does not depend on the app's package manager: it calls the command line through `npx`, which comes with Node. It brings the three skills, the MCP server and the optional warning on changed screens:
 
 ```bash
 claude plugin marketplace add igniters-studio/area-core
@@ -81,11 +84,11 @@ The `area-audit` skill reads the code where a program cannot: it follows each ac
 
 > Audit the tracking of this app.
 
-It writes three files:
+It writes two files, and renders the second as a page:
 
 - `.area/audit/inventory.json`: the facts;
-- `.area/audit/diagnostic.json`: the verdicts, the score, an ordered action plan, and answers to the questions in `context.yaml`;
-- `.area/audit/report.md`: the same, for a person to read.
+- `.area/audit/diagnostic.json`: the verdicts, the score, an ordered action plan, answers to the questions in `context.yaml`, and the audit's notes;
+- `.area/audit/report.html`: the same, as a self-contained page to open in a browser (`area-core report`).
 
 It never changes the app's code.
 

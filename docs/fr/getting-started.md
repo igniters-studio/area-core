@@ -4,14 +4,17 @@ Ce guide mène une app de zéro AREA à un plan de tracking, un premier score et
 
 ## 1. Installer
 
-Dans le repo de l'app, en dépendance de développement épinglée sur une version exacte, pour que chaque machine et la CI lancent les mêmes contrôles sur la même version d'AREA :
+Dans le repo de l'app, en dépendance de développement épinglée sur une version exacte, pour que chaque machine et la CI lancent les mêmes contrôles sur la même version d'AREA. Utilisez le gestionnaire de paquets de l'app :
 
-```bash
-npm install --save-dev --save-exact @igniters/area-core
-npx area-core --version          # area-core 0.1.0 (AREA 0.3.0)
-```
+| | npm | Yarn | pnpm | Bun |
+| --- | --- | --- | --- | --- |
+| L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
+| Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.2.0 …` | `yarn dlx @igniters/area-core@0.2.0 …` | `pnpm dlx @igniters/area-core@0.2.0 …` | `bunx @igniters/area-core@0.2.0 …` |
 
-Avec Yarn : `yarn add --dev --exact @igniters/area-core`. Dans Claude Code, ajoutez aussi le plugin. Il apporte les trois skills, le serveur MCP et l'avertissement facultatif sur les écrans modifiés :
+Puis vérifiez-le : `area-core --version` affiche `area-core 0.2.0 (AREA 0.3.0)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
+
+Dans Claude Code, ajoutez aussi le plugin. Il ne dépend pas du gestionnaire de paquets de l'app : il appelle la ligne de commande par `npx`, livré avec Node. Il apporte les trois skills, le serveur MCP et l'avertissement facultatif sur les écrans modifiés :
 
 ```bash
 claude plugin marketplace add igniters-studio/area-core
@@ -81,11 +84,11 @@ Le skill `area-audit` lit le code là où un programme ne le peut pas : il suit
 
 > Audite le tracking de cette app.
 
-Il écrit trois fichiers :
+Il écrit deux fichiers, et rend le second sous forme de page :
 
 - `.area/audit/inventory.json` : les faits ;
-- `.area/audit/diagnostic.json` : les verdicts, le score, un plan d'action ordonné, et les réponses aux questions de `context.yaml` ;
-- `.area/audit/report.md` : la même chose, pour une personne.
+- `.area/audit/diagnostic.json` : les verdicts, le score, un plan d'action ordonné, les réponses aux questions de `context.yaml`, et les notes de l'audit ;
+- `.area/audit/report.html` : la même chose, en une page autonome à ouvrir dans un navigateur (`area-core report`).
 
 Il ne modifie jamais le code de l'app.
 

@@ -88,7 +88,7 @@ which a release build never shows.
 
 ## Recording the result
 
-Write each step in the report's "Runtime check" section: passed, failed, or not run, with what was
-seen. A failure is a fact the reading missed: add it to the inventory (a surface with
+Record each step in a note of the diagnostic titled "Runtime check": passed, failed, or not run,
+with what was seen. A failure is a fact the reading missed: add it to the inventory (a surface with
 `emits: false`, a semantic issue), then score again, add the summary, action plan and questions
 again, and validate.

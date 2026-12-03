@@ -5,7 +5,7 @@ Three skills cover what a program cannot do alone: deciding with the app's owner
 | Skill | Use it to | It writes | It never |
 | --- | --- | --- | --- |
 | [`area-plan`](#area-plan) | write or update the tracking plan | `.area/context.yaml`, `.area/plan.yaml`, `.area/legacy.yaml` (once) | change the app's code |
-| [`area-audit`](#area-audit) | say what the tracking can measure, and why | `.area/audit/inventory.json`, `diagnostic.json`, `report.md` | change the app's code, or the plan |
+| [`area-audit`](#area-audit) | say what the tracking can measure, and why | `.area/audit/inventory.json`, `diagnostic.json`, and the page `report.html` | change the app's code, or the plan |
 | [`area-fix`](#area-fix) | fix a gap, or instrument a new feature | the app's code, the catalog, the plan's lists and events | add a line to the legacy list, or rename an event the app already sends |
 
 The usual order is **plan, then audit, then fix**, each one item at a time. Then go back to `area-fix` for each new feature, and to `area-audit` when the tracking has changed a lot.
@@ -73,15 +73,16 @@ What it does:
    - the mechanics, each with its evidence;
    - the four Foundations. What was not observed stays `null`, never a guess;
    - the divergences between the plan and the code.
-3. **Scores** with `score --inventory … --out .area/audit/diagnostic.json`. It then adds three things the program cannot write: a summary, an ordered action plan, and the answers to the owner's questions. The action plan puts the Foundations first, then what moves a reference KPI, then the rest. Each item has its problem, its fix, suggested code and a prompt for a coding agent.
-4. **Writes `report.md`:**
+3. **Scores** with `score --inventory … --out .area/audit/diagnostic.json`. It then adds what the program cannot write: a summary, an ordered action plan, the answers to the owner's questions, and its notes (a catalog written from the code, surfaces not traced, the runtime check). The action plan puts the Foundations first, then what moves a reference KPI, then the rest. Each item has its problem, its fix, suggested code and a prompt for a coding agent.
+4. **Renders the page** with `area-core report --lang <en|fr>`: `.area/audit/report.html`, one self-contained page that opens from disk. It shows:
    - the verdict of each pillar, with its reference KPI and the volume it is read with;
-   - the Foundations;
+   - Minimum Viable Tracking and the Foundations;
    - what was not checked;
-   - the events to fix;
-   - the KPIs that cannot be measured;
-   - the action plan;
-   - the findings to review.
+   - the events to fix and the KPIs that cannot be measured;
+   - the action plan, with its code and prompts;
+   - the owner's questions, the findings, the notes and the divergences.
+
+   The diagnostic is the only source: the page is rendered from it, never written by hand.
 5. **Optionally, a runtime check.** With a local development build, it confirms each event in the analytics tool's debug view (Firebase DebugView, for example).
 
 A diagnostic whose `unchecked` is empty has read the Foundations, the surfaces and the semantics. When `unchecked` is not empty, its verdicts hold only for what was checked.

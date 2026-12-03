@@ -1,5 +1,5 @@
 # Example: the tracking plan of Runlog, a fictional running app (also the fixture of the tests).
-version: 0.1.0
+version: 0.2.0
 area_version: 0.3.0
 catalog: .area/catalog.json
 goals:

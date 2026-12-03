@@ -5,7 +5,7 @@ Trois skills couvrent ce qu'un programme ne peut pas faire seul : décider avec
 | Skill | Pour | Il écrit | Il ne doit jamais |
 | --- | --- | --- | --- |
 | [`area-plan`](#area-plan) | écrire ou mettre à jour le plan de tracking | `.area/context.yaml`, `.area/plan.yaml`, `.area/legacy.yaml` (une fois) | modifier le code de l'app |
-| [`area-audit`](#area-audit) | dire ce que le tracking peut mesurer, et pourquoi | `.area/audit/inventory.json`, `diagnostic.json`, `report.md` | modifier le code de l'app, ni le plan |
+| [`area-audit`](#area-audit) | dire ce que le tracking peut mesurer, et pourquoi | `.area/audit/inventory.json`, `diagnostic.json`, et la page `report.html` | modifier le code de l'app, ni le plan |
 | [`area-fix`](#area-fix) | corriger un manque, ou instrumenter une nouvelle feature | le code de l'app, le catalogue, les listes et les events du plan | ajouter une ligne à la liste legacy, ni renommer un event que l'app envoie déjà |
 
 L'ordre habituel est **plan, puis audit, puis correction**, chacun un point à la fois. Revenez ensuite à `area-fix` pour chaque nouvelle feature, et à `area-audit` quand le tracking a beaucoup changé.
@@ -73,15 +73,16 @@ Ce qu'il fait :
    - les mécaniques, chacune avec sa preuve ;
    - les quatre Fondations. Ce qui n'a pas été observé reste `null`, jamais une supposition ;
    - les divergences entre le plan et le code.
-3. **Note** avec `score --inventory … --out .area/audit/diagnostic.json`. Il ajoute ensuite trois choses que le programme ne peut pas écrire : un résumé, un plan d'action ordonné, et les réponses aux questions du propriétaire de l'app. Le plan d'action met les Fondations en premier, puis ce qui fait bouger un KPI de référence, puis le reste. Chaque point a son problème, sa correction, du code suggéré et un prompt pour un agent de code.
-4. **Écrit `report.md` :**
+3. **Note** avec `score --inventory … --out .area/audit/diagnostic.json`. Il ajoute ensuite ce que le programme ne peut pas écrire : un résumé, un plan d'action ordonné, les réponses aux questions du propriétaire de l'app, et ses notes (un catalogue tiré du code, des surfaces non tracées, la vérification à l'exécution). Le plan d'action met les Fondations en premier, puis ce qui fait bouger un KPI de référence, puis le reste. Chaque point a son problème, sa correction, du code suggéré et un prompt pour un agent de code.
+4. **Rend la page** avec `area-core report --lang <en|fr>` : `.area/audit/report.html`, une page autonome qui s'ouvre depuis le disque. Elle montre :
    - le verdict de chaque pilier, avec son KPI de référence et le volume avec lequel il se lit ;
-   - les Fondations ;
+   - le Minimum Viable Tracking et les Fondations ;
    - ce qui n'a pas été contrôlé ;
-   - les events à corriger ;
-   - les KPI qui ne peuvent pas être mesurés ;
-   - le plan d'action ;
-   - les constats à relire.
+   - les events à corriger et les KPI qui ne peuvent pas être mesurés ;
+   - le plan d'action, avec son code et ses prompts ;
+   - les questions du propriétaire, les constats, les notes et les divergences.
+
+   Le diagnostic est la seule source : la page est rendue à partir de lui, jamais écrite à la main.
 5. **En option, un contrôle à l'exécution.** Avec une build de développement locale, il confirme chaque event dans la vue de debug de l'outil d'analytics (Firebase DebugView, par exemple).
 
 Un diagnostic dont `unchecked` est vide a lu les Fondations, les surfaces et la sémantique. Quand `unchecked` n'est pas vide, ses verdicts ne valent que pour ce qui a été contrôlé.

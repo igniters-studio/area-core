@@ -1,6 +1,6 @@
 {
   "name": "@igniters/area-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Apply the AREA Framework to a mobile app's repo: deterministic checks (naming, Minimum Viable Tracking, KPI verdicts), audit and fix skills, and a read-only MCP server.",
   "keywords": [
     "analytics",
@@ -43,8 +43,9 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js",
     "schemas": "node src/cli.ts validate --examples",
     "no-brand": "node scripts/no-brand.ts",
-    "check": "yarn typecheck && yarn test && yarn schemas && yarn no-brand && yarn build",
-    "prepack": "yarn build"
+    "check": "yarn typecheck && yarn test && yarn schemas && yarn no-brand && yarn versions && yarn build",
+    "prepack": "yarn build",
+    "versions": "node scripts/versions.ts"
   },
   "dependencies": {
     "ajv": "8.20.0",

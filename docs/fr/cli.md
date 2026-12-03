@@ -181,6 +181,23 @@ npx area-core scan --changed
 
 `--changed` liste les écrans de la modification non commitée qui ajoutent une interaction (`onPress`, un lien, une navigation) et ne contiennent aucun appel de tracking. Avec `--hook`, il parle le protocole d'un Stop hook de Claude Code : un avertissement au plus, jamais un échec, et rien du tout quand l'option `analytics_guard` du plugin vaut `false`.
 
+## `report`
+
+```bash
+npx area-core report                         # .area/audit/diagnostic.json → .area/audit/report.html
+npx area-core report --lang fr
+npx area-core report --diagnostic other/diagnostic.json --out other/report.html
+```
+
+Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'importe quel navigateur :
+
+- **Ce qu'elle montre :** les piliers avec leur KPI de référence, leur verdict et leur volume ; le Minimum Viable Tracking ; les Fondations ; ce qui n'a pas été contrôlé ; les events à corriger ; les KPI pas entièrement mesurables ; le plan d'action, avec son code et ses prompts repliés ; les questions du propriétaire ; les constats ; les notes de l'audit ; les divergences de l'inventaire ; les events propres à l'app.
+- **Comment elle est faite :** CSS en ligne, clair et sombre, sans script ni ressource externe. Chaque texte du diagnostic est échappé.
+- **Ses entrées :** le diagnostic est d'abord validé contre son schéma. L'inventaire (`--inventory`, par défaut `.area/audit/inventory.json` quand il existe) donne les divergences et le nom de l'app.
+- **La langue :** `--lang` fixe les libellés de la page, `en` ou `fr`. Les textes écrits par l'audit sont rendus tels quels.
+
+La page ne se modifie jamais à la main : on change le diagnostic et on la rend de nouveau.
+
 ## `mcp`
 
 ```bash

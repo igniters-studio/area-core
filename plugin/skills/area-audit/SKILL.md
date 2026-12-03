@@ -2,7 +2,7 @@
 name: area-audit
 description: >
   Audits the analytics tracking of a React Native / Expo app against the AREA Framework 0.3.0 and
-  writes .area/audit/inventory.json, .area/audit/diagnostic.json and .area/audit/report.md: the
+  writes .area/audit/inventory.json and .area/audit/diagnostic.json, rendered as .area/audit/report.html: the
   verdict of each pillar's reference KPI, the Foundations (identity, common properties, consent,
   test data), the events to fix with their surfaces, the owner's questions answered, and an ordered
   action plan with suggested code. Runs area-core's deterministic checks, then reads the code to
@@ -23,10 +23,13 @@ It writes three files, and nothing else in the app:
 | File | What | Written by |
 | --- | --- | --- |
 | `.area/audit/inventory.json` | what the code does: facts, no verdict | `scan`, completed by this skill |
-| `.area/audit/diagnostic.json` | what the tracking can measure | `score`, plus `summary`, `action_plan`, `questions` from this skill |
-| `.area/audit/report.md` | the diagnostic for the owner | this skill |
+| `.area/audit/diagnostic.json` | what the tracking can measure | `score`, plus `summary`, `action_plan`, `questions` and `notes` from this skill |
+| `.area/audit/report.html` | the diagnostic as a page, for the owner | `area-core report`, from the diagnostic |
 
-Plus `.area/catalog.json` when the app has no event catalog (step 1), said in the report.
+Plus `.area/catalog.json` when the app has no event catalog (step 1), said in a note.
+
+The diagnostic is the one source: the page is rendered from it, never written by hand. Everything the
+owner must read goes into `diagnostic.json`.
 
 ## What this skill never does
 
@@ -35,7 +38,7 @@ Plus `.area/catalog.json` when the app has no event catalog (step 1), said in th
   that is the `area-plan` skill's job.
 - **Edit a verdict by hand.** Verdicts come from `area-core score`. A verdict that looks wrong
   means the inventory is wrong or incomplete: correct it and score again.
-- **Guess.** What was not observed stays `null` in the inventory and is listed in the report.
+- **Guess.** What was not observed stays `null` in the inventory, and the page lists it as not checked.
 - **Work from memory.** Events, properties, closed lists, mechanics and KPIs come from the registry
   AREA pins, read through the plugin's MCP server (`get_framework`, `get_entry`, `get_naming_rules`,
   `check_name`, `candidate_events`) or from `node_modules/area-framework/dist/registry.json`.
@@ -44,16 +47,30 @@ Plus `.area/catalog.json` when the app has no event catalog (step 1), said in th
 - **Treat the paywall, trials or purchases as AREA.** AREA 0.3.0 has no such pillar or event. An
   app that tracks them does so with its own events, each with the question it answers.
 
+## Running area-core
+
+This skill writes the commands `npx area-core …`. Run them the way the app allows, the same way every
+time:
+
+| The app | Run |
+| --- | --- |
+| has `@igniters/area-core` in its devDependencies, with `package-lock.json` | `npx area-core …` |
+| the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
+| the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
+| the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
+| does not have it | `npx --yes @igniters/area-core@0.2.0 …`, the version this plugin pins |
+
+`area-core --version` prints the version of AREA it checks against.
+
 ## Before starting
 
-Work from the app's repository root. Run the CLI as `npx area-core …` when the app has `@igniters/area-core`
-as a devDependency, else `npx --yes @igniters/area-core@0.1.0 …`. Exit codes: `0` nothing wrong, `1` errors
+Work from the app's repository root, and run area-core as [Running area-core](#running-area-core) says. Exit codes: `0` nothing wrong, `1` errors
 found (a result, not a failure), `2` the command cannot run (stop and say why).
 
 Read what exists:
 
 - `.area/plan.yaml`: the tracking plan (core action, aha moment, mechanics, closed lists, app
-  events). Without it the audit still runs, the diagnostic marks `plan` as unchecked, and the report
+  events). Without it the audit still runs, the diagnostic marks `plan` as unchecked, and a note
   recommends the `area-plan` skill.
 - `.area/context.yaml`: the app, its business model, and the owner's **questions**. Without it, the
   questions section is empty. If `validation.by_owner` is false, or a file of `sources` changed
@@ -77,7 +94,7 @@ else `.area/catalog.json`. Without a plan, look for the app's own generator (a `
 script) and where it writes: when that path is not `.area/catalog.json`, pass
 `--catalog <its path>` to every command below. If the generator can say whether the catalog is up
 to date (a `--check` mode), run it; else regenerate. Only when the app has no generator, write
-`.area/catalog.json` from the code and say so at the top of the report
+`.area/catalog.json` from the code and say so in a note
 ([reading-the-code.md](references/reading-the-code.md#when-the-app-has-no-event-catalog)).
 
 A catalog lists the events the code **defines**, not the ones it sends: a typed helper with no
@@ -100,7 +117,7 @@ npx area-core check
   mechanic declared) and `legacy-closure` (the legacy list's git history since `adopted_at`: an
   addition is a `review` finding). A shallow clone fails this last check: fetch the full history.
 
-Keep both outputs: their warnings and `review` findings go into the report.
+Keep both outputs: `score` carries their warnings and `review` findings into the diagnostic.
 
 ## Step 2: read the code and complete the inventory
 
@@ -112,7 +129,7 @@ fill, in `.area/audit/inventory.json`:
    tied to a question): name the business action, find the service or function that executes it,
    list every caller. Each surface says whether it `emits`. A path the user does not trigger
    (import, sync, restore, background task) is `non_user: true`. An event left with no surfaces is
-   scored as fully covered: trace them, or list the event as "surfaces not traced" in the report.
+   scored as fully covered: trace them, or list the event in a note "Surfaces not traced".
 3. **`semantic_issues`**: an event that fires before the outcome, a cancel sent on a dismiss, an
    event on a non-user path, a duplicate, a wrong property value.
 4. **`mechanics`**: present or absent in the code, each with its evidence.
@@ -147,7 +164,7 @@ inventory fact behind it: a surface marked `emits: true` by mistake, a missing s
 `null` you could have resolved. Correct the inventory, validate, score again. If a verdict still
 contradicts the code, report it as a finding (it may be a limit of area-core); never patch it.
 
-Known limits of the score to carry into the report yourself: it does not grade a reset whose
+Known limits of the score to carry into a note yourself: it does not grade a reset whose
 trigger is `launch` or `other`, and it follows the plan's mechanics even where the code disagrees.
 
 ## Step 4: what the audit adds to the diagnostic
@@ -165,6 +182,10 @@ file). Details and an example: [diagnostic-additions.md](references/diagnostic-a
 - **`questions`**: each question of `.area/context.yaml`, with the KPIs and events that would
   answer it, a verdict (`answerable`, `partial`, `unanswerable`), the reason, and the action plan
   items that would unlock it.
+- **`notes`**: what the owner must know beyond the verdicts, one `title` and its `text` each: the
+  catalog written from the code, surfaces not traced, limits of the score met, roles played but not
+  declared, screens declared but not emitted, the runtime check. Divergences go in the inventory,
+  where the page reads them.
 
 Then:
 
@@ -172,24 +193,19 @@ Then:
 npx area-core validate .area/audit/diagnostic.json
 ```
 
-## Step 5: the report
+## Step 5: the page
 
-Write `.area/audit/report.md` from the two JSON files, following
-[markdown-output.md](references/markdown-output.md). In this order:
+```bash
+npx area-core report --lang <the owner's language: en or fr>
+```
 
-1. The header and the summary; a notice when the audit wrote the catalog.
-2. **Verdicts by pillar**: each reference KPI, its verdict, its volume (a rate is never read without
-   the number of users it counts) and why. Then Minimum Viable Tracking.
-3. The Foundations.
-4. **What was not checked**: `unchecked`, every `null`, every event whose surfaces were not traced,
-   the runtime check not run.
-5. **Events to fix**, with their surfaces covered out of expected.
-6. **KPIs not measurable**, then partial.
-7. The owner's questions.
-8. The action plan, ending with: nothing was applied, the `area-fix` skill applies it.
-9. **Findings to review**: additions to the legacy list after its closing date, divergences, roles
-   played but not declared, screens declared but not emitted (and the reverse), SDK imports outside
-   the adapter, other warnings.
+It renders `.area/audit/diagnostic.json`, with the divergences of the inventory, as
+`.area/audit/report.html`: one self-contained page, with no external resource, that opens from disk.
+It holds the pillars with their reference KPI and volume, Minimum Viable Tracking, the Foundations,
+what was not checked, the events to fix, the KPIs not measurable, the action plan, the owner's
+questions, the findings, the notes and the app's own events. Never edit the page: change the
+diagnostic and render it again. Write `summary`, `action_plan`, `questions` and `notes` in the
+owner's language too.
 
 ## Step 6: runtime check (optional)
 
@@ -200,7 +216,8 @@ identity, `app_opened`, the aha moment, every surface of the core action, each p
 environment, and whether the analytics configuration reaches the release build. No build service
 is needed. Steps and per-tool instructions: [runtime-check.md](references/runtime-check.md).
 
-A failure is a fact the reading missed: add it to the inventory and redo steps 3 to 5.
+A failure is a fact the reading missed: add it to the inventory and redo steps 3 to 5. Record the
+check itself in a note titled "Runtime check".
 
 ## Ending
 

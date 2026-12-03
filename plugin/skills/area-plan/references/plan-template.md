@@ -14,8 +14,8 @@ value in a real plan.
 
 ```yaml
 # The tracking plan: what the app tracks, and why. Read by `area-core check` and `area-core score`.
-version: 0.1.0                # the version of area-core's plan schema, not of the app
-area_version: 0.3.0           # the AREA version the app follows; area-core 0.1.0 checks against 0.3.0
+version: 0.2.0                # the version of area-core's plan schema, not of the app
+area_version: 0.3.0           # the AREA version the app follows; area-core 0.2.0 checks against 0.3.0
 catalog: .area/catalog.json   # the event catalog the code generates; omit when it is this default path
 adapter:                      # the only paths allowed to import the analytics SDK
   - src/features/analytics    # default when omitted: any folder named analytics
@@ -157,7 +157,7 @@ setup_changes:
 
 ```yaml
 # What the code cannot show, distilled from .area/sources/ and the owner's answers.
-version: 0.1.0
+version: 0.2.0
 app:
   name: Seedling
   platform: both              # ios | android | both, from app.json / app.config and the native folders

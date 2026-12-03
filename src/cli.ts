@@ -16,10 +16,12 @@ import { checkLegacyClosure } from './closure.ts';
 import { inventorySkeleton } from './inventory.ts';
 import { mapCatalog } from './mapping.ts';
 import { serve } from './mcp.ts';
-import { loadProject, readDocument } from './project.ts';
+import { DIAGNOSTIC_FILE, INVENTORY_FILE, loadProject, readDocument } from './project.ts';
 import type { Project } from './project.ts';
 import { AREA_VERSION, registry } from './registry.ts';
-import { changedScreensWithoutTracking, scan } from './scan.ts';
+import { appNameOf, changedScreensWithoutTracking, scan } from './scan.ts';
+import { renderReport } from './report.ts';
+import type { ReportLang } from './report.ts';
 import { score } from './score.ts';
 import { SCHEMA_NAMES, SCHEMAS_DIR, schemaForFile, validateAgainst } from './schemas.ts';
 import type { SchemaName } from './schemas.ts';
@@ -34,13 +36,16 @@ Usage:
   area-core validate <file>...                  Validate files against area-core's schemas (legacy.yaml: AREA's validator)
   area-core scan                                Read the code: stack, screens, SDK imports, manual screen views
   area-core scan --changed                      Changed screens that add interaction without tracking
+  area-core report                              Render the diagnostic as a self-contained HTML page
   area-core mcp                                 Serve the AREA registry over MCP (stdio, read-only)
 
 Options:
   --root <dir>          The app's repo (default: the current folder)
   --catalog <file>      The event catalog (default: the plan's catalog, else .area/catalog.json)
   --inventory <file>    score: an audit's inventory. scan: write the inventory skeleton there
-  --out <file>          score: write the diagnostic there
+  --out <file>          score: write the diagnostic there. report: the page (default .area/audit/report.html)
+  --diagnostic <file>   report: the diagnostic to render (default .area/audit/diagnostic.json)
+  --lang <en|fr>        report: the language of the page (default en)
   --schema <name>       validate: ${SCHEMA_NAMES.join(', ')}
   --force               scan --inventory: overwrite an existing file
   --hook                scan --changed: output for a Claude Code Stop hook, never fails
@@ -210,6 +215,27 @@ function validateExamples() {
   return validateFiles(files);
 }
 
+function reportCommand(args: { root: string; diagnostic?: string; inventory?: string; out?: string; lang?: string }) {
+  const lang = (args.lang ?? 'en') as ReportLang;
+  if (lang !== 'en' && lang !== 'fr') throw new UsageError(`unknown language "${args.lang}": en or fr`);
+  const file = args.diagnostic ?? join(args.root, DIAGNOSTIC_FILE);
+  const { data, error } = readDocument(file);
+  if (error) throw new UsageError(`${file} ${error}`);
+  if (data === undefined) throw new UsageError(`no diagnostic at ${file}: run area-core score --out ${DIAGNOSTIC_FILE} first`);
+  const errors = validateAgainst('diagnostic', data);
+  if (errors.length) throw new UsageError(`${file} is not a valid diagnostic:\n  ${errors.join('\n  ')}`);
+  // The app's name, for the title: the audit's inventory when there is one, else the context.
+  const inventoryFile = args.inventory ?? join(args.root, INVENTORY_FILE);
+  const inventory = args.inventory || existsSync(inventoryFile) ? readInventory(args.root, inventoryFile) : undefined;
+  const appName = inventory?.app.name ?? loadProject(args.root).context?.app.name ?? appNameOf(args.root);
+  const html = renderReport(data as Diagnostic, { lang, appName, inventory, version: VERSION });
+  const out = args.out ?? join(args.root, '.area/audit/report.html');
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, html);
+  console.log(`Report written to ${out}`);
+  return 0;
+}
+
 async function readStdin(): Promise<string> {
   if (process.stdin.isTTY) return '';
   const chunks: Buffer[] = [];
@@ -285,6 +311,8 @@ export async function main(argv: string[]): Promise<number> {
       catalog: { type: 'string' },
       inventory: { type: 'string' },
       out: { type: 'string' },
+      diagnostic: { type: 'string' },
+      lang: { type: 'string' },
       schema: { type: 'string' },
       examples: { type: 'boolean', default: false },
       changed: { type: 'boolean', default: false },
@@ -311,6 +339,7 @@ export async function main(argv: string[]): Promise<number> {
   values.catalog = fromHere(values.catalog);
   values.inventory = fromHere(values.inventory);
   values.out = fromHere(values.out);
+  values.diagnostic = fromHere(values.diagnostic);
   switch (command) {
     case 'check':
       return check({ sub: rest[0], root, catalog: values.catalog, json: values.json });
@@ -322,6 +351,8 @@ export async function main(argv: string[]): Promise<number> {
       return validateFiles(rest, values.schema);
     case 'scan':
       return scanCommand({ root, changed: values.changed, hook: values.hook, inventory: values.inventory, force: values.force, catalog: values.catalog, json: values.json });
+    case 'report':
+      return reportCommand({ root, diagnostic: values.diagnostic, inventory: values.inventory, out: values.out, lang: values.lang });
     case 'mcp':
       await serve();
       return 0;

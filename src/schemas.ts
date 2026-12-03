@@ -17,7 +17,7 @@ export const SCHEMA_NAMES = ['catalog', 'plan', 'context', 'inventory', 'diagnos
 export type SchemaName = (typeof SCHEMA_NAMES)[number];
 
 /** The version of the plan, context, inventory and diagnostic schemas this package writes and reads. */
-export const SCHEMA_VERSION = '0.1.0';
+export const SCHEMA_VERSION = '0.2.0';
 
 export const SCHEMAS_DIR = fileURLToPath(new URL('../schemas/', import.meta.url));
 

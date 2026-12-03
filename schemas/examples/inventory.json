@@ -1,9 +1,9 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "generated_at": "2026-12-02T09:00:00.000Z",
   "tool": {
     "name": "area-core",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "area_version": "0.3.0",
   "aha_version": "second-run-7d",
