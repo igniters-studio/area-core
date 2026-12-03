@@ -7,11 +7,11 @@ This guide takes an app from no AREA at all to a tracking plan, a first score, a
 In the app's repo, as a development dependency pinned to an exact version, so every machine and the CI run the same checks against the same version of AREA:
 
 ```bash
-npm install --save-dev --save-exact area-core
+npm install --save-dev --save-exact @igniters/area-core
 npx area-core --version          # area-core 0.1.0 (AREA 0.3.0)
 ```
 
-With Yarn: `yarn add --dev --exact area-core`. In Claude Code, add the plugin too. It brings the three skills, the MCP server and the optional warning on changed screens:
+With Yarn: `yarn add --dev --exact @igniters/area-core`. In Claude Code, add the plugin too. It brings the three skills, the MCP server and the optional warning on changed screens:
 
 ```bash
 claude plugin marketplace add igniters-studio/area-core

@@ -32,7 +32,7 @@ Read them, in this order of preference:
 2. The app's `node_modules/area-framework/dist/registry.json` (importable as
    `area-framework/registry.json`), when the app depends on `area-framework`.
 3. The `npx area-core` commands (`check`, `score`, `validate`, `scan`). If the app has no
-   `area-core` devDependency, use `npx --yes area-core@0.1.0`.
+   `@igniters/area-core` devDependency, use `npx --yes @igniters/area-core@0.1.0`.
 
 If none of them can be read, stop and say so. Never fall back to a list remembered from another
 version. The meaning behind the data is in the AREA spec (Minimum Viable Tracking, Foundations,

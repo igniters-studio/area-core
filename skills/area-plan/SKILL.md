@@ -59,8 +59,8 @@ List `.area/` and decide the case before anything else:
 | Plan update | `.area/plan.yaml` exists | Re-read the sources and the code, change only what changed |
 | Legacy list already written | `.area/legacy.yaml` exists | Never rewrite it. The only addition allowed is the old name of an entry AREA renamed (references/legacy.md) |
 
-The command line: `npx area-core --version` when the app has `area-core` as a dev dependency,
-otherwise `npx --yes area-core@0.1.0`. Use the same form for every command below. It prints
+The command line: `npx area-core --version` when the app has `@igniters/area-core` as a dev dependency,
+otherwise `npx --yes @igniters/area-core@0.1.0`. Use the same form for every command below. It prints
 `area-core 0.1.0`, which checks against AREA 0.3.0; the plan's `area_version` is `0.3.0`.
 
 ## Step 1 — Read AREA

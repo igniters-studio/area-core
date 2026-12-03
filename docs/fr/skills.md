@@ -29,7 +29,7 @@ npx skills add igniters-studio/area-core
 
 Sans le serveur MCP, les skills lisent AREA dans `node_modules/area-framework/dist/registry.json` une fois `area-core` installé dans l'app. Ajoutez le serveur à l'agent ([mcp.md](mcp.md)) pour avoir les mêmes outils que dans Claude Code.
 
-Chaque skill lance la ligne de commande en `npx area-core …` quand l'app l'a en dépendance de développement, et en `npx --yes area-core@<version> …` sinon.
+Chaque skill lance la ligne de commande en `npx area-core …` quand l'app l'a en dépendance de développement, et en `npx --yes @igniters/area-core@<version> …` sinon.
 
 ## `area-plan`
 

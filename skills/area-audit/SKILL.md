@@ -46,8 +46,8 @@ Plus `.area/catalog.json` when the app has no event catalog (step 1), said in th
 
 ## Before starting
 
-Work from the app's repository root. Run the CLI as `npx area-core …` when the app has `area-core`
-as a devDependency, else `npx --yes area-core@0.1.0 …`. Exit codes: `0` nothing wrong, `1` errors
+Work from the app's repository root. Run the CLI as `npx area-core …` when the app has `@igniters/area-core`
+as a devDependency, else `npx --yes @igniters/area-core@0.1.0 …`. Exit codes: `0` nothing wrong, `1` errors
 found (a result, not a failure), `2` the command cannot run (stop and say why).
 
 Read what exists:

@@ -31,23 +31,23 @@ jobs:
           VERSION="$(node -p 'require("./package.json").version')"
           test "v$VERSION" = "$GITHUB_REF_NAME"
           test "$(node -p 'require("./.claude-plugin/plugin.json").version')" = "$VERSION"
-          grep -q "area-core@$VERSION" .claude-plugin/plugin.json
+          grep -q "@igniters/area-core@$VERSION" .claude-plugin/plugin.json
       - run: yarn check
       - name: Publish on npm
         run: |
           VERSION="$(node -p 'require("./package.json").version')"
-          if npm view "area-core@$VERSION" version > /dev/null 2>&1; then
-            echo "area-core@$VERSION is already on npm"
+          if npm view "@igniters/area-core@$VERSION" version > /dev/null 2>&1; then
+            echo "@igniters/area-core@$VERSION is already on npm"
             exit 0
           fi
           npm publish --provenance --access public
           # The effect, not the exit code: the version must answer on the registry, which can lag.
           for attempt in $(seq 1 30); do
-            if [ "$(npm view --prefer-online "area-core@$VERSION" version 2> /dev/null)" = "$VERSION" ]; then
-              echo "area-core@$VERSION is on npm, after $attempt check(s)"
+            if [ "$(npm view --prefer-online "@igniters/area-core@$VERSION" version 2> /dev/null)" = "$VERSION" ]; then
+              echo "@igniters/area-core@$VERSION is on npm, after $attempt check(s)"
               exit 0
             fi
             sleep 30
           done
-          echo "::error::npm publish ended, but area-core@$VERSION does not answer on the registry after 15 minutes"
+          echo "::error::npm publish ended, but @igniters/area-core@$VERSION does not answer on the registry after 15 minutes"
           exit 1
