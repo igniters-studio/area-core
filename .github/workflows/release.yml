@@ -2,6 +2,8 @@ name: Release
 
 # Publishes area-core to npm, with provenance, when a version tag (v0.1.0…) is pushed. The tag must
 # match package.json, and the plugin's version and pinned npx commands must follow it.
+# Authenticates by npm trusted publishing (OIDC), with no token: the trusted publisher of area-core
+# on npmjs.com names this repository and this file, release.yml, and must allow npm publish.
 
 on:
   push:
@@ -31,6 +33,21 @@ jobs:
           test "$(node -p 'require("./.claude-plugin/plugin.json").version')" = "$VERSION"
           grep -q "area-core@$VERSION" .claude-plugin/plugin.json
       - run: yarn check
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish on npm
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          if npm view "area-core@$VERSION" version > /dev/null 2>&1; then
+            echo "area-core@$VERSION is already on npm"
+            exit 0
+          fi
+          npm publish --provenance --access public
+          # The effect, not the exit code: the version must answer on the registry, which can lag.
+          for attempt in $(seq 1 30); do
+            if [ "$(npm view --prefer-online "area-core@$VERSION" version 2> /dev/null)" = "$VERSION" ]; then
+              echo "area-core@$VERSION is on npm, after $attempt check(s)"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::npm publish ended, but area-core@$VERSION does not answer on the registry after 15 minutes"
+          exit 1
