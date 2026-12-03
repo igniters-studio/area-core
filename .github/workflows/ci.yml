@@ -28,7 +28,7 @@ jobs:
       - name: Run the packed package
         run: |
           npm pack
-          TARBALL="$PWD/area-core-$(node -p 'require("./package.json").version').tgz"
+          TARBALL="$PWD/igniters-area-core-$(node -p 'require("./package.json").version').tgz"
           npx --yes --package "$TARBALL" area-core --version
           npx --yes --package "$TARBALL" area-core check names --root test/fixtures/runlog || test $? -eq 1
           npx --yes --package "$TARBALL" area-core validate schemas/examples/plan.yaml

@@ -219,7 +219,7 @@ Régénérez le catalogue d'events avant `check` si la CI ne le commite pas, pou
 Les mêmes contrôles tournent sur des données que vous avez déjà chargées :
 
 ```ts
-import { checkNames, checkPlan, mapCatalog, score } from 'area-core';
+import { checkNames, checkPlan, mapCatalog, score } from '@igniters/area-core';
 
 const named = checkNames(catalog, legacy);
 const mapping = mapCatalog(catalog, legacy);

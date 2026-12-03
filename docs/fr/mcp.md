@@ -17,12 +17,12 @@ Le plugin Claude Code déclare le serveur pour vous, sous le nom `area`. Pour to
 ```json
 {
   "mcpServers": {
-    "area": { "command": "npx", "args": ["--yes", "area-core@0.1.0", "mcp"] }
+    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.1.0", "mcp"] }
   }
 }
 ```
 
-Épinglez la version : elle fixe la version d'AREA que lit l'agent. Quand l'app a `area-core` en dépendance de développement, utilisez plutôt `"command": "npx", "args": ["area-core", "mcp"]`, pour que l'agent lise le même AREA que les contrôles de l'app.
+Épinglez la version : elle fixe la version d'AREA que lit l'agent. Quand l'app a `@igniters/area-core` en dépendance de développement, utilisez plutôt `"command": "npx", "args": ["area-core", "mcp"]`, pour que l'agent lise le même AREA que les contrôles de l'app.
 
 ## Les outils
 

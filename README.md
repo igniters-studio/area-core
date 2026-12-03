@@ -37,7 +37,7 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 **In an app**, as a development dependency, so the checks run the same way in CI:
 
 ```bash
-npm install --save-dev --save-exact area-core
+npm install --save-dev --save-exact @igniters/area-core
 npx area-core --help
 ```
 
@@ -52,7 +52,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **For another agent**:
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes area-core@0.1.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.1.0 mcp`, over stdio.
 
 ## The files of an app
 
@@ -215,7 +215,7 @@ Reasoning stays with the agent: which mechanics a feature has, and what to name 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "area-core@0.1.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.1.0", "mcp"] } } }
 ```
 
 ## Contributing

@@ -39,7 +39,7 @@ Les guides existent aussi [en anglais](docs/getting-started.md).
 **Dans une app**, en dépendance de développement, pour que les contrôles tournent de la même façon en CI :
 
 ```bash
-npm install --save-dev --save-exact area-core
+npm install --save-dev --save-exact @igniters/area-core
 npx area-core --help
 ```
 
@@ -54,7 +54,7 @@ L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modi
 
 **Pour un autre agent** :
 - les skills : `npx skills add igniters-studio/area-core` ;
-- le serveur MCP : `npx --yes area-core@0.1.0 mcp`, en stdio.
+- le serveur MCP : `npx --yes @igniters/area-core@0.1.0 mcp`, en stdio.
 
 ## Les fichiers d'une app
 

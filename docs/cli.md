@@ -219,7 +219,7 @@ Regenerate the event catalog before `check` if the CI does not commit it, so the
 The same checks run on data you already loaded:
 
 ```ts
-import { checkNames, checkPlan, mapCatalog, score } from 'area-core';
+import { checkNames, checkPlan, mapCatalog, score } from '@igniters/area-core';
 
 const named = checkNames(catalog, legacy);
 const mapping = mapCatalog(catalog, legacy);

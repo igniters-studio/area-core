@@ -1,5 +1,5 @@
 {
-  "name": "area-core",
+  "name": "@igniters/area-core",
   "version": "0.1.0",
   "description": "Apply the AREA Framework to a mobile app's repo: deterministic checks (naming, Minimum Viable Tracking, KPI verdicts), audit and fix skills, and a read-only MCP server.",
   "keywords": [
