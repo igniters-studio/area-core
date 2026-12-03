@@ -14,7 +14,7 @@ what the code does, with its location (`file` from the repository root, `line` w
   conclusion from (no `head`, no `-m 1`): a truncated list read as complete gives a wrong answer
   stated with confidence.
 - **null means not observed.** When the code does not show it (a native setting you cannot read,
-  a server you do not have), write `null` and say so in the report. Never a guess, never a default.
+  a server you do not have), write `null` and say so in a note of the diagnostic. Never a guess, never a default.
 - **Leave the deterministic fields alone**: `status`, `fills`, `properties`, `screens`,
   `sdk_imports`, `app`, `tool`. They come from the catalog and the scan. If one of them is wrong,
   the catalog or the legacy list is wrong: report it, do not patch the inventory.
@@ -73,7 +73,7 @@ Surfaces a screen-by-screen read misses:
 | Import, sync, restore, server-side creation | `non_user: true`: it must not send the event |
 
 An event with an empty `surfaces` array is scored as if every surface sent it. So for every event a
-KPI reads, trace its surfaces; when you could not, say so in the report ("surfaces not traced").
+KPI reads, trace its surfaces; when you could not, say so in a note of the diagnostic ("surfaces not traced").
 
 ### Surfaces of the core events
 
@@ -157,7 +157,7 @@ One entry per common or user property the app sets on every event: `name`, `has_
 updates it whenever its state changes: a plan change, a trial ending, a renewal seen at next
 launch) and `location`. A property the analytics tool documents as collected on its own (the app
 version and the platform for some tools) counts: record it with `has_setter: true`, without
-location, and say in the report that the tool collects it. `null` only if you could not find where
+location, and say in a note of the diagnostic that the tool collects it. `null` only if you could not find where
 properties are set at all.
 
 ### Consent

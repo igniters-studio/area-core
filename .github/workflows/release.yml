@@ -26,12 +26,8 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: corepack enable
       - run: yarn install --immutable
-      - name: The tag, the package and the plugin name one version
-        run: |
-          VERSION="$(node -p 'require("./package.json").version')"
-          test "v$VERSION" = "$GITHUB_REF_NAME"
-          test "$(node -p 'require("./.claude-plugin/plugin.json").version')" = "$VERSION"
-          grep -q "@igniters/area-core@$VERSION" .claude-plugin/plugin.json
+      - name: The tag, the package, the plugin and every pinned command name one version
+        run: node scripts/versions.ts --tag "$GITHUB_REF_NAME"
       - run: yarn check
       - name: Publish on npm
         run: |

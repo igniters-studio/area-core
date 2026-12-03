@@ -19,6 +19,8 @@ export type { Project } from './project.ts';
 export { AREA_VERSION } from './registry.ts';
 export { changedScreensWithoutTracking, scan } from './scan.ts';
 export type { ScanResult, Screen } from './scan.ts';
+export { escapeHtml, renderReport } from './report.ts';
+export type { ReportLang, ReportOptions } from './report.ts';
 export { score } from './score.ts';
 export type { ScoreInput } from './score.ts';
 export { SCHEMA_NAMES, SCHEMA_VERSION, validateAgainst } from './schemas.ts';

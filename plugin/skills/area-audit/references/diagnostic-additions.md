@@ -15,7 +15,7 @@ npx area-core validate .area/audit/diagnostic.json
 
 ## `summary`
 
-One or two sentences for the head of the report: which pillars can be read and which cannot, and
+One or two sentences for the head of the page: which pillars can be read and which cannot, and
 the one or two causes that matter most. Name the app's own events and surfaces, not generic ones.
 
 > Runlog can read Activation, Retention and Engagement only partially: the quick-log widget does
@@ -103,7 +103,7 @@ are its own events: fix their naming and their question like any app event, neve
 ## `questions`
 
 One entry per question of `.area/context.yaml`, with the same `id` and `text`. No context, or no
-questions in it: leave the array empty and say so in the report.
+questions in it: leave the array empty and say so in a note.
 
 For each question:
 
@@ -124,3 +124,19 @@ For each question:
 
 A question about causes ("does X make users stay?") is answered by a correlation at best: say so
 in `reason`. Only an experiment proves an effect.
+
+## `notes`
+
+What the owner must know beyond the verdicts, each as a short `title` and its `text`, in the owner's
+language. The page shows them after the findings, in this order:
+
+1. **The catalog**, when the audit wrote it from the code: at which commit, and that it goes stale
+   with the next change.
+2. **Not traced**: the events whose surfaces could not be traced, and why.
+3. **Limits of the score met**: a reset triggered at launch, mechanics the plan declares that the
+   code contradicts.
+4. **Roles played but not declared**, screens declared but not emitted (and the reverse).
+5. **Runtime check**: each step passed, failed or not run.
+
+A note never restates a verdict: the page already shows them. Divergences between the plan and the
+code go in the inventory's `divergences`, which the page renders on its own.

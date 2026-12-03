@@ -12,10 +12,10 @@ Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'
 └── audit/
     ├── inventory.json   what the code does: facts only          scan, then area-audit
     ├── diagnostic.json  what the tracking can measure           score, then area-audit
-    └── report.md        the diagnostic, for a person            area-audit
+    └── report.html      the diagnostic as a page                area-core report
 ```
 
-Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.1.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
+Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.2.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
 
 ## `plan.yaml`
 
@@ -132,4 +132,4 @@ L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit l
 - les events propres à l'app, avec leur question ;
 - chaque constat des contrôles.
 
-Le skill `area-audit` ajoute `summary`, `action_plan` et `questions`. Comment chaque verdict est décidé : [scoring.md](scoring.md).
+Le skill `area-audit` ajoute `summary`, `action_plan`, `questions` et `notes`. `area-core report` rend le tout en `.area/audit/report.html`, avec les divergences de l'inventaire. Comment chaque verdict est décidé : [scoring.md](scoring.md).

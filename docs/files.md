@@ -12,10 +12,10 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
 └── audit/
     ├── inventory.json   what the code does: facts only          scan, then area-audit
     ├── diagnostic.json  what the tracking can measure           score, then area-audit
-    └── report.md        the diagnostic, for a person            area-audit
+    └── report.html      the diagnostic as a page                area-core report
 ```
 
-The schemas of area-core's own files are versioned with the package (`0.1.0` today). Each file carries its schema version in `version`. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
+The schemas of area-core's own files are versioned with the package (`0.2.0` today). Each file carries its schema version in `version`. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
 
 ## `plan.yaml`
 
@@ -132,4 +132,4 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 - the app's own events, with their question;
 - every finding of the checks.
 
-The `area-audit` skill adds `summary`, `action_plan` and `questions`. How each verdict is decided: [scoring.md](scoring.md).
+The `area-audit` skill adds `summary`, `action_plan`, `questions` and `notes`. `area-core report` renders the whole as `.area/audit/report.html`, with the divergences of the inventory. How each verdict is decided: [scoring.md](scoring.md).

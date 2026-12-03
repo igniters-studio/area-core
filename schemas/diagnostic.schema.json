@@ -2,46 +2,103 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/igniters-studio/area-core/schemas/diagnostic.schema.json",
   "title": "area-core diagnostic",
-  "description": "What the tracking of an app can measure, by AREA's rules. `area-core score` writes its deterministic part (Foundations, events, KPI verdicts, score); the area-audit skill adds the summary, the action plan and the answers to the owner's questions.",
+  "description": "What the tracking of an app can measure, by AREA's rules. `area-core score` writes its deterministic part (Foundations, events, KPI verdicts, score); the area-audit skill adds the summary, the action plan, the answers to the owner's questions and its notes. `area-core report` renders it as a page.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "generated_at", "tool", "area_version", "basis", "unchecked", "foundations", "score", "mechanics", "events", "kpis", "app_events", "findings"],
+  "required": [
+    "version",
+    "generated_at",
+    "tool",
+    "area_version",
+    "basis",
+    "unchecked",
+    "foundations",
+    "score",
+    "mechanics",
+    "events",
+    "kpis",
+    "app_events",
+    "findings"
+  ],
   "properties": {
-    "version": { "$ref": "#/definitions/semver", "description": "Version of this schema." },
-    "generated_at": { "type": "string", "format": "date-time" },
+    "version": {
+      "$ref": "#/definitions/semver",
+      "description": "Version of this schema."
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "tool": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "version"],
+      "required": [
+        "name",
+        "version"
+      ],
       "properties": {
-        "name": { "const": "area-core" },
-        "version": { "$ref": "#/definitions/semver" }
+        "name": {
+          "const": "area-core"
+        },
+        "version": {
+          "$ref": "#/definitions/semver"
+        }
       }
     },
-    "area_version": { "$ref": "#/definitions/semver", "description": "The version of AREA the verdicts follow." },
-    "plan_area_version": { "$ref": "#/definitions/semver", "description": "The version of AREA the app's plan follows, when it differs." },
-    "aha_version": { "type": "string" },
+    "area_version": {
+      "$ref": "#/definitions/semver",
+      "description": "The version of AREA the verdicts follow."
+    },
+    "plan_area_version": {
+      "$ref": "#/definitions/semver",
+      "description": "The version of AREA the app's plan follows, when it differs."
+    },
+    "aha_version": {
+      "type": "string"
+    },
     "basis": {
-      "enum": ["catalog", "inventory"],
+      "enum": [
+        "catalog",
+        "inventory"
+      ],
       "description": "catalog: computed from the event catalog and the plan only; inventory: from an audit's inventory too."
     },
     "unchecked": {
       "type": "array",
-      "items": { "enum": ["plan", "foundations", "surfaces", "semantics"] },
+      "items": {
+        "enum": [
+          "plan",
+          "foundations",
+          "surfaces",
+          "semantics"
+        ]
+      },
       "uniqueItems": true,
       "description": "What this diagnostic could not check: its verdicts hold only for the rest."
     },
     "inventory": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "commit"],
+      "required": [
+        "version",
+        "commit"
+      ],
       "properties": {
-        "version": { "$ref": "#/definitions/semver" },
-        "commit": { "type": "string" },
-        "branch": { "type": "string" }
+        "version": {
+          "$ref": "#/definitions/semver"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        }
       }
     },
-    "summary": { "type": "string", "description": "One or two sentences for the head of the report." },
+    "summary": {
+      "type": "string",
+      "description": "One or two sentences for the head of the report."
+    },
     "foundations": {
       "type": "array",
       "minItems": 4,
@@ -49,40 +106,93 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "verdict", "findings"],
+        "required": [
+          "id",
+          "verdict",
+          "findings"
+        ],
         "properties": {
-          "id": { "enum": ["identity", "common_properties", "consent", "test_data"] },
-          "verdict": { "enum": ["met", "incomplete", "missing", "unchecked"] },
-          "findings": { "type": "array", "items": { "type": "string" } },
-          "evidence": { "type": "array", "items": { "$ref": "#/definitions/location" } }
+          "id": {
+            "enum": [
+              "identity",
+              "common_properties",
+              "consent",
+              "test_data"
+            ]
+          },
+          "verdict": {
+            "enum": [
+              "met",
+              "incomplete",
+              "missing",
+              "unchecked"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/location"
+            }
+          }
         }
       }
     },
     "score": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["mvt", "pillars"],
+      "required": [
+        "mvt",
+        "pillars"
+      ],
       "properties": {
         "mvt": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["correct", "expected"],
+          "required": [
+            "correct",
+            "expected"
+          ],
           "description": "Minimum Viable Tracking: the expected events (core, Foundations, present mechanics) that are correct.",
           "properties": {
-            "correct": { "type": "integer", "minimum": 0 },
-            "expected": { "type": "integer", "minimum": 0 }
+            "correct": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "expected": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "pillars": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["activation", "retention", "engagement", "advocacy"],
+          "required": [
+            "activation",
+            "retention",
+            "engagement",
+            "advocacy"
+          ],
           "description": "Per pillar: the verdict of its reference KPI, and how many of its KPIs get each verdict.",
           "properties": {
-            "activation": { "$ref": "#/definitions/pillar_score" },
-            "retention": { "$ref": "#/definitions/pillar_score" },
-            "engagement": { "$ref": "#/definitions/pillar_score" },
-            "advocacy": { "$ref": "#/definitions/pillar_score" }
+            "activation": {
+              "$ref": "#/definitions/pillar_score"
+            },
+            "retention": {
+              "$ref": "#/definitions/pillar_score"
+            },
+            "engagement": {
+              "$ref": "#/definitions/pillar_score"
+            },
+            "advocacy": {
+              "$ref": "#/definitions/pillar_score"
+            }
           }
         }
       }
@@ -92,13 +202,27 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "present", "source"],
+        "required": [
+          "id",
+          "present",
+          "source"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "pillar": { "$ref": "#/definitions/pillar" },
-          "present": { "type": "boolean" },
+          "id": {
+            "type": "string"
+          },
+          "pillar": {
+            "$ref": "#/definitions/pillar"
+          },
+          "present": {
+            "type": "boolean"
+          },
           "source": {
-            "enum": ["plan", "inventory", "inferred"],
+            "enum": [
+              "plan",
+              "inventory",
+              "inferred"
+            ],
             "description": "Where presence comes from: the plan, the audit's inventory, or inferred from the events sent."
           }
         }
@@ -110,25 +234,93 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["event", "app_event", "layer", "verdict"],
+        "required": [
+          "event",
+          "app_event",
+          "layer",
+          "verdict"
+        ],
         "properties": {
-          "event": { "type": "string", "description": "The AREA event." },
-          "app_event": { "type": ["string", "null"], "description": "The event the app sends for it: the same name, a legacy name, or null." },
-          "status": { "enum": ["area", "legacy"] },
-          "layer": { "enum": ["core", "foundations", "mechanic"] },
-          "pillar": { "$ref": "#/definitions/pillar" },
-          "mechanic": { "type": "string" },
+          "event": {
+            "type": "string",
+            "description": "The AREA event."
+          },
+          "app_event": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The event the app sends for it: the same name, a legacy name, or null."
+          },
+          "status": {
+            "enum": [
+              "area",
+              "legacy"
+            ]
+          },
+          "layer": {
+            "enum": [
+              "core",
+              "foundations",
+              "mechanic"
+            ]
+          },
+          "pillar": {
+            "$ref": "#/definitions/pillar"
+          },
+          "mechanic": {
+            "type": "string"
+          },
           "verdict": {
-            "enum": ["correct", "incomplete", "coverage_gap", "wrong", "missing", "not_applicable"],
+            "enum": [
+              "correct",
+              "incomplete",
+              "coverage_gap",
+              "wrong",
+              "missing",
+              "not_applicable"
+            ],
             "description": "correct counts in the score; incomplete (a required property missing), coverage_gap, wrong and missing are gaps; not_applicable is left out."
           },
-          "reason": { "type": "string" },
-          "missing_properties": { "type": "array", "items": { "type": "string" } },
-          "surfaces_covered": { "type": "integer", "minimum": 0 },
-          "surfaces_expected": { "type": "integer", "minimum": 0 }
+          "reason": {
+            "type": "string"
+          },
+          "missing_properties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "surfaces_covered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "surfaces_expected": {
+            "type": "integer",
+            "minimum": 0
+          }
         },
-        "if": { "properties": { "verdict": { "enum": ["incomplete", "coverage_gap", "wrong", "missing", "not_applicable"] } }, "required": ["verdict"] },
-        "then": { "required": ["reason"] }
+        "if": {
+          "properties": {
+            "verdict": {
+              "enum": [
+                "incomplete",
+                "coverage_gap",
+                "wrong",
+                "missing",
+                "not_applicable"
+              ]
+            }
+          },
+          "required": [
+            "verdict"
+          ]
+        },
+        "then": {
+          "required": [
+            "reason"
+          ]
+        }
       }
     },
     "kpis": {
@@ -136,14 +328,37 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "pillar", "reference", "verdict", "reasons"],
+        "required": [
+          "id",
+          "pillar",
+          "reference",
+          "verdict",
+          "reasons"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "pillar": { "$ref": "#/definitions/pillar" },
-          "reference": { "type": "boolean" },
-          "verdict": { "$ref": "#/definitions/kpi_verdict" },
-          "reasons": { "type": "array", "items": { "type": "string" }, "description": "Why it is not measurable, or only partial." },
-          "volume": { "type": "string", "description": "The volume this KPI is read with." }
+          "id": {
+            "type": "string"
+          },
+          "pillar": {
+            "$ref": "#/definitions/pillar"
+          },
+          "reference": {
+            "type": "boolean"
+          },
+          "verdict": {
+            "$ref": "#/definitions/kpi_verdict"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why it is not measurable, or only partial."
+          },
+          "volume": {
+            "type": "string",
+            "description": "The volume this KPI is read with."
+          }
         }
       }
     },
@@ -153,18 +368,37 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "status", "question"],
+        "required": [
+          "name",
+          "status",
+          "question"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "status": { "enum": ["app_defined", "error"] },
-          "question": { "type": ["string", "null"], "description": "The question it answers, from the plan; null when the plan gives none." }
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "app_defined",
+              "error"
+            ]
+          },
+          "question": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The question it answers, from the plan; null when the plan gives none."
+          }
         }
       }
     },
     "findings": {
       "type": "array",
       "description": "What the checks found (naming, plan, legacy list), errors first.",
-      "items": { "$ref": "#/definitions/finding" }
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
     },
     "action_plan": {
       "type": "array",
@@ -172,18 +406,58 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "rank", "title", "kind"],
+        "required": [
+          "id",
+          "rank",
+          "title",
+          "kind"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "rank": { "type": "integer", "minimum": 1 },
-          "title": { "type": "string" },
-          "kind": { "enum": ["foundation", "fix", "implement", "document"] },
-          "events": { "type": "array", "items": { "type": "string" } },
-          "kpis": { "type": "array", "items": { "type": "string" }, "description": "KPIs whose verdict this fix improves." },
-          "problem": { "type": "string" },
-          "fix": { "type": "string" },
-          "code": { "type": "string", "description": "Suggested code, never applied by the audit." },
-          "agent_prompt": { "type": "string", "description": "An instruction to hand to a coding agent." }
+          "id": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "foundation",
+              "fix",
+              "implement",
+              "document"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kpis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "KPIs whose verdict this fix improves."
+          },
+          "problem": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Suggested code, never applied by the audit."
+          },
+          "agent_prompt": {
+            "type": "string",
+            "description": "An instruction to hand to a coding agent."
+          }
         }
       }
     },
@@ -193,56 +467,190 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "text", "verdict", "reason"],
+        "required": [
+          "id",
+          "text",
+          "verdict",
+          "reason"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "text": { "type": "string" },
-          "kpis": { "type": "array", "items": { "type": "string" } },
-          "events": { "type": "array", "items": { "type": "string" } },
-          "verdict": { "enum": ["answerable", "partial", "unanswerable"] },
-          "reason": { "type": "string" },
-          "unlocked_by": { "type": "array", "items": { "type": "string" }, "description": "action_plan ids." }
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "kpis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verdict": {
+            "enum": [
+              "answerable",
+              "partial",
+              "unanswerable"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "unlocked_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "action_plan ids."
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "description": "What the audit has to say beyond the verdicts: a catalog written from the code, surfaces not traced, limits of the score met, divergences, the runtime check. One title and its text each.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "text"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     }
   },
   "definitions": {
-    "semver": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
-    "pillar": { "enum": ["activation", "retention", "engagement", "advocacy"] },
-    "kpi_verdict": { "enum": ["measurable", "partial", "not_measurable", "not_applicable"] },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "pillar": {
+      "enum": [
+        "activation",
+        "retention",
+        "engagement",
+        "advocacy"
+      ]
+    },
+    "kpi_verdict": {
+      "enum": [
+        "measurable",
+        "partial",
+        "not_measurable",
+        "not_applicable"
+      ]
+    },
     "pillar_score": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["reference_kpi", "verdict", "measurable", "partial", "not_measurable", "not_applicable"],
+      "required": [
+        "reference_kpi",
+        "verdict",
+        "measurable",
+        "partial",
+        "not_measurable",
+        "not_applicable"
+      ],
       "properties": {
-        "reference_kpi": { "type": "string" },
-        "verdict": { "enum": ["measurable", "partial", "not_measurable"] },
-        "measurable": { "type": "integer", "minimum": 0 },
-        "partial": { "type": "integer", "minimum": 0 },
-        "not_measurable": { "type": "integer", "minimum": 0 },
-        "not_applicable": { "type": "integer", "minimum": 0 }
+        "reference_kpi": {
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "measurable",
+            "partial",
+            "not_measurable"
+          ]
+        },
+        "measurable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "partial": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_measurable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_applicable": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "finding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["severity", "check", "code", "message"],
+      "required": [
+        "severity",
+        "check",
+        "code",
+        "message"
+      ],
       "properties": {
-        "severity": { "enum": ["error", "warning", "review"] },
-        "check": { "enum": ["names", "plan", "legacy", "legacy_closure", "scan"] },
-        "code": { "type": "string" },
-        "subject": { "type": "string", "description": "The event, property or file concerned." },
-        "message": { "type": "string" },
-        "location": { "$ref": "#/definitions/location" }
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "review"
+          ]
+        },
+        "check": {
+          "enum": [
+            "names",
+            "plan",
+            "legacy",
+            "legacy_closure",
+            "scan"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The event, property or file concerned."
+        },
+        "message": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
       }
     },
     "location": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["file"],
+      "required": [
+        "file"
+      ],
       "properties": {
-        "file": { "type": "string" },
-        "line": { "type": "integer", "minimum": 1 }
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     }
   }

@@ -4,7 +4,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.1.0` · AREA `0.3.0` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
+`v0.2.0` · AREA `0.3.0` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
 
 React Native and Expo first. It comes in three parts:
 
@@ -34,12 +34,13 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 
 ## Install
 
-**In an app**, as a development dependency, so the checks run the same way in CI:
+**In an app**, as a development dependency pinned to an exact version, so the checks run the same way in CI. With the app's package manager:
 
-```bash
-npm install --save-dev --save-exact @igniters/area-core
-npx area-core --help
-```
+| | npm | Yarn | pnpm | Bun |
+| --- | --- | --- | --- | --- |
+| Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
+| Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.2.0 …` | `yarn dlx @igniters/area-core@0.2.0 …` | `pnpm dlx @igniters/area-core@0.2.0 …` | `bunx @igniters/area-core@0.2.0 …` |
 
 **In Claude Code**, as a plugin. It brings the skills, the MCP server and an optional warning:
 
@@ -52,7 +53,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **For another agent**:
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes @igniters/area-core@0.1.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.2.0 mcp`, over stdio.
 
 ## The files of an app
 
@@ -66,7 +67,8 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
 | `.area/sources/` | The documents the context comes from, a PRD for example | the owner |
 | `.area/catalog.json` | The event catalog: the events and properties the code defines | the app's code, through a generator |
 | `.area/audit/inventory.json` | What the code does: facts only, never a verdict | `area-core scan`, then `area-audit` |
-| `.area/audit/diagnostic.json` | The verdicts, the score, the action plan | `area-core score`, then `area-audit` |
+| `.area/audit/diagnostic.json` | The verdicts, the score, the action plan, the audit's notes | `area-core score`, then `area-audit` |
+| `.area/audit/report.html` | The diagnostic as a page, to open in a browser | `area-core report` |
 
 The tracking plan (`.area/plan.yaml`) holds:
 - the goal of each pillar;
@@ -108,6 +110,7 @@ area-core score                               Score the tracking: Minimum Viable
 area-core validate <file>...                  Validate files against the schemas (legacy.yaml: AREA's validator)
 area-core scan                                Read the code: stack, screens, SDK imports, manual screen views
 area-core scan --changed                      Changed screens that add interaction without tracking
+area-core report                              Render the diagnostic as a self-contained HTML page
 area-core mcp                                 Serve the AREA registry over MCP (stdio, read-only)
 ```
 
@@ -215,7 +218,7 @@ Reasoning stays with the agent: which mechanics a feature has, and what to name 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.1.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.2.0", "mcp"] } } }
 ```
 
 ## Contributing

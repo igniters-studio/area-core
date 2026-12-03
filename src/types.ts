@@ -216,4 +216,5 @@ export interface Diagnostic {
     reason: string;
     unlocked_by?: string[];
   }[];
+  notes?: { title: string; text: string }[];
 }

@@ -59,9 +59,24 @@ List `.area/` and decide the case before anything else:
 | Plan update | `.area/plan.yaml` exists | Re-read the sources and the code, change only what changed |
 | Legacy list already written | `.area/legacy.yaml` exists | Never rewrite it. The only addition allowed is the old name of an entry AREA renamed (references/legacy.md) |
 
-The command line: `npx area-core --version` when the app has `@igniters/area-core` as a dev dependency,
-otherwise `npx --yes @igniters/area-core@0.1.0`. Use the same form for every command below. It prints
-`area-core 0.1.0`, which checks against AREA 0.3.0; the plan's `area_version` is `0.3.0`.
+The command line: run area-core as [Running area-core](#running-area-core) says, and check
+`npx area-core --version` first. It prints `area-core 0.2.0 (AREA 0.3.0)`: the plan's `area_version`
+is `0.3.0`.
+
+## Running area-core
+
+This skill writes the commands `npx area-core …`. Run them the way the app allows, the same way every
+time:
+
+| The app | Run |
+| --- | --- |
+| has `@igniters/area-core` in its devDependencies, with `package-lock.json` | `npx area-core …` |
+| the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
+| the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
+| the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
+| does not have it | `npx --yes @igniters/area-core@0.2.0 …`, the version this plugin pins |
+
+`area-core --version` prints the version of AREA it checks against.
 
 ## Step 1 — Read AREA
 
@@ -163,7 +178,7 @@ goals are unvalidated hypotheses. When the owner validates, set `by_owner: true`
 Write `.area/plan.yaml` section by section, from the commented template in
 references/plan-template.md.
 
-1. **Header.** `version: 0.1.0` (the plan schema), `area_version: 0.3.0`, `catalog` when the
+1. **Header.** `version: 0.2.0` (the plan schema), `area_version: 0.3.0`, `catalog` when the
    catalog is not at `.area/catalog.json`, `adapter` with the abstraction's folder (step 2).
 2. **Goals**, one sentence per pillar, written for this app, starting from the registry's
    business-goal examples. All four pillars, Advocacy included.

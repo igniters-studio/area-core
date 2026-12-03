@@ -31,8 +31,8 @@ Read them, in this order of preference:
    property, KPI or mechanic in full), `check_name` and `get_naming_rules`.
 2. The app's `node_modules/area-framework/dist/registry.json` (importable as
    `area-framework/registry.json`), when the app depends on `area-framework`.
-3. The `npx area-core` commands (`check`, `score`, `validate`, `scan`). If the app has no
-   `@igniters/area-core` devDependency, use `npx --yes @igniters/area-core@0.1.0`.
+3. The area-core commands (`check`, `score`, `validate`, `scan`), run as
+   [Running area-core](#running-area-core) says.
 
 If none of them can be read, stop and say so. Never fall back to a list remembered from another
 version. The meaning behind the data is in the AREA spec (Minimum Viable Tracking, Foundations,
@@ -40,6 +40,21 @@ Conventions, and the four pillar pages) at the version `.area/plan.yaml` states.
 
 You may name events and properties in prose and code; never paste a list of them from the
 registry into a file of the app.
+
+## Running area-core
+
+This skill writes the commands `npx area-core …`. Run them the way the app allows, the same way every
+time:
+
+| The app | Run |
+| --- | --- |
+| has `@igniters/area-core` in its devDependencies, with `package-lock.json` | `npx area-core …` |
+| the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
+| the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
+| the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
+| does not have it | `npx --yes @igniters/area-core@0.2.0 …`, the version this plugin pins |
+
+`area-core --version` prints the version of AREA it checks against.
 
 ## Step 0: read the app's state (both modes)
 

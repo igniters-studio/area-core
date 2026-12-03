@@ -10,6 +10,7 @@ import type { Mapping } from './mapping.ts';
 import { mechanicStates } from './mvt.ts';
 import type { Project } from './project.ts';
 import { AREA_VERSION } from './registry.ts';
+import { appNameOf } from './scan.ts';
 import type { ScanResult } from './scan.ts';
 import { SCHEMA_VERSION } from './schemas.ts';
 import type { Inventory } from './types.ts';
@@ -37,7 +38,7 @@ export function inventorySkeleton(project: Project, named: readonly NamedEvent[]
     area_version: AREA_VERSION,
     ...(plan ? { aha_version: plan.aha_moment.aha_version } : {}),
     app: {
-      ...(context ? { name: context.app.name } : {}),
+      ...((context?.app.name ?? appNameOf(root)) ? { name: (context?.app.name ?? appNameOf(root))! } : {}),
       ...(repository ? { repository } : {}),
       ...(branch ? { branch } : {}),
       commit,

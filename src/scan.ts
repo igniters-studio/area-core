@@ -43,6 +43,22 @@ function readPackage(dir: string): PackageInfo | undefined {
   }
 }
 
+/** The app's display name: Expo's `expo.name` in app.json, else the package name. */
+export function appNameOf(root: string): string | undefined {
+  try {
+    const name = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8'))?.expo?.name;
+    if (typeof name === 'string' && name) return name;
+  } catch {
+    // no app.json, or not an Expo one
+  }
+  try {
+    const name = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))?.name;
+    return typeof name === 'string' && name ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function stackOf(root: string): Inventory['app']['stack'] {
   const deps = readPackage(root)?.dependencies ?? {};
   const framework = deps.expo ? 'expo' : deps['react-native'] ? 'react-native' : 'other';

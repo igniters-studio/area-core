@@ -4,7 +4,7 @@
 
 AREA dit quoi tracker et pourquoi. area-core vérifie qu'une app le fait, et dit quels KPI son tracking permet déjà de lire.
 
-`v0.1.0` · AREA `0.3.0` · [Apache 2.0](LICENSE) · [English](README.md) · Français
+`v0.2.0` · AREA `0.3.0` · [Apache 2.0](LICENSE) · [English](README.md) · Français
 
 Pensé d'abord pour React Native et Expo, il a trois parties :
 
@@ -36,12 +36,13 @@ Les guides existent aussi [en anglais](docs/getting-started.md).
 
 ## Installation
 
-**Dans une app**, en dépendance de développement, pour que les contrôles tournent de la même façon en CI :
+**Dans une app**, en dépendance de développement épinglée sur une version exacte, pour que les contrôles tournent de la même façon en CI. Avec le gestionnaire de paquets de l'app :
 
-```bash
-npm install --save-dev --save-exact @igniters/area-core
-npx area-core --help
-```
+| | npm | Yarn | pnpm | Bun |
+| --- | --- | --- | --- | --- |
+| L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
+| Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.2.0 …` | `yarn dlx @igniters/area-core@0.2.0 …` | `pnpm dlx @igniters/area-core@0.2.0 …` | `bunx @igniters/area-core@0.2.0 …` |
 
 **Dans Claude Code**, en plugin. Il apporte les skills, le serveur MCP et un avertissement facultatif :
 
@@ -54,7 +55,7 @@ L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modi
 
 **Pour un autre agent** :
 - les skills : `npx skills add igniters-studio/area-core` ;
-- le serveur MCP : `npx --yes @igniters/area-core@0.1.0 mcp`, en stdio.
+- le serveur MCP : `npx --yes @igniters/area-core@0.2.0 mcp`, en stdio.
 
 ## Les fichiers d'une app
 
@@ -69,6 +70,7 @@ Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'
 | `.area/catalog.json` | Le catalogue d'events : les events et propriétés que le code définit | le code de l'app, par un générateur |
 | `.area/audit/inventory.json` | Ce que fait le code : des faits, jamais de verdict | `area-core scan`, puis `area-audit` |
 | `.area/audit/diagnostic.json` | Les verdicts, le score, le plan d'action | `area-core score`, puis `area-audit` |
+| `.area/audit/report.html` | Le diagnostic en une page, à ouvrir dans un navigateur | `area-core report` |
 
 Le plan de tracking contient :
 - l'objectif de chaque pilier ;
@@ -94,6 +96,7 @@ Ses commandes :
 | `area-core validate <fichier>...` | Valide des fichiers contre les schémas ; `legacy.yaml` passe par le validateur d'AREA |
 | `area-core scan` | Lit le code : stack, écrans, imports de SDK, vues d'écran manuelles |
 | `area-core scan --changed` | Les écrans modifiés qui ajoutent une interaction sans tracking |
+| `area-core report` | Rend le diagnostic en une page HTML autonome |
 | `area-core mcp` | Le serveur MCP (stdio, lecture seule) |
 
 Chaque commande prend `--root <dossier>` (l'app, le dossier courant par défaut) et `--json`.
