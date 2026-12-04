@@ -267,6 +267,23 @@ export function Screen() { trackEvent('screen_opened'); return null; }`,
   assert.equal(stats.wrappers, 1);
 });
 
+test('catalog: a call that spreads an object it cannot read closes no list of values', () => {
+  const dir = app(
+    {
+      'src/a.ts': `import { Mixpanel } from 'mixpanel-react-native';
+const mixpanel = new Mixpanel('t', false);
+export const a = () => mixpanel.track('screen_viewed', { screen: 'home' });
+export const b = (routeProps: Record<string, string>) => mixpanel.track('screen_viewed', { ...routeProps });
+// Set before the spread, which may replace it: no list either.
+export const c = (extra: Record<string, string>) => mixpanel.track('tab_opened', { tab: 'home', ...extra });`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog } = extractCatalog(dir);
+  assert.deepEqual(event(catalog, 'screen_viewed')!.params, [{ name: 'screen', type: 'string', required: false }]);
+  assert.deepEqual(event(catalog, 'tab_opened')!.params, [{ name: 'tab', type: 'string', required: true }]);
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };

@@ -768,6 +768,8 @@ interface PropObservation {
   /** The values seen, or undefined when one is not fixed by the code. */
   readonly values?: Set<string | number>;
   readonly optional: boolean;
+  /** Set before an object spread it could not read, which may replace it. */
+  readonly overridable?: boolean;
 }
 
 /** The properties a call sends. incomplete: some come from an object it could not read (`...base`). */
@@ -1272,13 +1274,18 @@ class Extractor {
     if (!e || (e.type === 'Identifier' && e.name === 'undefined')) return [];
     if (depth > 30) return undefined;
     if (e.type === 'ObjectExpression') {
-      const out: PropObservation[] = [];
+      let out: PropObservation[] = [];
       let readable = true;
+      // An object it cannot read may replace any key set before it.
+      const unreadableSpread = () => {
+        readable = false;
+        out = out.map((o) => ({ ...o, overridable: true }));
+      };
       for (const p of e.properties) {
         if (p.type === 'ObjectProperty') {
           const key = p.computed ? this.strings(p.key, file, scopes, depth + 1)?.[0] : keyName(p.key, false);
           if (!key) {
-            readable = false;
+            unreadableSpread(); // a computed key it cannot read may be any key
             continue;
           }
           const value = unwrap(p.value);
@@ -1291,14 +1298,14 @@ class Extractor {
             const branches = arg.type === 'ConditionalExpression' ? [arg.consequent, arg.alternate] : [arg.right];
             for (const branch of branches) {
               const inner = this.props(branch, file, scopes, depth + 1, true);
+              if (!inner || inner.incomplete) unreadableSpread();
               if (inner) out.push(...inner);
-              if (!inner || inner.incomplete) readable = false;
             }
             continue;
           }
           const inner = this.props(arg, file, scopes, depth + 1, optional);
+          if (!inner || inner.incomplete) unreadableSpread();
           if (inner) out.push(...inner);
-          if (!inner || inner.incomplete) readable = false;
         }
       }
       // The keys it could read are kept; the call is listed so the audit reads the rest.
@@ -1363,6 +1370,8 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
     readonly call: Call;
     readonly names: string[];
     readonly props?: PropObservation[];
+    /** Some properties come from an object it could not read: they may hold any key and value. */
+    readonly incomplete?: boolean;
   }
   const sites: Site[] = [];
   const unresolved: Unresolved[] = [];
@@ -1409,7 +1418,7 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
     const propsNode = spec.propsArg === undefined ? undefined : call.node.arguments[spec.propsArg];
     const own = x.props(propsNode, call.file, call.scopes);
     if (!own || own.incomplete) unresolved.push({ ...at(call.file, call.node), reason: 'properties', code: source(call, propsNode) });
-    sites.push({ call, names, props: own ? [...spec.extra, ...own] : undefined });
+    sites.push({ call, names, props: own ? [...spec.extra, ...own] : undefined, incomplete: own?.incomplete });
   }
 
   // Helpers no code calls: candidates are named functions that are not components nor default exports.
@@ -1455,7 +1464,9 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
       if (types.size > 1) (mixed[name] ??= []).push(key);
       const type: CatalogParam['type'] = types.size === 1 ? [...types][0]! : types.has('string') || types.size === 0 ? 'string' : 'number';
       // Only strings form a closed list: a number seen in the code does not close a count or a rating.
-      const closed = type === 'string' && seen.length > 0 && readable.length === list.length && seen.every((p) => p.values);
+      // A call that spreads an object it could not read may send any value for a key it does not set after it.
+      const fixedBy = (s: Site) => !s.incomplete || s.props!.some((p) => p.name === key && !p.overridable);
+      const closed = type === 'string' && seen.length > 0 && readable.length === list.length && readable.every(fixedBy) && seen.every((p) => p.values);
       const values = closed ? [...new Set(seen.flatMap((p) => [...p.values!]))].filter((v) => typeof v === 'string') : [];
       const param: CatalogParam = { name: key, type, required };
       if (closed && values.length) param.enum = values.sort((a, b) => (String(a) < String(b) ? -1 : 1));
