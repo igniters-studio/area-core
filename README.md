@@ -4,7 +4,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.3.0` · AREA `0.3.0` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
+`v0.3.0` · AREA `0.3.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
 
 React Native and Expo first. It comes in three parts:
 

@@ -25,7 +25,7 @@ test('tools/list: five tools, all read-only', () => {
 
 test('get_framework: the overview, then a section', () => {
   const overview = json(call('get_framework'));
-  assert.equal(overview.area_version, '0.3.0');
+  assert.equal(overview.area_version, '0.3.1');
   assert.deepEqual(overview.core_events, ['app_opened', 'aha_moment_reached', 'core_action_completed']);
   assert.equal(json(call('get_framework', { section: 'kpis' })).kpis.length > 10, true);
 });

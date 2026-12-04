@@ -5,7 +5,7 @@
     "name": "area-core",
     "version": "0.2.0"
   },
-  "area_version": "0.3.0",
+  "area_version": "0.3.1",
   "aha_version": "second-run-7d",
   "app": {
     "name": "Runlog",

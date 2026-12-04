@@ -68,5 +68,5 @@ test('scan --changed --hook never fails and stays silent outside a change', () =
 });
 
 test('--version names area-core and AREA', () => {
-  assert.match(cli('--version').stdout, /^area-core \d+\.\d+\.\d+ \(AREA 0\.3\.0\)/);
+  assert.match(cli('--version').stdout, /^area-core \d+\.\d+\.\d+ \(AREA 0\.3\.1\)/);
 });

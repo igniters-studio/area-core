@@ -43,7 +43,7 @@ test('mapping: a legacy event fills its AREA entry under its own names', () => {
 
 test('mapping: legacy values are translated to AREA values', () => {
   const legacy = {
-    area_version: '0.3.0',
+    area_version: '0.3.1',
     adopted_at: '2026-11-01',
     events: { session_began: { as: 'app_opened', properties: { origin: { as: 'entry_point', values: { push: 'notification', home: 'icon' } } } } },
   };
@@ -53,7 +53,7 @@ test('mapping: legacy values are translated to AREA values', () => {
 });
 
 test('mapping: an AREA event sent next to the legacy event that fills it is an error', () => {
-  const legacy = { area_version: '0.3.0', adopted_at: '2026-11-01', events: { workout_saved: { as: 'core_action_completed' }, gone_viewed: { as: 'screen_viewed' } } };
+  const legacy = { area_version: '0.3.1', adopted_at: '2026-11-01', events: { workout_saved: { as: 'core_action_completed' }, gone_viewed: { as: 'screen_viewed' } } };
   const catalog = catalogOf({ name: 'workout_saved', params: [] }, { name: 'core_action_completed', params: [] });
   assert.deepEqual(codes(mapCatalog(catalog, legacy).findings), ['filled_twice:core_action_completed', 'legacy_not_sent:gone_viewed']);
 });

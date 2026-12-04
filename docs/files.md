@@ -50,7 +50,7 @@ The schemas of area-core's own files are versioned with the package (`0.2.0` tod
 This is [AREA's format](https://github.com/igniters-studio/area-framework/blob/main/spec/mvt.md#adopting-area-in-an-existing-app), written once when an existing app adopts AREA:
 
 ```yaml
-area_version: 0.3.0      # the version of AREA at adoption
+area_version: 0.3.1      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends

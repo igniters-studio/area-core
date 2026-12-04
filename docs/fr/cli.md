@@ -74,7 +74,7 @@ Donne à chaque event du catalogue son statut, puis contrôle les noms :
 
 ```
 $ npx area-core check names
-AREA 0.3.0 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
+AREA 0.3.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
 
 ✘ [names] paywall_shown: boolean "premium" does not start with is_ or has_
 ✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
@@ -157,7 +157,7 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 
 ```
 $ npx area-core score --inventory .area/audit/inventory.json
-AREA 0.3.0 score · basis: inventory
+AREA 0.3.1 score · basis: inventory
 
 Minimum Viable Tracking: 4/9 expected events correct
 

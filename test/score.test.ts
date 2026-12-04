@@ -49,7 +49,7 @@ test('score from the catalog and the plan: events, KPIs and pillars', () => {
 });
 
 test('score: a legacy event missing a required property makes its KPIs partial', () => {
-  const legacy = { area_version: '0.3.0', adopted_at: '2026-11-01', events: { session_began: { as: 'app_opened' } } };
+  const legacy = { area_version: '0.3.1', adopted_at: '2026-11-01', events: { session_began: { as: 'app_opened' } } };
   const catalog = catalogOf(
     { name: 'session_began', params: [{ name: 'entry_point', type: 'string', required: true, enum: ['icon'] }] },
     { name: 'aha_moment_reached', params: [{ name: 'aha_version', type: 'string', required: true }] },
