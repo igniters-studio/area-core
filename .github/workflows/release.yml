@@ -73,8 +73,13 @@ jobs:
             echo "The release $GITHUB_REF_NAME already exists"
             exit 0
           fi
-          # The version's section of CHANGELOG.md, without its heading, up to the next version.
-          awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 { f = 1; next } /^## \[/ { if (f) exit } /^\[[^]]+\]: / { if (f) exit } f' CHANGELOG.md > notes.md
+          # The version's section of CHANGELOG.md, without its heading, up to the next version or the
+          # link references. No regular expression: mawk, the runner's awk, reads the same as any other.
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { f = 1; next }
+            index($0, "## [") == 1 || (substr($0, 1, 1) == "[" && index($0, "]: ") > 0) { if (f) exit }
+            f
+          ' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then
             echo "::error::CHANGELOG.md has no notes for $VERSION"
             exit 1
