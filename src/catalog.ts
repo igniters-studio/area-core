@@ -598,10 +598,11 @@ interface Scope {
 function scopedName(name: string, scopes: readonly Scope[]): { at: number; param?: Param; local?: AnyNode } | undefined {
   for (let i = scopes.length - 1; i >= 1; i--) {
     const s = scopes[i]!;
-    const param = s.params.find((p) => p.name === name) ?? s.params.flatMap((p) => p.fields ?? []).find((f) => f.name === name);
-    if (param) return { at: i, param };
+    // A local first: one that shadows a parameter has an unknown value (see walk).
     const local = s.locals.get(name);
     if (local) return { at: i, local };
+    const param = s.params.find((p) => p.name === name) ?? s.params.flatMap((p) => p.fields ?? []).find((f) => f.name === name);
+    if (param) return { at: i, param };
   }
   return undefined;
 }
@@ -817,7 +818,12 @@ class Extractor {
       let innerFn = enclosing;
       if (isFunction(node)) {
         const fn = this.fnOfNode.get(node);
-        inner = [...scopes, { fn, node, params: paramsOf(node), locals: localsOf(node) }];
+        const params = paramsOf(node);
+        const locals = localsOf(node);
+        // `function f(kind) { if (c) { const kind = 'x'; … } }`: which one a read means depends on
+        // the block it is in, which the scope does not track, so the name has no known value.
+        for (const name of locals.keys()) if (params.some((p) => binds(p, name))) locals.set(name, UNKNOWN_VALUE);
+        inner = [...scopes, { fn, node, params, locals }];
         if (fn) innerFn = fn;
       }
       if (node.type === 'Identifier' && isReference(parent, key)) this.reference(m, node.name, undefined, scopes, enclosing);
@@ -1031,9 +1037,9 @@ class Extractor {
   private localValue(scopes: readonly Scope[], name: string): { node: AnyNode; scopes: readonly Scope[] } | 'param' | undefined {
     for (let i = scopes.length - 1; i >= 1; i--) {
       const s = scopes[i]!;
-      if (s.params.some((p) => binds(p, name))) return 'param';
       const local = s.locals.get(name);
       if (local) return { node: local, scopes: scopes.slice(0, i + 1) };
+      if (s.params.some((p) => binds(p, name))) return 'param';
     }
     return undefined;
   }

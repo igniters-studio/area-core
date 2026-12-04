@@ -357,6 +357,27 @@ export function Screen() { trackEvent('screen_opened', { screen: 'home' }); trac
   assert.deepEqual(catalog.extraction.unresolved, [{ file: 'src/analytics.ts', line: 5, reason: 'properties', code: '{ ...props, ...superProps() }' }]);
 });
 
+test('catalog: a block constant that shadows a parameter does not take its type', () => {
+  const dir = app(
+    {
+      'src/screen.tsx': `import { Mixpanel } from 'mixpanel-react-native';
+const mixpanel = new Mixpanel('t', false);
+type Kind = 'a' | 'b';
+export function open(kind: Kind, retry: boolean) {
+  if (retry) {
+    const kind = 'other';
+    mixpanel.track('page_opened', { kind });
+  }
+}`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog } = extractCatalog(dir);
+  // Not the enum of Kind: which binding the read means depends on the block, so the value is unknown.
+  assert.deepEqual(catalog.events, [{ name: 'page_opened', params: [{ name: 'kind', type: 'string', required: true }] }]);
+  assert.deepEqual(catalog.extraction?.untyped, { page_opened: ['kind'] });
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };
