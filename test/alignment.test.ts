@@ -16,7 +16,7 @@ function config(installs: { scope: string; projectPath?: string; version: string
   const dir = temp('config');
   mkdirSync(join(dir, 'plugins'));
   const other = [{ scope: 'user', version: '9.9.9' }];
-  writeFileSync(join(dir, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { [id]: installs, 'supertrack@supertrack': other } }));
+  writeFileSync(join(dir, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { [id]: installs, 'other-plugin@other-marketplace': other } }));
   return { CLAUDE_CONFIG_DIR: dir };
 }
 
