@@ -46,6 +46,8 @@ Options:
   --root <dir>          The app's repo (default: the current folder)
   --catalog <file>      The event catalog (default: the plan's catalog, else .area/catalog.json)
   --inventory <file>    score: an audit's inventory. scan: write the inventory skeleton there
+  --legacy <file>       score: a proposed legacy list to project the score with
+                        (default: .area/legacy.draft.yaml, while .area/legacy.yaml does not exist)
   --out <file>          catalog: the catalog (default .area/catalog.json). score: write the diagnostic there.
                         report: the page (default .area/audit/report.html)
   --sink <call>         catalog: a call that sends an event, name first, properties second (repeatable):
@@ -157,15 +159,33 @@ function printScore(d: Diagnostic) {
     console.log('\nKPIs not fully measurable:');
     for (const k of weak) console.log(`  ${k.id}${k.reference ? ' (reference)' : ''}: ${VERDICT_LABEL[k.verdict]}, ${k.reasons.join('; ')}`);
   }
+  if (d.projection) printProjection(d);
   const c = counts(d.findings);
   console.log(`\nChecks: ${c.errors} error(s), ${c.warnings} warning(s), ${c.review} to review (area-core check for details)`);
 }
 
-function scoreCommand(args: { root: string; catalog?: string; inventory?: string; out?: string; json: boolean }) {
-  const project = loadProject(args.root, { catalog: args.catalog });
+function printProjection(d: Diagnostic) {
+  const p = d.projection!;
+  console.log(`\nWith ${p.legacy}, not yet validated:`);
+  console.log(`  Minimum Viable Tracking: ${d.score.mvt.correct}/${d.score.mvt.expected} → ${p.score.mvt.correct}/${p.score.mvt.expected}`);
+  for (const pillar of ['activation', 'retention', 'engagement', 'advocacy'] as const) {
+    const [now, then] = [d.score.pillars[pillar].verdict, p.score.pillars[pillar].verdict];
+    if (now !== then) console.log(`  ${registry.pillars.pillars.find((x) => x.id === pillar)!.name}: ${VERDICT_LABEL[now]} → ${VERDICT_LABEL[then]}`);
+  }
+  const others = p.kpis.filter((k) => !k.reference);
+  if (others.length) console.log(`  ${others.length} other KPI(s) change: ${others.map((k) => `${k.id} ${VERDICT_LABEL[k.verdict]} → ${VERDICT_LABEL[k.projected]}`).join('; ')}`);
+  if (p.missing.length) console.log(`  Still missing: ${p.missing.join(', ')}`);
+}
+
+function scoreCommand(args: { root: string; catalog?: string; inventory?: string; legacy?: string; out?: string; json: boolean }) {
+  const project = loadProject(args.root, { catalog: args.catalog, legacy: args.legacy });
   const { named, mapping, findings } = runChecks(project, 'all');
   const inventory = args.inventory ? readInventory(args.root, args.inventory) : undefined;
-  const diagnostic = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory, findings });
+  const catalog = project.catalog!;
+  const projected = project.projected
+    ? { path: project.projected.path, mapping: mapCatalog(catalog, project.projected.legacy), named: checkNames(catalog, project.projected.legacy).events }
+    : undefined;
+  const diagnostic = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory, findings, catalog, projected });
   const errors = validateAgainst('diagnostic', diagnostic);
   if (errors.length) throw new Error(`area-core produced an invalid diagnostic (a bug):\n  ${errors.join('\n  ')}`);
   if (args.out) {
@@ -386,6 +406,7 @@ export async function main(argv: string[]): Promise<number> {
       root: { type: 'string' },
       catalog: { type: 'string' },
       inventory: { type: 'string' },
+      legacy: { type: 'string' },
       out: { type: 'string' },
       diagnostic: { type: 'string' },
       lang: { type: 'string' },
@@ -416,6 +437,7 @@ export async function main(argv: string[]): Promise<number> {
   const fromHere = (path?: string) => (path === undefined ? undefined : resolve(path));
   values.catalog = fromHere(values.catalog);
   values.inventory = fromHere(values.inventory);
+  values.legacy = fromHere(values.legacy);
   values.out = fromHere(values.out);
   values.diagnostic = fromHere(values.diagnostic);
   switch (command) {
@@ -424,7 +446,7 @@ export async function main(argv: string[]): Promise<number> {
     case 'check':
       return check({ sub: rest[0], root, catalog: values.catalog, json: values.json });
     case 'score':
-      return scoreCommand({ root, catalog: values.catalog, inventory: values.inventory, out: values.out, json: values.json });
+      return scoreCommand({ root, catalog: values.catalog, inventory: values.inventory, legacy: values.legacy, out: values.out, json: values.json });
     case 'validate':
       if (values.examples) return validateExamples();
       if (rest[0] === 'legacy') return validateFiles([rest[1] ?? join(root, LEGACY_FILE)]);

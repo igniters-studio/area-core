@@ -21,6 +21,8 @@ export const CONTEXT_FILE = `${AREA_DIR}/context.yaml`;
 export const DEFAULT_CATALOG = `${AREA_DIR}/catalog.json`;
 export const INVENTORY_FILE = `${AREA_DIR}/audit/inventory.json`;
 export const DIAGNOSTIC_FILE = `${AREA_DIR}/audit/diagnostic.json`;
+/** The legacy list the audit proposes, before the owner validates it into LEGACY_FILE. */
+export const LEGACY_DRAFT_FILE = `${AREA_DIR}/legacy.draft.yaml`;
 export { LEGACY_FILE };
 
 export interface Project {
@@ -28,6 +30,11 @@ export interface Project {
   readonly plan?: Plan;
   readonly context?: AppContext;
   readonly legacy?: LegacyList;
+  /**
+   * The legacy list the score projects: the one passed with --legacy, else the audit's draft while
+   * the app has no validated list. undefined when there is none, or when it is invalid.
+   */
+  readonly projected?: { readonly path: string; readonly legacy: LegacyList };
   readonly catalog?: Catalog;
   /** The catalog's path from the root, found or not. */
   readonly catalogPath: string;
@@ -63,6 +70,22 @@ function load<T>(root: string, file: string, schema: SchemaName, findings: Findi
 export interface LoadOptions {
   /** The event catalog, from the root or absolute. Default: the plan's `catalog`, else .area/catalog.json. */
   readonly catalog?: string;
+  /** A legacy list to project the score with, from the root or absolute. Default: LEGACY_DRAFT_FILE, when LEGACY_FILE does not exist. */
+  readonly legacy?: string;
+}
+
+/** Reads a legacy list with AREA's own validator: the format belongs to AREA, area-core does not re-implement it. */
+function loadLegacy(root: string, file: string, findings: Finding[], code: string, severity: Finding['severity'] = 'error'): LegacyList | undefined {
+  const doc = readDocument(resolve(root, file));
+  if (doc.error) {
+    findings.push({ severity, check: 'legacy', code: 'unreadable_file', subject: file, message: `${file} ${doc.error}` });
+    return undefined;
+  }
+  if (doc.data === undefined) return undefined;
+  const result = validateLegacy(doc.data, registry);
+  for (const message of result.errors) findings.push({ severity, check: 'legacy', code, subject: file, message: `${file}: ${message}` });
+  for (const message of result.warnings) findings.push({ severity: 'warning', check: 'legacy', code: 'legacy_list_warning', subject: file, message: `${file}: ${message}` });
+  return result.errors.length === 0 ? (doc.data as LegacyList) : undefined;
 }
 
 export function loadProject(root: string, options: LoadOptions = {}): Project {
@@ -70,25 +93,23 @@ export function loadProject(root: string, options: LoadOptions = {}): Project {
   const plan = load<Plan>(root, PLAN_FILE, 'plan', findings);
   const context = load<AppContext>(root, CONTEXT_FILE, 'context', findings);
 
-  let legacy: LegacyList | undefined;
-  const legacyDoc = readDocument(join(root, LEGACY_FILE));
-  if (legacyDoc.error) {
-    findings.push({ severity: 'error', check: 'legacy', code: 'unreadable_file', subject: LEGACY_FILE, message: `${LEGACY_FILE} ${legacyDoc.error}` });
-  } else if (legacyDoc.data !== undefined) {
-    // The format belongs to AREA: its own validator decides, area-core does not re-implement it.
-    const result = validateLegacy(legacyDoc.data, registry);
-    for (const message of result.errors) {
-      findings.push({ severity: 'error', check: 'legacy', code: 'invalid_legacy_list', subject: LEGACY_FILE, message: `${LEGACY_FILE}: ${message}` });
+  const legacy = loadLegacy(root, LEGACY_FILE, findings, 'invalid_legacy_list');
+
+  let projected: Project['projected'];
+  const projectedFile = options.legacy ?? (legacy || existsSync(join(root, LEGACY_FILE)) ? undefined : LEGACY_DRAFT_FILE);
+  if (projectedFile) {
+    const path = relative(root, resolve(root, projectedFile)) || projectedFile;
+    if (options.legacy && !existsSync(resolve(root, projectedFile))) {
+      findings.push({ severity: 'error', check: 'legacy', code: 'unreadable_file', subject: path, message: `${path} does not exist` });
     }
-    for (const message of result.warnings) {
-      findings.push({ severity: 'warning', check: 'legacy', code: 'legacy_list_warning', subject: LEGACY_FILE, message: `${LEGACY_FILE}: ${message}` });
-    }
-    if (result.errors.length === 0) legacy = legacyDoc.data as LegacyList;
+    // A draft is a proposal, not yet the app's: a broken one warns, and the score has no projection.
+    const list = loadLegacy(root, path, findings, 'invalid_legacy_draft', options.legacy ? 'error' : 'warning');
+    if (list) projected = { path, legacy: list };
   }
 
   const requested = options.catalog ?? plan?.catalog ?? DEFAULT_CATALOG;
   const catalogPath = relative(root, resolve(root, requested)) || requested;
   const catalog = load<Catalog>(root, catalogPath, 'catalog', findings);
 
-  return { root, plan, context, legacy, catalog, catalogPath, findings };
+  return { root, plan, context, legacy, projected, catalog, catalogPath, findings };
 }

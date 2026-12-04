@@ -393,6 +393,183 @@
         }
       }
     },
+    "catalog_events": {
+      "type": "array",
+      "description": "Every event of the catalog and how it stands against AREA: area (an AREA event), legacy (mapped by .area/legacy.yaml), proposed (mapped by the proposed legacy list only), app_defined (the app's own, named by AREA's rules) or error (neither).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status",
+          "fills"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "area",
+              "legacy",
+              "proposed",
+              "app_defined",
+              "error"
+            ]
+          },
+          "fills": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The AREA event it fills, or would fill when proposed."
+          },
+          "unreferenced": {
+            "const": true,
+            "description": "Defined in a function no code calls."
+          }
+        }
+      }
+    },
+    "extraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unresolved",
+        "unreferenced",
+        "untyped"
+      ],
+      "description": "Present when `area-core catalog` wrote the catalog: what it could not read.",
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "unresolved": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Calls whose name or properties the code computes at run time."
+        },
+        "unreferenced": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "untyped": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Properties written as string, their type unseen in the code."
+        }
+      }
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "legacy",
+        "score",
+        "kpis",
+        "missing"
+      ],
+      "description": "The score a proposed legacy list would give, while the owner has not validated it: `area-core score` computes it from .area/legacy.draft.yaml when .area/legacy.yaml does not exist, or from --legacy.",
+      "properties": {
+        "legacy": {
+          "type": "string",
+          "description": "The legacy list projected, from the repo's root."
+        },
+        "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mvt",
+            "pillars"
+          ],
+          "properties": {
+            "mvt": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "correct",
+                "expected"
+              ],
+              "description": "Minimum Viable Tracking: the expected events (core, Foundations, present mechanics) that are correct.",
+              "properties": {
+                "correct": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "expected": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "pillars": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "activation",
+                "retention",
+                "engagement",
+                "advocacy"
+              ],
+              "description": "Per pillar: the verdict of its reference KPI, and how many of its KPIs get each verdict.",
+              "properties": {
+                "activation": {
+                  "$ref": "#/definitions/pillar_score"
+                },
+                "retention": {
+                  "$ref": "#/definitions/pillar_score"
+                },
+                "engagement": {
+                  "$ref": "#/definitions/pillar_score"
+                },
+                "advocacy": {
+                  "$ref": "#/definitions/pillar_score"
+                }
+              }
+            }
+          }
+        },
+        "kpis": {
+          "type": "array",
+          "description": "The KPIs whose verdict the list changes.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "pillar",
+              "reference",
+              "verdict",
+              "projected"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "pillar": {
+                "$ref": "#/definitions/pillar"
+              },
+              "reference": {
+                "type": "boolean"
+              },
+              "verdict": {
+                "$ref": "#/definitions/kpi_verdict"
+              },
+              "projected": {
+                "$ref": "#/definitions/kpi_verdict"
+              }
+            }
+          }
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The expected AREA events still missing with the list: what the app really lacks."
+        }
+      }
+    },
     "findings": {
       "type": "array",
       "description": "What the checks found (naming, plan, legacy list), errors first.",

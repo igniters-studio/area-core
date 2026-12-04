@@ -15,7 +15,7 @@ import type { Expectation, MechanicState } from './mvt.ts';
 import { AREA_VERSION, areaEvent, areaKpis, eventProperties, PILLARS, registry } from './registry.ts';
 import type { Kpi, Pillar } from './registry.ts';
 import { SCHEMA_VERSION } from './schemas.ts';
-import type { AppContext, Diagnostic, EventVerdict, Finding, Inventory, KpiVerdict, Location, Plan } from './types.ts';
+import type { AppContext, Catalog, CatalogEventEntry, Diagnostic, EventVerdict, Finding, Inventory, KpiVerdict, Location, Plan, Projection } from './types.ts';
 import { VERSION } from './version.ts';
 
 export interface ScoreInput {
@@ -26,6 +26,10 @@ export interface ScoreInput {
   readonly inventory?: Inventory;
   /** Findings of the checks, carried into the diagnostic. */
   readonly findings?: readonly Finding[];
+  /** The catalog: lists its events and what its extraction could not read. */
+  readonly catalog?: Catalog;
+  /** A proposed legacy list, mapped and named with it: the diagnostic adds the score it would give. */
+  readonly projected?: { readonly path: string; readonly mapping: Mapping; readonly named: readonly NamedEvent[] };
   /** For reproducible output in tests. */
   readonly now?: Date;
 }
@@ -203,7 +207,15 @@ function kpiVerdict(
 
 const SEVERITY_ORDER = { error: 0, warning: 1, review: 2 } as const;
 
-export function score(input: ScoreInput): Diagnostic {
+interface Computed {
+  readonly states: MechanicState[];
+  readonly events: EventEntry[];
+  readonly kpis: Diagnostic['kpis'];
+  readonly found: FoundationEntry[];
+  readonly score: Diagnostic['score'];
+}
+
+function compute(input: ScoreInput): Computed {
   const states = mechanicStates(input.mapping, input.plan, input.inventory);
   const events = expectations(states).map((x) => eventVerdict(x, input));
   const byEvent = new Map(events.map((e) => [e.event, e]));
@@ -229,6 +241,49 @@ export function score(input: ScoreInput): Diagnostic {
   ) as Diagnostic['score']['pillars'];
 
   const expected = events.filter((e) => e.verdict !== 'not_applicable');
+  const mvt = { correct: expected.filter((e) => e.verdict === 'correct').length, expected: expected.length };
+  return { states, events, kpis, found, score: { mvt, pillars } };
+}
+
+function catalogEvents(input: ScoreInput): CatalogEventEntry[] | undefined {
+  if (!input.catalog) return undefined;
+  const unreferenced = new Set(input.catalog.extraction?.unreferenced ?? []);
+  const proposed = new Map((input.projected?.named ?? []).filter((e) => e.status === 'legacy').map((e) => [e.name, e.fills]));
+  return input.named.map((e) => {
+    const fills = e.status === 'area' || e.status === 'legacy' ? e.fills : (proposed.get(e.name) ?? null);
+    const status = e.status !== 'area' && e.status !== 'legacy' && proposed.has(e.name) ? 'proposed' : e.status;
+    return { name: e.name, status, fills, ...(unreferenced.has(e.name) ? { unreferenced: true } : {}) };
+  });
+}
+
+function projection(input: ScoreInput, today: Computed): Projection | undefined {
+  if (!input.projected) return undefined;
+  const p = compute({ ...input, mapping: input.projected.mapping, named: input.projected.named });
+  const now = new Map(today.kpis.map((k) => [k.id, k.verdict]));
+  return {
+    legacy: input.projected.path,
+    score: p.score,
+    kpis: p.kpis.filter((k) => now.get(k.id) !== k.verdict).map((k) => ({ id: k.id, pillar: k.pillar, reference: k.reference, verdict: now.get(k.id)!, projected: k.verdict })),
+    missing: p.events.filter((e) => e.verdict === 'missing').map((e) => e.event),
+  };
+}
+
+function extractionOf(catalog: Catalog | undefined): Diagnostic['extraction'] {
+  const x = catalog?.extraction;
+  if (!x) return undefined;
+  return {
+    ...(x.tool ? { tool: x.tool } : {}),
+    unresolved: x.unresolved?.length ?? 0,
+    unreferenced: x.unreferenced?.length ?? 0,
+    untyped: Object.values(x.untyped ?? {}).reduce((n, props) => n + props.length, 0),
+  };
+}
+
+const optional = <K extends string, V>(key: K, value: V | undefined) => (value === undefined ? {} : ({ [key]: value } as Record<K, V>));
+
+export function score(input: ScoreInput): Diagnostic {
+  const today = compute(input);
+  const { states, events, kpis, found } = today;
   const unchecked: Diagnostic['unchecked'] = [];
   if (!input.plan) unchecked.push('plan');
   if (!input.inventory) unchecked.push('foundations', 'surfaces', 'semantics');
@@ -245,13 +300,16 @@ export function score(input: ScoreInput): Diagnostic {
     unchecked,
     ...(inv ? { inventory: { version: inv.version, commit: inv.app.commit, ...(inv.app.branch ? { branch: inv.app.branch } : {}) } } : {}),
     foundations: found,
-    score: { mvt: { correct: expected.filter((e) => e.verdict === 'correct').length, expected: expected.length }, pillars },
+    score: today.score,
     mechanics: states.map((s) => ({ id: s.id, ...(s.pillar ? { pillar: s.pillar } : {}), present: s.present, source: s.source })),
     events,
     kpis,
     app_events: input.named
       .filter((e) => e.status === 'app_defined' || e.status === 'error')
       .map((e) => ({ name: e.name, status: e.status as 'app_defined' | 'error', question: input.plan?.app_events?.[e.name]?.question ?? null })),
+    ...optional('catalog_events', catalogEvents(input)),
+    ...optional('extraction', extractionOf(input.catalog)),
+    ...optional('projection', projection(input, today)),
     findings: [...(input.findings ?? [])].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]),
   };
 }

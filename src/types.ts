@@ -166,6 +166,28 @@ export interface Inventory {
 
 // ---- Diagnostic (schemas/diagnostic.schema.json) ----
 
+/** `proposed`: mapped by the proposed legacy list only. */
+export type CatalogEventStatus = EventStatus | 'proposed';
+
+export interface CatalogEventEntry {
+  name: string;
+  status: CatalogEventStatus;
+  /** The AREA event it fills (area, legacy) or would fill (proposed). */
+  fills: string | null;
+  /** Defined in a function no code calls (extraction.unreferenced). */
+  unreferenced?: boolean;
+}
+
+export interface Projection {
+  /** The legacy list projected, from the repo's root. */
+  legacy: string;
+  score: { mvt: { correct: number; expected: number }; pillars: Record<Pillar, PillarScore> };
+  /** The KPIs whose verdict the list changes. */
+  kpis: { id: string; pillar: Pillar; reference: boolean; verdict: KpiVerdict; projected: KpiVerdict }[];
+  /** The expected AREA events still missing with the list: what the app really lacks. */
+  missing: string[];
+}
+
 export type KpiVerdict = 'measurable' | 'partial' | 'not_measurable' | 'not_applicable';
 export type EventVerdict = 'correct' | 'incomplete' | 'coverage_gap' | 'wrong' | 'missing' | 'not_applicable';
 export type FoundationId = 'identity' | 'common_properties' | 'consent' | 'test_data';
@@ -208,6 +230,12 @@ export interface Diagnostic {
   }[];
   kpis: { id: string; pillar: Pillar; reference: boolean; verdict: KpiVerdict; reasons: string[]; volume?: string }[];
   app_events: { name: string; status: 'app_defined' | 'error'; question: string | null }[];
+  /** Every event of the catalog, and how it stands against AREA. */
+  catalog_events?: CatalogEventEntry[];
+  /** When `area-core catalog` wrote the catalog: what it could not read. */
+  extraction?: { tool?: string; unresolved: number; unreferenced: number; untyped: number };
+  /** The score the proposed legacy list would give, while the owner has not validated it. */
+  projection?: Projection;
   findings: Finding[];
   action_plan?: {
     id: string;
