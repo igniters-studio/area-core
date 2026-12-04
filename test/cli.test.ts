@@ -42,6 +42,15 @@ test('paths given on the command line are read from the current folder, not from
   assert.ok(!existsSync(join(RUNLOG, 'skeleton.json')));
 });
 
+test('validate: a proposed legacy list goes through AREA’s validator too', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'area-core-cli-'));
+  const draft = join(dir, 'legacy.draft.yaml');
+  copyFileSync(join(ROOT, 'schemas/examples/legacy.yaml'), draft);
+  const ok = cli('validate', draft);
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.match(ok.stdout, /legacy\.draft\.yaml \(AREA \d+\.\d+\.\d+ legacy list\)/);
+});
+
 test('validate: the schemas of area-core, and AREA’s validator for a legacy list', () => {
   const ok = cli('validate', join(ROOT, 'schemas/examples/plan.yaml'), join(ROOT, 'schemas/examples/legacy.yaml'));
   assert.equal(ok.status, 0);

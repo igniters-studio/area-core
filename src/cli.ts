@@ -18,7 +18,7 @@ import { checkLegacyClosure } from './closure.ts';
 import { inventorySkeleton } from './inventory.ts';
 import { mapCatalog } from './mapping.ts';
 import { serve } from './mcp.ts';
-import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, loadProject, readDocument } from './project.ts';
+import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, LEGACY_DRAFT_FILE, loadProject, readDocument } from './project.ts';
 import type { Project } from './project.ts';
 import { AREA_VERSION, registry } from './registry.ts';
 import { appNameOf, changedScreensWithoutTracking, scan } from './scan.ts';
@@ -214,7 +214,8 @@ function validateFiles(files: string[], schema?: string) {
       console.log(`✘ ${file}: ${error ?? 'not found'}`);
       continue;
     }
-    if (!schema && basename(file) === basename(LEGACY_FILE)) {
+    // A legacy list, validated or proposed: AREA's own validator.
+    if (!schema && [basename(LEGACY_FILE), basename(LEGACY_DRAFT_FILE)].includes(basename(file))) {
       const result = validateLegacy(data, registry);
       for (const w of result.warnings) console.log(`! ${file}: ${w}`);
       if (result.errors.length) {
