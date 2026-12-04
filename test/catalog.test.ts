@@ -307,6 +307,37 @@ export function Screen() { analytics.track('screen_opened'); analytics.track(EVE
   assert.deepEqual(catalog.extraction.unresolved.map((u) => u.code), ['EVENTS.opened']);
 });
 
+test('catalog: of several configs extended, the last wins; a package config is read, paths from the baseUrl in force', () => {
+  const files = (tsconfig: Record<string, string>) => ({
+    ...tsconfig,
+    'src/analytics.ts': `import { Mixpanel } from 'mixpanel-react-native';
+const mixpanel = new Mixpanel('t', false);
+export function trackEvent(name: string) { mixpanel.track(name); }`,
+    'src/screen.tsx': `import { trackEvent } from '@app/analytics';
+export function Screen() { trackEvent('screen_opened'); return null; }`,
+  });
+  const names = (dir: string) => extractCatalog(dir).catalog.events.map((e) => e.name);
+  // An array: b.json comes last and wins over a.json.
+  const array = app(
+    files({
+      'tsconfig.json': `{ "extends": ["./a.json", "./b.json"] }`,
+      'a.json': `{ "compilerOptions": { "paths": { "@app/*": ["wrong/*"] } } }`,
+      'b.json': `{ "compilerOptions": { "paths": { "@app/*": ["src/*"] } } }`,
+    }),
+    { 'mixpanel-react-native': '*' },
+  );
+  assert.deepEqual(names(array), ['screen_opened']);
+  // A package's config declares the paths; the app's baseUrl is the folder they are read from.
+  const pkg = app(
+    files({
+      'tsconfig.json': `{ "extends": "@acme/tsconfig", "compilerOptions": { "baseUrl": "." } }`,
+      'node_modules/@acme/tsconfig/tsconfig.json': `{ "compilerOptions": { "paths": { "@app/*": ["src/*"] } } }`,
+    }),
+    { 'mixpanel-react-native': '*' },
+  );
+  assert.deepEqual(names(pkg), ['screen_opened']);
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };
