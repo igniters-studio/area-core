@@ -43,7 +43,7 @@ Extrait le catalogue d'events du code, pour une app qui n'a pas son propre gén�
 - **Les noms d'events :** un littéral, une constante, le membre d'une map constante (`EVENTS.shoe_added`), un membre d'enum, ou un template fait de ceux-ci. Un nom calculé à l'exécution n'est jamais deviné : il est listé avec son emplacement.
 - **Les propriétés :** les clés de l'objet envoyé avec le nom, leur type, et les valeurs que le code fixe (littéraux, constantes, union de types littéraux). Une propriété est obligatoire quand chaque appel l'envoie.
 
-`--sink <appel>` désigne un appel qui envoie un event, avec le nom en premier et les propriétés en second. Répétez l'option pour chacun.
+`--sink <appel>` désigne un appel qui envoie un event, avec le nom en premier et les propriétés en second. Répétez l'option pour chacun. Le catalogue les enregistre, et `--check` les reprend quand vous n'en donnez aucun.
 
 Le bilan compte, pour chaque SDK, les appels trouvés, résolus et non résolus. Il compte aussi les wrappers suivis (les fonctions de l'app qui appellent le SDK), les events, et les appels qui ressemblent à du tracking mais n'ont pas été suivis. Ces lignes ne nomment aucun event ni aucun fichier : elles peuvent être partagées telles quelles. Les emplacements à regarder viennent après.
 

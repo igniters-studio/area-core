@@ -247,8 +247,7 @@ function catalogCommand(args: { root: string; out?: string; sinks: string[]; che
   const out = args.out ?? join(args.root, DEFAULT_CATALOG);
   const rel = relative(process.cwd(), out);
   const shown = rel && !rel.startsWith('..') ? rel : out;
-  const { catalog, stats, unfollowed } = extractCatalog(args.root, { sinks: args.sinks, tool: `area-core ${VERSION}` });
-  const { unresolved } = catalog.extraction;
+  const extract = (sinks: string[]) => extractCatalog(args.root, { sinks, tool: `area-core ${VERSION}` });
 
   if (args.check) {
     const { data, error } = readDocument(out);
@@ -257,12 +256,16 @@ function catalogCommand(args: { root: string; out?: string; sinks: string[]; che
       console.log(`✘ no catalog at ${shown}: run area-core catalog`);
       return 1;
     }
+    // The --sink the catalog was extracted with, unless others are given.
+    const sinks = args.sinks.length ? args.sinks : ((data as Catalog).extraction?.sinks ?? []);
+    const { catalog } = extract(sinks);
     const diff = sameEvents(data as Catalog, catalog);
     const stale = diff.added.length + diff.removed.length + diff.changed.length;
-    if (args.json) console.log(JSON.stringify({ catalog: shown, up_to_date: stale === 0, ...diff }, null, 2));
-    else if (stale === 0) console.log(`✔ ${shown} matches the code (${catalog.events.length} events)`);
+    const withSinks = sinks.length ? `, with ${sinks.map((s) => `--sink ${s}`).join(' ')}` : '';
+    if (args.json) console.log(JSON.stringify({ catalog: shown, up_to_date: stale === 0, sinks, ...diff }, null, 2));
+    else if (stale === 0) console.log(`✔ ${shown} matches the code (${catalog.events.length} events${withSinks})`);
     else {
-      console.log(`✘ ${shown} no longer matches the code: run area-core catalog`);
+      console.log(`✘ ${shown} no longer matches the code: run area-core catalog${sinks.map((s) => ` --sink ${s}`).join('')}`);
       if (diff.added.length) console.log(`  new in the code: ${diff.added.join(', ')}`);
       if (diff.removed.length) console.log(`  gone from the code: ${diff.removed.join(', ')}`);
       if (diff.changed.length) console.log(`  properties changed: ${diff.changed.join(', ')}`);
@@ -270,6 +273,8 @@ function catalogCommand(args: { root: string; out?: string; sinks: string[]; che
     return stale === 0 ? 0 : 1;
   }
 
+  const { catalog, stats, unfollowed } = extract(args.sinks);
+  const { unresolved } = catalog.extraction;
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(catalog, null, 2)}\n`);
   if (args.json) {

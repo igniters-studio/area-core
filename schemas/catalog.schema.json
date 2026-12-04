@@ -78,6 +78,13 @@
         "tool": {
           "type": "string"
         },
+        "sinks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The --sink it was extracted with: `catalog --check` reuses them when given none."
+        },
         "sources": {
           "type": "object",
           "description": "For each event, the calls that send it.",

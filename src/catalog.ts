@@ -81,6 +81,8 @@ export interface CatalogStats {
 /** What `area-core catalog` writes beside the events: where each one comes from, and what it could not read. */
 export interface Extraction {
   tool: string;
+  /** The --sink the catalog was extracted with: `catalog --check` reuses them. */
+  sinks?: string[];
   sources: Record<string, Location[]>;
   unreferenced: string[];
   unresolved: Unresolved[];
@@ -1424,7 +1426,7 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
     $comment: 'Extracted from the code by `area-core catalog`. Do not edit it: run the command again.',
     version: 1 as const,
     events,
-    extraction: { tool: options.tool ?? 'area-core', sources, unreferenced, untyped, unresolved: unresolved.sort((a, b) => (a.file === b.file ? (a.line ?? 0) - (b.line ?? 0) : a.file < b.file ? -1 : 1)) },
+    extraction: { tool: options.tool ?? 'area-core', ...(options.sinks?.length ? { sinks: [...options.sinks] } : {}), sources, unreferenced, untyped, unresolved: unresolved.sort((a, b) => (a.file === b.file ? (a.line ?? 0) - (b.line ?? 0) : a.file < b.file ? -1 : 1)) },
   };
   return {
     catalog,

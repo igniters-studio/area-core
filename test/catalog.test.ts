@@ -254,6 +254,15 @@ test('the catalog command writes the catalog, and --check fails once the code mo
   assert.equal(cli('catalog', '--root', LEGACY_APP, '--out', join(dirname(out), 'none.json'), '--check').status, 1);
 });
 
+test('the catalog records its --sink, and --check reuses them when given none', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'area-core-catalog-')), 'catalog.json');
+  assert.equal(cli('catalog', '--root', LEGACY_APP, '--out', out, '--sink', 'tracker.track').status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')).extraction.sinks, ['tracker.track']);
+  const check = cli('catalog', '--root', LEGACY_APP, '--out', out, '--check');
+  assert.equal(check.status, 0, check.stdout);
+  assert.match(check.stdout, /--sink tracker\.track/);
+});
+
 test('scan --inventory takes the extraction: where each event is sent from, and the ones never sent', () => {
   const dir = mkdtempSync(join(tmpdir(), 'area-core-catalog-'));
   const catalog = join(dir, 'catalog.json');

@@ -43,7 +43,7 @@ Extracts the event catalog from the code, for an app that has no generator of it
 - **The event names:** a literal, a constant, the member of a constant map (`EVENTS.shoe_added`), an enum member, or a template made of those. A name computed at run time is never guessed: it is listed with its place.
 - **The properties:** the keys of the object sent with the name, their type, and the values the code fixes (literals, constants, a union of literal types). A property is required when every call sends it.
 
-`--sink <call>` names a call that sends an event, with the name first and the properties second. Repeat it for each one.
+`--sink <call>` names a call that sends an event, with the name first and the properties second. Repeat it for each one. The catalog records them, and `--check` reuses them when you give none.
 
 The summary counts, for each SDK, the calls found, resolved and not resolved. It also counts the wrappers followed (the app's functions that call the SDK), the events, and the calls that look like tracking but were not followed. These lines name no event and no file, so they can be shared as they are. The places to look at come after them.
 

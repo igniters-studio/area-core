@@ -40,6 +40,8 @@ export interface Catalog {
   /** Written by `area-core catalog`: where each event is sent from, and what could not be read. */
   extraction?: {
     tool?: string;
+    /** The --sink it was extracted with, reused by `catalog --check`. */
+    sinks?: string[];
     sources?: Record<string, Location[]>;
     /** Events whose every call sits in a function no code calls: defined, never sent. */
     unreferenced?: string[];
