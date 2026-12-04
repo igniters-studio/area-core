@@ -256,6 +256,8 @@ function catalogCommand(args: { root: string; out?: string; sinks: string[]; che
       console.log(`✘ no catalog at ${shown}: run area-core catalog`);
       return 1;
     }
+    const invalid = validateAgainst('catalog', data);
+    if (invalid.length) throw new UsageError(`${shown} is not a valid catalog:\n  ${invalid.join('\n  ')}`);
     // The --sink the catalog was extracted with, unless others are given.
     const sinks = args.sinks.length ? args.sinks : ((data as Catalog).extraction?.sinks ?? []);
     const { catalog } = extract(sinks);

@@ -1437,7 +1437,9 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
 
 /** Two catalogs define the same events: the extraction record and the comment do not count. */
 export function sameEvents(a: Catalog, b: Catalog): { added: string[]; removed: string[]; changed: string[] } {
-  const index = (c: Catalog) => new Map(c.events.map((e) => [e.name, JSON.stringify([...e.params].sort((x, y) => (x.name < y.name ? -1 : 1)))]));
+  // What a property is, whatever the order of its keys and of its values.
+  const shape = (p: CatalogParam) => [p.name, p.type, p.required, p.enum ? [...p.enum].map(String).sort() : null];
+  const index = (c: Catalog) => new Map(c.events.map((e) => [e.name, JSON.stringify([...e.params].sort((x, y) => (x.name < y.name ? -1 : 1)).map(shape))]));
   const ia = index(a);
   const ib = index(b);
   return {

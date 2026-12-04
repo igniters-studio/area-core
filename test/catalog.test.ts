@@ -238,6 +238,18 @@ test('sameEvents ignores the extraction record and the order of properties', () 
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };
   assert.deepEqual(sameEvents(a, b), { added: [], removed: [], changed: [] });
   assert.deepEqual(sameEvents(a, { version: 1, events: [{ name: 'y', params: [] }] }), { added: ['y'], removed: ['x'], changed: [] });
+  // The order of the keys and of the enum values does not count either.
+  const c = JSON.parse('{"version":1,"events":[{"name":"x","params":[{"type":"string","required":true,"name":"a","enum":["q","p"]}]}]}') as Catalog;
+  const d: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true, enum: ['p', 'q'] }] }] };
+  assert.deepEqual(sameEvents(c, d), { added: [], removed: [], changed: [] });
+});
+
+test('catalog --check refuses a file that is not a catalog, with a message', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'area-core-catalog-')), 'catalog.json');
+  writeFileSync(out, '{}');
+  const run = cli('catalog', '--root', LEGACY_APP, '--out', out, '--check');
+  assert.equal(run.status, 2, run.stderr);
+  assert.match(run.stderr, /is not a valid catalog/);
 });
 
 test('the catalog command writes the catalog, and --check fails once the code moves on', () => {
