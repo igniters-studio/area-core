@@ -16,7 +16,7 @@ import { checkPlan } from './check-plan.ts';
 import { alignmentFindings } from './alignment.ts';
 import { checkLegacyClosure } from './closure.ts';
 import { inventorySkeleton } from './inventory.ts';
-import { mapCatalog } from './mapping.ts';
+import { mapCatalog, type Mapping } from './mapping.ts';
 import { serve } from './mcp.ts';
 import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, LEGACY_DRAFT_FILE, loadProject, readDocument } from './project.ts';
 import type { Project } from './project.ts';
@@ -97,12 +97,21 @@ function runChecks(project: Project, which: string) {
   const catalog = requireCatalog(project);
   const named = checkNames(catalog, project.legacy);
   const mapping = mapCatalog(catalog, project.legacy);
+  const projected = project.projected && { path: project.projected.path, mapping: mapCatalog(catalog, project.projected.legacy) };
   const findings: Finding[] = [...project.findings];
-  if (which === 'all' || which === 'names') findings.push(...named.findings, ...mapping.findings);
+  if (which === 'all' || which === 'names') findings.push(...named.findings, ...mapping.findings, ...projectedFindings(projected));
   if (which === 'all' || which === 'plan') findings.push(...checkPlan(mapping, named.events, project.plan));
   if (which === 'all' || which === 'legacy-closure') findings.push(...checkLegacyClosure(project.root).findings);
   if (which === 'all') findings.push(...alignmentFindings(project.root));
-  return { named, mapping, findings };
+  return { named, mapping, projected, findings };
+}
+
+/**
+ * What is wrong in the proposed list (a second fill, an event the app does not send), said as a
+ * warning on that list: it is not the app's list yet, but its projection would count it wrong.
+ */
+function projectedFindings(projected: { path: string; mapping: Mapping } | undefined): Finding[] {
+  return (projected?.mapping.findings ?? []).map((f) => ({ ...f, severity: 'warning', message: `In ${projected!.path}, not yet validated: ${f.message}` }));
 }
 
 function check(args: { sub?: string; root: string; catalog?: string; json: boolean }) {
@@ -181,12 +190,10 @@ function printProjection(d: Diagnostic) {
 
 function scoreCommand(args: { root: string; catalog?: string; inventory?: string; legacy?: string; out?: string; json: boolean }) {
   const project = loadProject(args.root, { catalog: args.catalog, legacy: args.legacy });
-  const { named, mapping, findings } = runChecks(project, 'all');
+  const { named, mapping, projected: draft, findings } = runChecks(project, 'all');
   const inventory = args.inventory ? readInventory(args.root, args.inventory) : undefined;
   const catalog = project.catalog!;
-  const projected = project.projected
-    ? { path: project.projected.path, mapping: mapCatalog(catalog, project.projected.legacy), named: checkNames(catalog, project.projected.legacy).events }
-    : undefined;
+  const projected = draft && { ...draft, named: checkNames(catalog, project.projected!.legacy).events };
   const diagnostic = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory, findings, catalog, projected });
   const errors = validateAgainst('diagnostic', diagnostic);
   if (errors.length) throw new Error(`area-core produced an invalid diagnostic (a bug):\n  ${errors.join('\n  ')}`);

@@ -96,6 +96,24 @@ test('projection: a broken draft warns and projects nothing; a missing --legacy 
   assert.ok(missing.findings.some((f) => f.severity === 'error' && f.code === 'unreadable_file'));
 });
 
+test('projection: a draft that fills an event the app already sends, or names an absent one, warns on the draft', () => {
+  const wrong = `${DRAFT}  paywall_viewed:
+    as: app_opened
+  no_such_app_event:
+    as: invite_shared
+`;
+  const root = app({ '.area/legacy.draft.yaml': wrong });
+  const d = scoreOf(root);
+  const twice = d.findings.find((f) => f.code === 'filled_twice')!;
+  assert.equal(twice.severity, 'warning', 'the draft is a proposal: it does not fail check');
+  assert.match(twice.message, /^In \.area\/legacy\.draft\.yaml, not yet validated: app_opened is sent twice/);
+  const absent = d.findings.find((f) => f.code === 'legacy_not_sent')!;
+  assert.match(absent.message, /^In \.area\/legacy\.draft\.yaml, not yet validated: .*no_such_app_event/);
+  const check = JSON.parse(cli('check', 'names', '--root', root, '--json').stdout) as { findings: Diagnostic['findings'] };
+  const draft = check.findings.filter((f) => f.code === 'filled_twice' || f.code === 'legacy_not_sent');
+  assert.deepEqual(draft.map((f) => f.severity), ['warning', 'warning'], 'check names says it too, as warnings');
+});
+
 test('projection: an older diagnostic, without the 0.3.0 blocks, stays valid', () => {
   const old = JSON.parse(readFileSync(join(ROOT, 'schemas/examples/diagnostic.json'), 'utf8'));
   delete old.catalog_events;
