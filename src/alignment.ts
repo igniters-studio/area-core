@@ -44,20 +44,25 @@ function samePath(a: string, b: string): boolean {
  * does not read; the warning says that a disabled plugin does not matter.
  */
 export function pluginVersions(root: string, env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string[] {
+  return [...new Set(pluginInstalls(root, env, home).map((i) => i.version))];
+}
+
+/** The installs behind pluginVersions, each with its `<plugin>@<marketplace>` id, the one `claude plugin update` takes. */
+function pluginInstalls(root: string, env: NodeJS.ProcessEnv, home: string): { id: string; version: string }[] {
   const config = env.CLAUDE_CONFIG_DIR || join(home, '.claude');
   const file = join(config, 'plugins', 'installed_plugins.json');
   if (!existsSync(file)) return [];
   const installed = readJson(file) as InstalledPlugins | undefined;
-  const versions = new Set<string>();
+  const found: { id: string; version: string }[] = [];
   for (const [id, installs] of Object.entries(installed?.plugins ?? {})) {
     if (id.split('@')[0] !== 'area-core' || !Array.isArray(installs)) continue;
     for (const install of installs) {
       if (typeof install?.version !== 'string' || !SEMVER.test(install.version)) continue;
       const applies = install.scope === 'user' || (typeof install.projectPath === 'string' && samePath(install.projectPath, root));
-      if (applies) versions.add(install.version);
+      if (applies) found.push({ id, version: install.version });
     }
   }
-  return [...versions];
+  return found;
 }
 
 /** The exact version of area-core the app's package.json declares; undefined for none, or for a range. */
@@ -80,9 +85,10 @@ export function alignmentFindings(root: string, env: NodeJS.ProcessEnv = process
     ...(declared ? [`package.json pins ${PACKAGE} ${declared}`] : []),
   ];
   const plugin = plugins[0];
+  const id = pluginInstalls(root, env, home).find((i) => i.version === plugin)?.id;
   // `claude plugin update` installs the latest version, never a chosen one: the devDependency follows the plugin.
   const fix = plugin
-    ? `either pin the devDependency on the plugin's version (${PACKAGE}@${plugin}), or update the plugin (claude plugin update area-core@area-core) then pin the devDependency on the version it installs. A plugin disabled in Claude Code runs no skill: its version then does not matter`
+    ? `either pin the devDependency on the plugin's version (${PACKAGE}@${plugin}), or update the plugin (claude plugin update ${id}) then pin the devDependency on the version it installs. A plugin disabled in Claude Code runs no skill: its version then does not matter`
     : `run the version the app pins`;
   return [
     {

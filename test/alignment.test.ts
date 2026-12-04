@@ -63,6 +63,8 @@ test('alignment: one warning naming each version when they differ, none when the
   assert.match(finding!.message, /@igniters\/area-core@0\.1\.0.*claude plugin update area-core@area-core\) then pin the devDependency on the version it installs/);
   assert.doesNotMatch(finding!.message, /to the devDependency's/, 'claude plugin update cannot install a chosen version');
   assert.match(finding!.message, /A plugin disabled in Claude Code runs no skill/);
+  const [elsewhere] = alignmentFindings(app(VERSION), config([{ scope: 'user', version: '0.1.0' }], 'area-core@another-marketplace'));
+  assert.match(elsewhere!.message, /claude plugin update area-core@another-marketplace\)/, 'the id of the install found');
 
   const npx = alignmentFindings(app('0.1.0'), { CLAUDE_CONFIG_DIR: temp('empty') });
   assert.match(npx[0]!.message, /package\.json pins @igniters\/area-core 0\.1\.0\. .*run the version the app pins/);
