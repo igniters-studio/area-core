@@ -1066,7 +1066,7 @@ class Extractor {
       }
       case 'UnaryExpression':
         if (e.operator === '!') return { types: new Set(['boolean']) };
-        if (e.operator === '-' || e.operator === '+') return e.argument.type === 'NumericLiteral' ? fixed('number', -e.argument.value) : { types: new Set(['number']) };
+        if (e.operator === '-' || e.operator === '+') return e.argument.type === 'NumericLiteral' ? fixed('number', e.operator === '-' ? -e.argument.value : e.argument.value) : { types: new Set(['number']) };
         if (e.operator === 'typeof') return { types: new Set(['string']) };
         return UNKNOWN;
       case 'BinaryExpression':
