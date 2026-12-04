@@ -253,7 +253,8 @@ function catalogCommand(args: { root: string; out?: string; sinks: string[]; che
     const { data, error } = readDocument(out);
     if (error) throw new UsageError(`${shown} ${error}`);
     if (data === undefined) {
-      console.log(`✘ no catalog at ${shown}: run area-core catalog`);
+      if (args.json) console.log(JSON.stringify({ catalog: shown, up_to_date: false, missing: true }, null, 2));
+      else console.log(`✘ no catalog at ${shown}: run area-core catalog`);
       return 1;
     }
     const invalid = validateAgainst('catalog', data);

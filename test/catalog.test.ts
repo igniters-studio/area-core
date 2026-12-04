@@ -278,6 +278,13 @@ test('sameEvents ignores the extraction record and the order of properties', () 
   assert.deepEqual(sameEvents(c, d), { added: [], removed: [], changed: [] });
 });
 
+test('catalog --check --json answers in JSON when there is no catalog', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'area-core-catalog-')), 'none.json');
+  const run = cli('catalog', '--root', LEGACY_APP, '--out', out, '--check', '--json');
+  assert.equal(run.status, 1);
+  assert.deepEqual(JSON.parse(run.stdout), { catalog: out, up_to_date: false, missing: true });
+});
+
 test('catalog --check refuses a file that is not a catalog, with a message', () => {
   const out = join(mkdtempSync(join(tmpdir(), 'area-core-catalog-')), 'catalog.json');
   writeFileSync(out, '{}');
