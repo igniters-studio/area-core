@@ -39,7 +39,9 @@ function samePath(a: string, b: string): boolean {
 
 /**
  * The versions of the area-core plugin installed for the app at root: installed for the user, or
- * for this project. Claude Code keeps its config in CLAUDE_CONFIG_DIR, else ~/.claude.
+ * for this project. Claude Code keeps its config in CLAUDE_CONFIG_DIR, else ~/.claude. A disabled
+ * install still counts: whether it is enabled lives in settings files of several scopes, which this
+ * does not read; the warning says that a disabled plugin does not matter.
  */
 export function pluginVersions(root: string, env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string[] {
   const config = env.CLAUDE_CONFIG_DIR || join(home, '.claude');
@@ -78,8 +80,9 @@ export function alignmentFindings(root: string, env: NodeJS.ProcessEnv = process
     ...(declared ? [`package.json pins ${PACKAGE} ${declared}`] : []),
   ];
   const plugin = plugins[0];
+  // `claude plugin update` installs the latest version, never a chosen one: the devDependency follows the plugin.
   const fix = plugin
-    ? `pin the devDependency on the plugin's version (${PACKAGE}@${plugin}), or update the plugin (claude plugin update area-core@area-core) to the devDependency's`
+    ? `either pin the devDependency on the plugin's version (${PACKAGE}@${plugin}), or update the plugin (claude plugin update area-core@area-core) then pin the devDependency on the version it installs. A plugin disabled in Claude Code runs no skill: its version then does not matter`
     : `run the version the app pins`;
   return [
     {

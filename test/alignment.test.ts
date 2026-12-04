@@ -60,10 +60,13 @@ test('alignment: one warning naming each version when they differ, none when the
   assert.equal(finding!.severity, 'warning', 'it never fails a check');
   assert.equal(finding!.code, 'versions_differ');
   assert.match(finding!.message, new RegExp(`this command line is ${VERSION.replaceAll('.', '\\.')}, the area-core plugin is 0\\.1\\.0, package\\.json pins @igniters/area-core ${VERSION.replaceAll('.', '\\.')}`));
-  assert.match(finding!.message, /@igniters\/area-core@0\.1\.0.*claude plugin update area-core@area-core/);
+  assert.match(finding!.message, /@igniters\/area-core@0\.1\.0.*claude plugin update area-core@area-core\) then pin the devDependency on the version it installs/);
+  assert.doesNotMatch(finding!.message, /to the devDependency's/, 'claude plugin update cannot install a chosen version');
+  assert.match(finding!.message, /A plugin disabled in Claude Code runs no skill/);
 
   const npx = alignmentFindings(app('0.1.0'), { CLAUDE_CONFIG_DIR: temp('empty') });
   assert.match(npx[0]!.message, /package\.json pins @igniters\/area-core 0\.1\.0\. .*run the version the app pins/);
+  assert.doesNotMatch(npx[0]!.message, /disabled/, 'no plugin, nothing to say about one');
 });
 
 test('alignment: check and score carry the warning, and still exit as before', () => {
