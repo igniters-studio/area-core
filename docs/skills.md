@@ -65,7 +65,7 @@ References inside the skill:
 
 What it does:
 
-1. **The deterministic part.** It finds the catalog and runs the app's generator, using `--catalog` when the generator writes elsewhere. Then it runs `scan --inventory` and `check`.
+1. **The deterministic part.** It finds the catalog and runs the app's generator, using `--catalog` when the generator writes elsewhere. Without a generator, it runs `area-core catalog`, then completes by hand what the extraction could not read. Then it runs `scan --inventory` and `check`.
 2. **Reads the code and completes the inventory:**
    - `sent`: whether a call site really sends each event the catalog defines;
    - `surfaces`: every place the action happens, found through the code that runs the action, never through the event name. Paths the user does not trigger are marked;

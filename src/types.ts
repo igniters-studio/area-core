@@ -37,6 +37,20 @@ export interface CatalogEvent {
 export interface Catalog {
   version: 1;
   events: CatalogEvent[];
+  /** Written by `area-core catalog`: where each event is sent from, and what could not be read. */
+  extraction?: {
+    tool?: string;
+    /** The --sink it was extracted with, reused by `catalog --check`. */
+    sinks?: string[];
+    sources?: Record<string, Location[]>;
+    /** Events whose every call sits in a function no code calls: defined, never sent. */
+    unreferenced?: string[];
+    /** Properties whose type the code never shows: written as string, a guess. */
+    untyped?: Record<string, string[]>;
+    /** Properties sent with different types by different calls. */
+    mixed?: Record<string, string[]>;
+    unresolved?: (Location & { reason: 'name' | 'properties'; code: string })[];
+  };
 }
 
 // ---- Tracking plan (schemas/plan.schema.json) ----

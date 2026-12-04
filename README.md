@@ -40,7 +40,7 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.2.0 …` | `yarn dlx @igniters/area-core@0.2.0 …` | `pnpm dlx @igniters/area-core@0.2.0 …` | `bunx @igniters/area-core@0.2.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.3.0 …` | `yarn dlx @igniters/area-core@0.3.0 …` | `pnpm dlx @igniters/area-core@0.3.0 …` | `bunx @igniters/area-core@0.3.0 …` |
 
 **In Claude Code**, as a plugin. It brings the skills, the MCP server and an optional warning:
 
@@ -53,7 +53,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **For another agent**:
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes @igniters/area-core@0.2.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.3.0 mcp`, over stdio.
 
 ## The files of an app
 
@@ -65,7 +65,7 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
 | `.area/context.yaml` | What the code cannot show: the app, its business model, the owner's objectives and questions, and the sources it was distilled from | `area-plan` |
 | `.area/legacy.yaml` | The events the app already sent when it adopted AREA, in [AREA's format](https://github.com/igniters-studio/area-framework/blob/main/spec/mvt.md#adopting-area-in-an-existing-app) | `area-plan`, once |
 | `.area/sources/` | The documents the context comes from, a PRD for example | the owner |
-| `.area/catalog.json` | The event catalog: the events and properties the code defines | the app's code, through a generator |
+| `.area/catalog.json` | The event catalog: the events and properties the code defines | the app's generator, else `area-core catalog` |
 | `.area/audit/inventory.json` | What the code does: facts only, never a verdict | `area-core scan`, then `area-audit` |
 | `.area/audit/diagnostic.json` | The verdicts, the score, the action plan, the audit's notes | `area-core score`, then `area-audit` |
 | `.area/audit/report.html` | The diagnostic as a page, to open in a browser | `area-core report` |
@@ -79,7 +79,7 @@ The tracking plan (`.area/plan.yaml`) holds:
 - the app's own closed lists;
 - the app's own events, each with the question it answers.
 
-The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.1.0` today.
+The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.2.0` today.
 
 ### The event catalog
 
@@ -100,11 +100,12 @@ The checks read the events from a catalog the code generates, never from a list 
 }
 ```
 
-Any other key is allowed and ignored. Its path is set by `catalog` in the plan, and defaults to `.area/catalog.json`. If the app has no generator, `area-audit` writes the catalog from the code and says so in its report.
+Any other key is allowed and ignored. Its path is set by `catalog` in the plan, and defaults to `.area/catalog.json`. If the app has no generator, `area-core catalog` extracts it from the code: it follows the calls of the analytics SDK through the app's own functions, and lists what it cannot resolve instead of guessing.
 
 ## The command line
 
 ```
+area-core catalog [--check]                   Extract the event catalog from the code (.area/catalog.json)
 area-core check [names|plan|legacy-closure]   Check the event catalog against AREA (all three by default)
 area-core score                               Score the tracking: Minimum Viable Tracking and KPI verdicts
 area-core validate <file>...                  Validate files against the schemas (legacy.yaml: AREA's validator)
@@ -218,7 +219,7 @@ Reasoning stays with the agent: which mechanics a feature has, and what to name 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.2.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.3.0", "mcp"] } } }
 ```
 
 ## Contributing

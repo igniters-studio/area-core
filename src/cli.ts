@@ -4,19 +4,20 @@
  * review do not fail), 1 when one does, 2 when the command cannot run (bad usage, missing input).
  */
 import { existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { LEGACY_FILE, validateLegacy } from 'area-framework';
 
+import { extractCatalog, sameEvents } from './catalog.ts';
 import { checkNames } from './check-names.ts';
 import { checkPlan } from './check-plan.ts';
 import { checkLegacyClosure } from './closure.ts';
 import { inventorySkeleton } from './inventory.ts';
 import { mapCatalog } from './mapping.ts';
 import { serve } from './mcp.ts';
-import { DIAGNOSTIC_FILE, INVENTORY_FILE, loadProject, readDocument } from './project.ts';
+import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, loadProject, readDocument } from './project.ts';
 import type { Project } from './project.ts';
 import { AREA_VERSION, registry } from './registry.ts';
 import { appNameOf, changedScreensWithoutTracking, scan } from './scan.ts';
@@ -25,12 +26,14 @@ import type { ReportLang } from './report.ts';
 import { score } from './score.ts';
 import { SCHEMA_NAMES, SCHEMAS_DIR, schemaForFile, validateAgainst } from './schemas.ts';
 import type { SchemaName } from './schemas.ts';
-import type { Diagnostic, Finding, Inventory } from './types.ts';
+import type { Catalog, Diagnostic, Finding, Inventory } from './types.ts';
 import { VERSION } from './version.ts';
 
 const HELP = `area-core ${VERSION} — the AREA Framework ${AREA_VERSION}, applied to an app's repo
 
 Usage:
+  area-core catalog                             Extract the event catalog from the code (.area/catalog.json)
+  area-core catalog --check                     Fail when the catalog no longer matches the code
   area-core check [names|plan|legacy-closure]   Check the event catalog against AREA (all three by default)
   area-core score                               Score the tracking: Minimum Viable Tracking and KPI verdicts
   area-core validate <file>...                  Validate files against area-core's schemas (legacy.yaml: AREA's validator)
@@ -43,7 +46,11 @@ Options:
   --root <dir>          The app's repo (default: the current folder)
   --catalog <file>      The event catalog (default: the plan's catalog, else .area/catalog.json)
   --inventory <file>    score: an audit's inventory. scan: write the inventory skeleton there
-  --out <file>          score: write the diagnostic there. report: the page (default .area/audit/report.html)
+  --out <file>          catalog: the catalog (default .area/catalog.json). score: write the diagnostic there.
+                        report: the page (default .area/audit/report.html)
+  --sink <call>         catalog: a call that sends an event, name first, properties second (repeatable):
+                        an in-house SDK or a function area-core does not follow, e.g. tracker.send
+  --check               catalog: compare with the catalog on disk, write nothing
   --diagnostic <file>   report: the diagnostic to render (default .area/audit/diagnostic.json)
   --lang <en|fr>        report: the language of the page (default en)
   --schema <name>       validate: ${SCHEMA_NAMES.join(', ')}
@@ -236,6 +243,75 @@ function reportCommand(args: { root: string; diagnostic?: string; inventory?: st
   return 0;
 }
 
+function catalogCommand(args: { root: string; out?: string; sinks: string[]; check: boolean; json: boolean }) {
+  const out = args.out ?? join(args.root, DEFAULT_CATALOG);
+  const rel = relative(process.cwd(), out);
+  const shown = rel && !rel.startsWith('..') ? rel : out;
+  const extract = (sinks: string[]) => extractCatalog(args.root, { sinks, tool: `area-core ${VERSION}` });
+
+  if (args.check) {
+    const { data, error } = readDocument(out);
+    if (error) throw new UsageError(`${shown} ${error}`);
+    if (data === undefined) {
+      if (args.json) console.log(JSON.stringify({ catalog: shown, up_to_date: false, missing: true }, null, 2));
+      else console.log(`✘ no catalog at ${shown}: run area-core catalog`);
+      return 1;
+    }
+    const invalid = validateAgainst('catalog', data);
+    if (invalid.length) throw new UsageError(`${shown} is not a valid catalog:\n  ${invalid.join('\n  ')}`);
+    // The --sink the catalog was extracted with, unless others are given.
+    const sinks = args.sinks.length ? args.sinks : ((data as Catalog).extraction?.sinks ?? []);
+    const { catalog } = extract(sinks);
+    const diff = sameEvents(data as Catalog, catalog);
+    const stale = diff.added.length + diff.removed.length + diff.changed.length;
+    const withSinks = sinks.length ? `, with ${sinks.map((s) => `--sink ${s}`).join(' ')}` : '';
+    if (args.json) console.log(JSON.stringify({ catalog: shown, up_to_date: stale === 0, sinks, ...diff }, null, 2));
+    else if (stale === 0) console.log(`✔ ${shown} matches the code (${catalog.events.length} events${withSinks})`);
+    else {
+      console.log(`✘ ${shown} no longer matches the code: run area-core catalog${sinks.map((s) => ` --sink ${s}`).join('')}`);
+      if (diff.added.length) console.log(`  new in the code: ${diff.added.join(', ')}`);
+      if (diff.removed.length) console.log(`  gone from the code: ${diff.removed.join(', ')}`);
+      if (diff.changed.length) console.log(`  properties changed: ${diff.changed.join(', ')}`);
+    }
+    return stale === 0 ? 0 : 1;
+  }
+
+  const { catalog, stats, unfollowed } = extract(args.sinks);
+  const { unresolved } = catalog.extraction;
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, `${JSON.stringify(catalog, null, 2)}\n`);
+  if (args.json) {
+    console.log(JSON.stringify({ catalog: shown, stats, unresolved, unfollowed }, null, 2));
+    return 0;
+  }
+  const line = (s: { found: number; resolved: number; unresolved: number }) => `${s.found} found, ${s.resolved} resolved, ${s.unresolved} unresolved`;
+  console.log(`area-core ${VERSION} catalog · ${stats.files} code files read${stats.unparsed.length ? ` (${stats.unparsed.length} could not be parsed)` : ''}`);
+  console.log(`Tracking calls: ${line(stats.calls)}`);
+  for (const [provider, s] of Object.entries(stats.providers).sort()) console.log(`  ${provider}: ${line(s)}`);
+  console.log(`Wrappers followed: ${stats.wrappers}`);
+  console.log(`Events: ${stats.events}, ${stats.unreferenced} of them defined in a function no code calls`);
+  console.log(`Calls that look like tracking, not followed: ${unfollowed.length}`);
+  console.log('(The lines above name no event and no file: they can be shared as they are.)');
+  if (stats.calls.found === 0) {
+    console.log('\nNo tracking call found. If the app sends its events through an SDK or a function area-core does not know, name it with --sink.');
+  }
+  if (unresolved.length) {
+    console.log(`\nNot resolved (${unresolved.length}), listed in the catalog's extraction.unresolved:`);
+    for (const u of unresolved) console.log(`  ${u.file}:${u.line ?? '?'}  ${u.reason === 'name' ? 'event name' : 'properties'}`);
+  }
+  if (unfollowed.length) {
+    console.log(`\nLook like tracking, not followed (${unfollowed.length}): pass --sink <call> to follow them`);
+    for (const u of unfollowed) console.log(`  ${u.file}:${u.line ?? '?'}  ${u.callee}`);
+  }
+  if (stats.unparsed.length) console.log(`\nNot parsed: ${stats.unparsed.join(', ')}`);
+  console.log(`\nCatalog written to ${shown}`);
+  const project = loadProject(args.root);
+  if (project.plan?.catalog && resolve(args.root, project.plan.catalog) !== resolve(out)) {
+    console.log(`The plan reads its catalog from ${project.plan.catalog}: pass --catalog ${shown} to the checks to use this one.`);
+  }
+  return 0;
+}
+
 async function readStdin(): Promise<string> {
   if (process.stdin.isTTY) return '';
   const chunks: Buffer[] = [];
@@ -314,6 +390,8 @@ export async function main(argv: string[]): Promise<number> {
       diagnostic: { type: 'string' },
       lang: { type: 'string' },
       schema: { type: 'string' },
+      sink: { type: 'string', multiple: true },
+      check: { type: 'boolean', default: false },
       examples: { type: 'boolean', default: false },
       changed: { type: 'boolean', default: false },
       hook: { type: 'boolean', default: false },
@@ -341,6 +419,8 @@ export async function main(argv: string[]): Promise<number> {
   values.out = fromHere(values.out);
   values.diagnostic = fromHere(values.diagnostic);
   switch (command) {
+    case 'catalog':
+      return catalogCommand({ root, out: values.out, sinks: values.sink ?? [], check: values.check, json: values.json });
     case 'check':
       return check({ sub: rest[0], root, catalog: values.catalog, json: values.json });
     case 'score':

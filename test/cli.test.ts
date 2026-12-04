@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -25,6 +25,21 @@ test('score writes a valid diagnostic and exits 0', () => {
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /Minimum Viable Tracking: 4\/9/);
   assert.deepEqual(validateAgainst('diagnostic', JSON.parse(readFileSync(out, 'utf8'))), []);
+});
+
+test('paths given on the command line are read from the current folder, not from --root', () => {
+  const here = mkdtempSync(join(tmpdir(), 'area-core-cli-'));
+  copyFileSync(join(RUNLOG, '.area/catalog.json'), join(here, 'catalog.json'));
+  copyFileSync(join(ROOT, 'schemas/examples/inventory.json'), join(here, 'inventory.json'));
+  const run = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'src/cli.ts'), ...args], { encoding: 'utf8', cwd: here });
+  const score = run('score', '--root', RUNLOG, '--catalog', 'catalog.json', '--inventory', 'inventory.json', '--out', 'diagnostic.json');
+  assert.equal(score.status, 0, score.stderr);
+  assert.ok(existsSync(join(here, 'diagnostic.json')));
+  assert.ok(!existsSync(join(RUNLOG, 'diagnostic.json')));
+  const scan = run('scan', '--root', RUNLOG, '--catalog', 'catalog.json', '--inventory', 'skeleton.json');
+  assert.equal(scan.status, 0, scan.stderr);
+  assert.ok(existsSync(join(here, 'skeleton.json')));
+  assert.ok(!existsSync(join(RUNLOG, 'skeleton.json')));
 });
 
 test('validate: the schemas of area-core, and AREA’s validator for a legacy list', () => {

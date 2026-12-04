@@ -1,6 +1,6 @@
 {
   "name": "@igniters/area-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Apply the AREA Framework to a mobile app's repo: deterministic checks (naming, Minimum Viable Tracking, KPI verdicts), audit and fix skills, and a read-only MCP server.",
   "keywords": [
     "analytics",
@@ -48,12 +48,14 @@
     "versions": "node scripts/versions.ts"
   },
   "dependencies": {
+    "@babel/parser": "8.1.3",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "area-framework": "0.3.0",
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@babel/types": "8.1.3",
     "@types/node": "^24",
     "typescript": "6.0.3"
   },

@@ -50,12 +50,13 @@ export function inventorySkeleton(project: Project, named: readonly NamedEvent[]
       evidence: [],
       ...(s.source === 'inferred' ? { note: s.present ? 'inferred from the catalog: its events are defined, not yet checked as sent' : 'none of its events is in the catalog; not declared in the plan' } : {}),
     })),
+    // An extracted catalog says where each event is sent from, and which ones no code reaches.
     events: named.map((e) => ({
       name: e.name,
       status: e.status,
       fills: e.fills,
-      defined_at: [],
-      sent: null,
+      defined_at: catalog?.extraction?.sources?.[e.name] ?? [],
+      sent: catalog?.extraction?.unreferenced?.includes(e.name) ? false : null,
       properties: (params.get(e.name) ?? []).map((p) => p.name),
       surfaces: [],
     })),

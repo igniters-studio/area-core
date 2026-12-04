@@ -1,6 +1,6 @@
 {
   "name": "area-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Plan, audit and fix a React Native / Expo app's analytics tracking with the AREA Framework: deterministic checks, KPI verdicts per pillar, a read-only MCP server, and an optional warning on changed screens without tracking.",
   "homepage": "https://github.com/igniters-studio/area-core",
   "repository": "https://github.com/igniters-studio/area-core",
@@ -10,7 +10,7 @@
   "mcpServers": {
     "area": {
       "command": "npx",
-      "args": ["--yes", "@igniters/area-core@0.2.0", "mcp"]
+      "args": ["--yes", "@igniters/area-core@0.3.0", "mcp"]
     }
   },
   "hooks": {
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx --yes @igniters/area-core@0.2.0 scan --changed --hook || true",
+            "command": "npx --yes @igniters/area-core@0.3.0 scan --changed --hook || true",
             "timeout": 30
           }
         ]

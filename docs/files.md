@@ -90,9 +90,16 @@ events:
 - **`type`:** one of `string`, `number`, `integer` or `boolean`.
 - **`enum`:** present when the code closes the values. Without it, the property accepts any value.
 - **Other keys:** a `$comment` or an event's `source`, for example, are ignored.
+- **`extraction`:** written by `area-core catalog`, as hints for the audit, never verdicts:
+  - `sinks`: the `--sink` it was extracted with, reused by `catalog --check`;
+  - `sources`: the calls that send each event;
+  - `unreferenced`: the events sent only from functions no code calls;
+  - `untyped`: the properties written as `string` because the code never shows their type;
+  - `mixed`: the properties different calls send with different types, written with one of them;
+  - `unresolved`: the calls whose event name or properties the code does not fix, in whole or in part.
 - **What it lists:** the events the code **defines**. Whether a call site really sends each one is the audit's job (`sent` in the inventory).
 
-Generate the catalog from the code, never by hand. It goes stale with the first change otherwise. The `area-plan` skill proposes a generator when the app has none.
+Generate the catalog from the code, never by hand. It goes stale with the first change otherwise. Without a generator, extract it with `area-core catalog`, and keep it current with `area-core catalog --check` in CI. The `area-plan` skill can also propose a generator.
 
 ## `audit/inventory.json`
 

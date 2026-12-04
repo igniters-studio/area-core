@@ -90,9 +90,16 @@ events:
 - **`type` :** `string`, `number`, `integer` ou `boolean`.
 - **`enum` :** présent quand le code ferme les valeurs. Sans lui, la propriété accepte n'importe quelle valeur.
 - **Les autres clés :** un `$comment` ou le `source` d'un event, par exemple, sont ignorés.
+- **`extraction` :** écrit par `area-core catalog`, comme indices pour l'audit, jamais comme verdicts :
+  - `sinks` : les `--sink` avec lesquels il a été extrait, que `catalog --check` reprend ;
+  - `sources` : les appels qui envoient chaque event ;
+  - `unreferenced` : les events envoyés seulement depuis des fonctions qu'aucun code n'appelle ;
+  - `untyped` : les propriétés écrites en `string` parce que le code ne montre jamais leur type ;
+  - `mixed` : les propriétés que des appels envoient avec des types différents, écrites avec l'un d'eux ;
+  - `unresolved` : les appels dont le code ne fixe pas le nom d'event ou les propriétés, en tout ou en partie.
 - **Ce qu'il liste :** les events que le code **définit**. Savoir si un site d'appel envoie vraiment chacun d'eux, c'est le travail de l'audit (`sent` dans l'inventaire).
 
-Générez le catalogue à partir du code, jamais à la main : sinon, il est périmé dès le premier changement. Le skill `area-plan` propose un générateur quand l'app n'en a pas.
+Générez le catalogue à partir du code, jamais à la main : sinon, il est périmé dès le premier changement. Sans générateur, extrayez-le avec `area-core catalog`, et gardez-le à jour avec `area-core catalog --check` en CI. Le skill `area-plan` peut aussi proposer un générateur.
 
 ## `audit/inventory.json`
 

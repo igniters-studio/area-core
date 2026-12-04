@@ -27,6 +27,36 @@ Les chemins donnés en ligne de commande (`--catalog`, `--inventory`, `--out`, l
 | `1` | Un contrôle a trouvé une erreur (`✘`). C'est un résultat, pas un plantage. |
 | `2` | La commande ne peut pas tourner : mauvais usage, pas de catalogue, un fichier illisible. |
 
+## `catalog`
+
+```bash
+npx area-core catalog                         # écrit .area/catalog.json
+npx area-core catalog --out docs/catalog.json
+npx area-core catalog --sink tracker.send     # un SDK ou une fonction qu'area-core ne connaît pas
+npx area-core catalog --check                 # en CI : échoue quand le catalogue ne correspond plus au code
+```
+
+Extrait le catalogue d'events du code, pour une app qui n'a pas son propre générateur. La commande lit le code sans l'exécuter, et sans LLM :
+
+- **Les appels d'un SDK d'analytics :** Firebase, Mixpanel, Amplitude, PostHog et Segment, dans leurs packages React Native et web.
+- **Les fonctions de l'app :** une fonction qui passe son paramètre comme nom d'event à un tel appel est suivie à son tour. Le suivi traverse les imports, les ré-exports, les alias de `tsconfig.json` et des configs qu'il étend, les objets et les classes. Il va aussi d'une propriété typée par une interface (`this.provider.track`) à chaque classe qui l'implémente.
+- **Les noms d'events :** un littéral, une constante, le membre d'une map constante (`EVENTS.shoe_added`), un membre d'enum, ou un template fait de ceux-ci. Un nom calculé à l'exécution n'est jamais deviné : il est listé avec son emplacement.
+- **Les propriétés :** les clés de l'objet envoyé avec le nom, leur type, et les valeurs que le code fixe (littéraux, constantes, union de types littéraux). Une propriété est obligatoire quand chaque appel l'envoie.
+
+`--sink <appel>` désigne un appel qui envoie un event, avec le nom en premier et les propriétés en second. Répétez l'option pour chacun. Le catalogue les enregistre, et `--check` les reprend quand vous n'en donnez aucun.
+
+Le bilan compte, pour chaque SDK, les appels trouvés, résolus et non résolus. Il compte aussi les wrappers suivis (les fonctions de l'app qui appellent le SDK), les events, et les appels qui ressemblent à du tracking mais n'ont pas été suivis. Ces lignes ne nomment aucun event ni aucun fichier : elles peuvent être partagées telles quelles. Les emplacements à regarder viennent après.
+
+À côté des events, le catalogue reçoit un bloc `extraction` ([files.md](files.md#le-catalogue-devents)) :
+- l'endroit d'où chaque event est envoyé ;
+- les events dont chaque appel se trouve dans une fonction qu'aucun code n'appelle ;
+- les propriétés dont le code ne montre jamais le type, et celles envoyées avec des types différents ;
+- ce qui n'a pas pu être résolu.
+
+`scan --inventory` reporte les deux premiers dans l'inventaire, comme indices pour l'audit.
+
+`--check` compare les events au catalogue présent sur le disque, et n'écrit rien. Il sort avec `1` quand ils diffèrent, et liste les events ajoutés, retirés et modifiés.
+
 ## `check`
 
 ```bash
@@ -225,6 +255,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npx area-core catalog --check # quand l'app commite un catalogue extrait par area-core
       - run: npx area-core check
       - run: npx area-core score
 ```
