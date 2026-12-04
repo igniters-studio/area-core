@@ -303,6 +303,7 @@ class Program {
       types: new Map(),
       sdks: new Set(),
     };
+    const again = reassigned(ast);
     const addFn = (name: string, node: AnyNode, defaultExport = false) => m.functions.set(name, { id: `${file}#${name}`, file, name, node, defaultExport });
     const addObject = (name: string, node: AnyNode) => {
       m.objects.set(name, node);
@@ -372,13 +373,16 @@ class Program {
             if (exported) m.exports.set(name, name);
             const init = unwrap(d.init);
             if (!init) continue;
+            // A module variable the code reassigns has no fixed value (its functions and class still count).
+            const fixedValue = decl.kind === 'const' || !again.has(name);
             if (isFunction(init)) addFn(name, init);
             else if (init.type === 'ObjectExpression') {
+              if (!fixedValue) continue;
               addObject(name, init);
               m.consts.set(name, init);
             } else if (init.type === 'NewExpression' && init.callee.type === 'Identifier') m.instances.set(name, init.callee.name);
             else if (init.type === 'ClassExpression') addClass(name, init);
-            else m.consts.set(name, init);
+            else if (fixedValue) m.consts.set(name, init);
           }
           break;
         case 'TSEnumDeclaration': {
@@ -586,13 +590,75 @@ function paramsOf(fn: AnyNode): Param[] {
   });
 }
 
+/** A local whose value the code does not fix: reassigned, declared twice, a loop variable, destructured. */
+const UNKNOWN_VALUE = { type: 'UnknownValue' } as unknown as AnyNode;
+
+/** The names a node assigns to (`x = …`, `x += …`, `x++`, `[x, y] = …`), nested functions included. */
+function reassigned(node: AnyNode): Set<string> {
+  const names = new Set<string>();
+  const targets = (n: AnyNode | null | undefined): void => {
+    if (!n) return;
+    if (n.type === 'Identifier') names.add(n.name);
+    else if (n.type === 'ArrayPattern') n.elements.forEach(targets);
+    else if (n.type === 'ObjectPattern') n.properties.forEach((p: AnyNode) => targets(p.type === 'RestElement' ? p.argument : p.value));
+    else if (n.type === 'AssignmentPattern') targets(n.left);
+    else if (n.type === 'RestElement') targets(n.argument);
+  };
+  const visit = (n: AnyNode) => {
+    if (n.type === 'AssignmentExpression') targets(unwrap(n.left));
+    else if (n.type === 'UpdateExpression') targets(unwrap(n.argument));
+    for (const k of Object.keys(n)) {
+      if (SKIPPED_KEYS.has(k)) continue;
+      const v = n[k];
+      if (Array.isArray(v)) {
+        for (const child of v) if (child && typeof child.type === 'string') visit(child);
+      } else if (v && typeof v.type === 'string') visit(v);
+    }
+  };
+  visit(node);
+  return names;
+}
+
+/** The names a pattern declares. */
+function declared(id: AnyNode | null | undefined, out: string[] = []): string[] {
+  if (!id) return out;
+  if (id.type === 'Identifier') out.push(id.name);
+  else if (id.type === 'ArrayPattern') for (const e of id.elements) declared(e, out);
+  else if (id.type === 'ObjectPattern') for (const p of id.properties) declared(p.type === 'RestElement' ? p.argument : p.value, out);
+  else if (id.type === 'AssignmentPattern') declared(id.left, out);
+  else if (id.type === 'RestElement') declared(id.argument, out);
+  return out;
+}
+
+/**
+ * The variables a function declares, in any block of its body but not in nested functions. A value
+ * is kept only when the code fixes it: a `const`, or a `let` never reassigned, declared once.
+ */
 function localsOf(fn: AnyNode): Map<string, AnyNode> {
   const locals = new Map<string, AnyNode>();
-  const body = fn.body?.type === 'BlockStatement' ? fn.body.body : [];
-  for (const stmt of body) {
-    if (stmt.type !== 'VariableDeclaration') continue;
-    for (const d of stmt.declarations) if (d.id.type === 'Identifier' && d.init) locals.set(d.id.name, d.init);
-  }
+  if (fn.body?.type !== 'BlockStatement') return locals;
+  const again = reassigned(fn.body);
+  const seen = new Set<string>();
+  const visit = (node: AnyNode) => {
+    if (isFunction(node)) return;
+    if (node.type === 'VariableDeclaration') {
+      for (const d of node.declarations) {
+        for (const name of declared(d.id)) {
+          const fixedValue = d.id.type === 'Identifier' && d.init && !seen.has(name) && (node.kind === 'const' || !again.has(name));
+          locals.set(name, fixedValue ? (d.init as AnyNode) : UNKNOWN_VALUE);
+          seen.add(name);
+        }
+      }
+    }
+    for (const k of Object.keys(node)) {
+      if (SKIPPED_KEYS.has(k)) continue;
+      const v = node[k];
+      if (Array.isArray(v)) {
+        for (const child of v) if (child && typeof child.type === 'string') visit(child);
+      } else if (v && typeof v.type === 'string') visit(v);
+    }
+  };
+  for (const stmt of fn.body.body) visit(stmt);
   return locals;
 }
 

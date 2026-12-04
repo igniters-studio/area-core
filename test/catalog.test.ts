@@ -176,6 +176,35 @@ export function trackPageClosed(options: PageOptions | undefined) {
   assert.deepEqual(catalog.extraction.untyped, { page_closed: ['label'] });
 });
 
+test('catalog: a variable the code reassigns is not a constant: its name is listed, never guessed', () => {
+  const dir = app(
+    {
+      'src/a.ts': `import { Mixpanel } from 'mixpanel-react-native';
+const mixpanel = new Mixpanel('t', false);
+let current = 'module_event';
+export function setCurrent(v: string) { current = v; }
+export function a(kind: string) {
+  let name = 'first_event';
+  if (kind === 'b') name = 'second_event';
+  mixpanel.track(name);
+}
+export function b() { mixpanel.track(current); }
+export function c(list: string[]) {
+  for (const item of list) mixpanel.track(item);
+  if (list.length) {
+    const label = 'block_event';
+    mixpanel.track(label);
+  }
+}`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog } = extractCatalog(dir);
+  // A block's constant is read; a reassigned variable and a loop variable are not.
+  assert.deepEqual(catalog.events.map((e) => e.name), ['block_event']);
+  assert.deepEqual(catalog.extraction.unresolved.map((u) => u.code), ['name', 'current', 'item']);
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };
