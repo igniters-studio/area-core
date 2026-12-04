@@ -6,14 +6,35 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
 ### Added
 
+- **A proposed mapping of the events an app already sends**, `.area/legacy.draft.yaml`. The `area-audit` skill
+  writes it by role, never by name, in AREA's legacy format with its reasons as comments; the `area-plan` skill
+  validates it with the owner event by event, writes `.area/legacy.yaml` and deletes the draft. Nothing is renamed.
+- **The score with the proposed mapping.** While the app has no `.area/legacy.yaml`, `area-core score` reads the
+  draft and adds `projection` to the diagnostic: the score, the pillar verdicts and the KPIs the mapping would
+  change, and the AREA events still missing with it. `--legacy <file>` projects any list.
+- **Every catalog event in the diagnostic**, `catalog_events`, with its status (`area`, `legacy`, `proposed`,
+  `app_defined`, `error`), and `extraction`, what `area-core catalog` could not read.
+- **The report** shows each pillar today and with the proposed mapping, a section "Your events against AREA"
+  that ends with what the app really lacks, and a banner for an extracted catalog.
+- **One version per app**: `check` and `score` warn (`versions_differ`) when the command line, the area-core
+  plugin installed for the app and its devDependency name different versions. It never fails a check.
+- `area-core validate` checks `.area/legacy.draft.yaml` with AREA's validator.
 - **A GitHub release for each version**, with its section of this changelog as notes.
+
+### Changed
+
+- **AREA 0.3.1**: one core action per app, its types told apart by `core_action_type` in one event, and one aha
+  moment. The skills apply AREA's test to pick the core action.
+- The schemas of the plan, context, inventory and diagnostic move to `0.3.0`; files of 0.1 and 0.2 stay valid.
 
 ### Fixed
 
 - **The version line of the README** (English and French) names the version of `package.json` and the pinned
-  AREA version. `scripts/versions.ts` checks it, with the rest.
+  AREA version. `scripts/versions.ts` checks it, with the changelog section of the version.
 
 ## [0.3.0] - 2026-12-04
 
@@ -50,7 +71,8 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 - **A read-only MCP server** over the AREA registry.
 - Published on npm as `@igniters/area-core`, with provenance.
 
-[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/igniters-studio/area-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/igniters-studio/area-core/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/igniters-studio/area-core/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/igniters-studio/area-core/releases/tag/v0.1.0

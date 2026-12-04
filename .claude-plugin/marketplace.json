@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "area-core: the AREA Framework applied to a mobile app's repo.",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "plugins": [
     {

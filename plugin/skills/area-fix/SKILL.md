@@ -17,7 +17,8 @@ Both modes end the same way: the calls go through the app's analytics adapter, t
 event catalog say what the code now does, and `area-core` shows the verdicts before and after.
 
 What this skill never does: call an analytics SDK outside the adapter, add a line to
-`.area/legacy.yaml` after its `adopted_at`, copy AREA's registry into the app or into a reply,
+`.area/legacy.yaml` after its `adopted_at`, rename an event the app already sends (legacy or
+proposed), edit `.area/legacy.draft.yaml`, copy AREA's registry into the app or into a reply,
 overwrite the audit's `diagnostic.json`, or commit.
 
 ## Read AREA pinned, never from memory
@@ -52,14 +53,23 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.3.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.4.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
+
+**When `check` or `score` warns `versions_differ`** (check `version`): the command line, the
+area-core plugin installed for the app and the app's devDependency name different versions. This
+skill follows the plugin's version and runs the app's command line, so its steps may not match what
+the command line does. It never fails a check, and it does not block the fix. Tell the owner the
+versions the warning names, and the command it gives: pin the devDependency on the plugin's version,
+or update the plugin (`claude plugin update area-core@area-core`). Do not change either yourself;
+say it again in the report.
 
 ## Step 0: read the app's state (both modes)
 
 1. **The AREA files.** `.area/plan.yaml` (core action, aha moment, mechanics, closed lists,
-   `app_events`, `adapter`, `catalog`), `.area/legacy.yaml`, `.area/context.yaml`, and, in mode A,
+   `app_events`, `adapter`, `catalog`), `.area/legacy.yaml`, `.area/legacy.draft.yaml` (the
+   mapping the audit proposed, not validated yet), `.area/context.yaml`, and, in mode A,
    `.area/audit/diagnostic.json` and `.area/audit/inventory.json`.
    - No plan: the core action and the aha moment are unknown, so `core_action_completed` and
      `aha_moment_reached` cannot be placed. Run the `area-plan` skill first, or ask the owner the
@@ -114,8 +124,10 @@ time:
 2. **Find the mechanics.** Read `get_framework` (section `mechanics`) and decide which mechanics
    the feature has: onboarding, permissions, notifications, incoming links, a satisfaction
    question, sharing, referral, a feature beyond the core action, and so on. Also decide:
-   - Is it the core action, or a new type of it? Then it sends `core_action_completed` (or the
-     legacy event that fills it) with a `core_action_type` the plan lists.
+   - Is it the core action, or a new type of it? AREA 0.3.1 has one core action per app: a new
+     type only if it brings the same value as the others. Then it sends `core_action_completed`
+     (or the legacy event that fills it) with a `core_action_type` the plan lists, never an event
+     of its own. Otherwise it is a feature (`feature_used`) or a step toward the aha moment.
    - Does it move the aha moment? Changing the definition is the owner's call, and takes a new
      `aha_version`. Never change it on your own.
    - Does it change a setup a KPI depends on (how often the satisfaction question is asked, when
@@ -199,6 +211,14 @@ Provider specifics, only for the provider the app uses:
 - An event listed in `.area/legacy.yaml` keeps its name and the property names and values its
   entry maps. Send it from the surfaces it misses; never send the AREA event it fills as well (the
   check reports `filled_twice`).
+- An event the audit proposed in `.area/legacy.draft.yaml` (status `proposed` in the diagnostic's
+  `catalog_events`) is never renamed either: the owner validates the mapping through the
+  `area-plan` skill. Fix it under its own name, as a legacy event, and leave the draft alone.
+  Until the owner validates it, `check` and `score` read it as the app's own event: its fix shows
+  in the diagnostic's `projection`, not in today's verdicts.
+- A legacy or proposed event that fills `core_action_completed` without `core_action_type` scores
+  `incomplete`: add `core_action_type` to the event, with a value from `core_action.types`. Never
+  rename it to `core_action_completed`.
 - A required property a legacy event lacks is added under AREA's own name: an unmapped property is
   read as itself, so the legacy list does not change. The generated types carry only the mapped
   properties: extend the event's type in the adapter.

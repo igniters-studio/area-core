@@ -1,11 +1,11 @@
 ---
 name: area-plan
-description: Writes or updates the tracking plan of a React Native / Expo app following the AREA Framework 0.3.0 - `.area/plan.yaml`, its distilled context `.area/context.yaml`, and, when an existing app adopts AREA, its legacy list `.area/legacy.yaml`. Use when an app adopts AREA, when someone asks what an app should track, or to define its core action, aha moment, goals, windows, mechanics or own events, and whenever the product changes in a way the plan must follow (a new mechanic, a new core action type, a new aha moment definition, a new question). It proposes from the sources and the code, asks the owner only what they cannot tell, and ends with area-core's check and score and the verdict of each pillar.
+description: Writes or updates the tracking plan of a React Native / Expo app following the AREA Framework 0.3.1 - `.area/plan.yaml`, its distilled context `.area/context.yaml`, and, when an existing app adopts AREA, its legacy list `.area/legacy.yaml`, validated with the owner from the mapping the area-audit skill proposed (`.area/legacy.draft.yaml`). Use when an app adopts AREA, when someone asks what an app should track, or to define its core action, aha moment, goals, windows, mechanics or own events, and whenever the product changes in a way the plan must follow (a new mechanic, a new core action type, a new aha moment definition, a new question). It proposes from the sources and the code, asks the owner only what they cannot tell, and ends with area-core's check and score and the verdict of each pillar.
 ---
 
 # area-plan
 
-Writes the app's tracking plan: what it tracks, and why. The plan follows AREA 0.3.0, whose
+Writes the app's tracking plan: what it tracks, and why. The plan follows AREA 0.3.1, whose
 Minimum Viable Tracking is three layers: the Foundations, the core (`app_opened`,
 `aha_moment_reached`, `core_action_completed`), and the events of each mechanic the app has. Every
 event exists because a KPI or a written question needs it.
@@ -14,7 +14,7 @@ event exists because a KPI or a written question needs it.
 |---|---|
 | `.area/context.yaml` | Always: what the code cannot show, distilled from `.area/sources/` and the owner's answers |
 | `.area/plan.yaml` | Always: goals, core action, aha moment, windows, mechanics, closed lists, own events, setup changes |
-| `.area/legacy.yaml` | Once, when an app that already sends events adopts AREA. Never for a new app |
+| `.area/legacy.yaml` | Once, when an app that already sends events adopts AREA: validated from the audit's `.area/legacy.draft.yaml` when there is one, which it then deletes. Never for a new app |
 
 It does not instrument the code (the `area-fix` skill does) and does not prove coverage surface by
 surface or check the Foundations in the code (the `area-audit` skill does).
@@ -23,7 +23,7 @@ References, read when the step points to them:
 
 - [references/plan-template.md](references/plan-template.md): commented `plan.yaml` and `context.yaml`.
 - [references/mechanics.md](references/mechanics.md): each mechanic, how to tell it is present, its traps.
-- [references/legacy.md](references/legacy.md): mapping the events an app already sends, `legacy.yaml`.
+- [references/legacy.md](references/legacy.md): validating the proposed mapping, or mapping the events an app already sends, `legacy.yaml`.
 - [references/catalog.md](references/catalog.md): the event catalog, and a generator to suggest.
 
 ## Rules for every step
@@ -43,6 +43,9 @@ References, read when the step points to them:
   produces a wrong plan stated with confidence.
 - **An event the app already sends is never renamed to fit AREA.** It enters the legacy list once,
   or, if its meaning is wrong, the owner decides to replace it (references/legacy.md).
+- **One core action, one aha moment.** AREA 0.3.1 has one core action per app: several types only
+  if they bring the same value, in one event told apart by `core_action_type`, never one event per
+  type. And one aha moment per app.
 - **The paywall, trials and purchases are not AREA.** An app that wants them tracks them as its
   own events, in `app_events`, each with the question it answers.
 - **A status is not a result.** After every command, read its output and check the effect (the
@@ -55,13 +58,13 @@ List `.area/` and decide the case before anything else:
 | Case | Signs | What this run does |
 |---|---|---|
 | New app | No tracking call in the code, no `.area/plan.yaml` | Context, plan. No legacy file |
-| Existing app adopting AREA | Tracking calls in the code, no `.area/plan.yaml`, no `.area/legacy.yaml` | Context, plan, and the legacy list, once |
+| Existing app adopting AREA | Tracking calls in the code, no `.area/plan.yaml`, no `.area/legacy.yaml` | Context, plan, and the legacy list, once: validated from `.area/legacy.draft.yaml` when the audit left one |
 | Plan update | `.area/plan.yaml` exists | Re-read the sources and the code, change only what changed |
 | Legacy list already written | `.area/legacy.yaml` exists | Never rewrite it. The only addition allowed is the old name of an entry AREA renamed (references/legacy.md) |
 
 The command line: run area-core as [Running area-core](#running-area-core) says, and check
-`npx area-core --version` first. It prints `area-core 0.2.0 (AREA 0.3.0)`: the plan's `area_version`
-is `0.3.0`.
+`npx area-core --version` first. It prints `area-core <version> (AREA 0.3.1)`: the plan's `area_version`
+is `0.3.1`.
 
 ## Running area-core
 
@@ -74,7 +77,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.3.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.4.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -90,8 +93,8 @@ From the plugin's `area` MCP server (read-only):
 4. `get_entry` for one entry in full, `check_name` for every name you propose.
 
 Without the MCP server: `node_modules/area-framework/dist/registry.json` when the app depends on
-`area-framework` (check that it says `0.3.0`). For the meaning of a rule, the AREA spec at tag
-`v0.3.0`: `spec/mvt.md`, `spec/foundations.md`, `spec/conventions.md`, `spec/pillars/*.md`.
+`area-framework` (check that it says `0.3.1`). For the meaning of a rule, the AREA spec at tag
+`v0.3.1`: `spec/mvt.md`, `spec/foundations.md`, `spec/conventions.md`, `spec/pillars/*.md`.
 
 If neither source can be read, stop and say which one failed and why. Never plan from memory.
 
@@ -145,7 +148,7 @@ open question at once, each with your proposed answer and its evidence, so that 
 The proposal:
 
 ```
-AREA 0.3.0 — tracking plan proposal for <app>
+AREA 0.3.1 — tracking plan proposal for <app>
 
 Core action: <outcome>. core_action_type: <types>        [evidence: <file:line>, <source>]
 Aha moment (hypothesis, aha_version <v1>): <definition>  [why this milestone]
@@ -154,7 +157,7 @@ Windows: activation <N> days · core usage per <week> · advocacy per <month> ·
 Mechanics present: <id → events> · absent: <ids> · skipped events: <event: why>
 Closed lists: <property: values>
 Own events: <name → question>
-Existing events (legacy): <app event → AREA event, property mappings>   [existing app only]
+Existing events (legacy): <app event → AREA event, property mappings>   [existing app only; from the audit's draft when there is one]
 Expected verdicts: activation <…> · retention <…> · engagement <…> · advocacy <…>
 To decide: <the questions below>
 ```
@@ -167,7 +170,7 @@ To decide: <the questions below>
 | Whether consent is required where the app is distributed | The values the code already sends |
 | A mechanic the code cannot settle (push sent by a server outside the repo, a referral program planned) | |
 | Which features are worth following, and the question behind each own event | |
-| For an existing app: the adoption date, and any event whose meaning looks wrong | |
+| For an existing app: each entry of the proposed mapping, the adoption date, and any event whose meaning looks wrong | |
 
 **If nobody answers, do not block.** Write the files from the proposal, keep
 `validation.by_owner: false`, and say in the report that the core action, the aha moment and the
@@ -178,14 +181,17 @@ goals are unvalidated hypotheses. When the owner validates, set `by_owner: true`
 Write `.area/plan.yaml` section by section, from the commented template in
 references/plan-template.md.
 
-1. **Header.** `version: 0.2.0` (the plan schema), `area_version: 0.3.0`, `catalog` when the
+1. **Header.** `version: 0.3.0` (the plan schema), `area_version: 0.3.1`, `catalog` when the
    catalog is not at `.area/catalog.json`, `adapter` with the abstraction's folder (step 2).
 2. **Goals**, one sentence per pillar, written for this app, starting from the registry's
    business-goal examples. All four pillars, Advocacy included.
-3. **Core action.** An outcome the user repeats for the value it gives, never navigation (opening
-   the app, displaying a screen, scrolling a list). Several kinds of outcome stay one event, told
-   apart by `core_action_type`: `types` is that closed list, in `snake_case`.
-4. **Aha moment.** A hypothesis to check against the data, by default the first completion of the
+3. **Core action.** One per app: an outcome the user repeats for the value it gives, never
+   navigation (opening the app, displaying a screen, scrolling a list). AREA's test: does a user
+   who only does this action come back for the app's value? If not, it is a step toward the aha
+   moment, or a feature (`feature_used`). An action done once or rarely is not a core action.
+   Several kinds of outcome are types of it only if they bring the same value: they stay one
+   event, told apart by `core_action_type`, and `types` is that closed list, in `snake_case`.
+4. **Aha moment.** One per app. A hypothesis to check against the data, by default the first completion of the
    core action, and never the end of onboarding. `aha_version` names the definition. Changing the
    definition never edits it in place: the current one moves to `history` with `until`, and the
    new one gets a new `aha_version`, so two definitions never share a curve.
@@ -216,24 +222,39 @@ For an update, change only the sections the new sources, answers or code call fo
 ## Step 6 — The legacy list (existing app, once)
 
 Only when the app already sends events and `.area/legacy.yaml` does not exist. The method is in
-references/legacy.md:
+references/legacy.md.
 
-1. Start from the full list of events sent (step 2), counted and read in full.
-2. Map by role, not by name: name the outcome each event signals, then the AREA event that plays
-   that role. Right meaning, other name: a legacy entry. Wrong meaning: not in the list; the owner
-   decides to replace it with the AREA event. Already an AREA name: no entry. An own event: in
-   `app_events`.
-3. Map the properties whose names differ, and their values when they differ too.
-4. `adopted_at`: the day the list closes, confirmed by the owner (the release that introduces
-   AREA, or today).
-5. Validate with AREA's own validator, and fix until it prints no error:
+**With a draft.** When the `area-audit` skill left `.area/legacy.draft.yaml`, validate it rather
+than write the list from nothing:
+
+1. Check each entry against the code read at step 2, and the core action entry against the core
+   action of step 4. The draft is a proposal: the audit can be wrong.
+2. Present it to the owner event by event, in the session of step 4: the app event, the AREA event
+   it would fill, its property and value mappings, and the reason written in its comment. Then the
+   events the audit left out, and why. The owner keeps, corrects or removes each entry.
+3. Write `.area/legacy.yaml` with the validated entries, and the comments that still hold.
+   `adopted_at` is the day the owner validates it, never the draft's date (the day of the proposal).
+4. Validate it, and fix until it prints no error:
 
    ```sh
    npx area-core validate legacy
    ```
 
-6. Tell the owner to commit the list in one commit. From `adopted_at`, `check legacy-closure`
-   reads its git history: a changed header is an error, any added line is flagged for review.
+5. Delete `.area/legacy.draft.yaml`. Once `.area/legacy.yaml` exists, `score` no longer projects it.
+
+**Without a draft.** Write the list from the code:
+
+1. Start from the full list of events sent (step 2), counted and read in full.
+2. Map by role, not by name: name the outcome each event signals, then the AREA event that plays
+   that role. Right meaning, other name: a legacy entry. Wrong meaning: not in the list; the owner
+   decides to replace it with the AREA event. Already an AREA name: no entry. An own event: in
+   `app_events`. At most one event fills `core_action_completed`, chosen with AREA's test (step 5).
+3. Map the properties whose names differ, and their values when they differ too.
+4. `adopted_at`: the day the owner validates the list.
+5. Validate with `npx area-core validate legacy`, as above.
+
+Then tell the owner to commit the list in one commit. From `adopted_at`, `check legacy-closure`
+reads its git history: a changed header is an error, any added line is flagged for review.
 
 A new app writes no legacy file.
 
@@ -278,7 +299,8 @@ Sort the findings in two groups:
 | `area_version_differs` | `mechanic_absent_but_sent`: settle with the code, never by flipping the plan blindly |
 
 Never change the plan to silence a finding about the code: declaring a mechanic absent because
-its events are not sent hides a gap. After each fix, run the two commands again.
+its events are not sent hides a gap. A `versions_differ` warning is neither: tell the owner the
+versions it names, and the command it gives to align them. After each fix, run the two commands again.
 
 `score` without an audit inventory leaves the Foundations, the surfaces and the semantics
 `unchecked`: say so. The `area-audit` skill proves them.
@@ -295,7 +317,8 @@ In this order:
    Then the Minimum Viable Tracking ratio (`correct/expected`) and what is `unchecked`.
 2. **What the owner validated, and what stays a hypothesis** (`validation.by_owner`).
 3. **The files written or changed**, and for an update, which sections changed and why.
-4. **The legacy list**: written, validated, adoption date, events mapped; or "new app, none".
+4. **The legacy list**: validated from the audit's draft (and the draft deleted) or written from
+   the code, adoption date, events mapped, events left out; or "new app, none".
 5. **Divergences** between the owner's answers, the sources and the code.
 6. **The catalog**: generated, or derived by hand (and the generator suggestion, if declined).
 7. **Next steps**: `area-fix` for the missing events and properties, `area-audit` to prove

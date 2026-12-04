@@ -17,7 +17,7 @@ Les exemples ci-dessous tournent sur Runlog, l'app fictive de la fixture de test
 | `--json` | Une sortie lisible par une machine, sur stdout. |
 | `-h`, `--help` / `-v`, `--version` | L'aide ; la version d'area-core et celle d'AREA. |
 
-Les chemins donnés en ligne de commande (`--catalog`, `--inventory`, `--out`, les fichiers de `validate`) sont lus depuis le dossier courant, comme pour toute ligne de commande.
+Les chemins donnés en ligne de commande (`--catalog`, `--inventory`, `--legacy`, `--out`, les fichiers de `validate`) sont lus depuis le dossier courant, comme pour toute ligne de commande.
 
 ## Codes de sortie
 
@@ -67,6 +67,8 @@ npx area-core check legacy-closure
 ```
 
 Chaque constat a une sévérité, le contrôle qui l'a trouvé, un code stable (dans `--json`) et un message qui dit quoi faire.
+
+Tant que l'app n'a pas de `.area/legacy.yaml`, `check` lit aussi la liste proposée `.area/legacy.draft.yaml`, avec le validateur d'AREA. Chaque erreur qu'elle contient est un avertissement (`invalid_legacy_draft`), jamais une erreur : un brouillon est une proposition. Il ne change aucun statut, et `check legacy-closure` ne le lit pas. `area-core validate .area/legacy.draft.yaml` le vérifie seul, avec le même validateur.
 
 ### `check names`
 
@@ -146,6 +148,16 @@ $ npx area-core check legacy-closure
 
 Sans `.area/legacy.yaml`, il n'y a rien à contrôler. Avant `adopted_at`, la liste est encore ouverte, donc aucun constat.
 
+### Les versions
+
+Le `check` complet, et `score`, comparent trois versions d'area-core : la ligne de commande qui tourne, le plugin area-core installé pour l'app dans Claude Code (pour l'utilisateur, ou pour ce projet), et la devDependency exacte `@igniters/area-core` du `package.json` de l'app. Quand elles diffèrent, un avertissement les nomme et dit comment les aligner. Ici, une ligne de commande lancée par `npx --yes` dans une app qui épingle une autre version :
+
+```
+! [version] area-core versions differ for this app: this command line is 0.4.0, package.json pins @igniters/area-core 0.3.0. The plugin's skills follow their own version and run the app's command line: align them, run the version the app pins.
+```
+
+Quand le plugin diffère, l'avertissement nomme aussi sa version, et les deux façons d'aligner : épingler la devDependency sur la version du plugin, ou mettre le plugin à jour (`claude plugin update area-core@area-core`). C'est un avertissement (code `versions_differ`), jamais une erreur. En CI, aucun plugin n'est installé et la ligne de commande est la devDependency de l'app : rien ne diffère. Le Stop hook ne compare pas : il lance la version épinglée par le plugin lui-même.
+
 ## `score`
 
 ```bash
@@ -178,9 +190,43 @@ Events to fix:
 | Option | Sens |
 | --- | --- |
 | `--inventory <file>` | L'inventaire d'un audit : ajoute les Fondations, les surfaces et la sémantique. Sans lui, elles sont listées sous `unchecked`. |
+| `--legacy <file>` | Une liste legacy proposée, pour projeter le score avec elle. Par défaut : `.area/legacy.draft.yaml`, tant que `.area/legacy.yaml` n'existe pas. |
 | `--out <file>` | Écrit le diagnostic en JSON, valide selon [`schemas/diagnostic.schema.json`](../../schemas/diagnostic.schema.json). |
 
 `score` sort toujours avec `0` : un score bas est un résultat. Les règles derrière chaque verdict sont dans [scoring.md](scoring.md).
+
+### La projection
+
+Le skill `area-audit` propose une correspondance des events que l'app envoie déjà, dans `.area/legacy.draft.yaml`. Tant que l'app n'a pas de `.area/legacy.yaml` validé, `score` lit ce brouillon de lui-même, calcule un second score avec lui, et affiche ce qu'il changerait. Ici sur la fixture [`test/fixtures/legacy-app`](../../test/fixtures/legacy-app), après `area-core catalog`, avec un brouillon qui fait remplir `core_action_completed` par `shoe_added` :
+
+```
+$ npx area-core score
+AREA 0.3.1 score · basis: catalog · unchecked: plan, foundations, surfaces, semantics
+
+Minimum Viable Tracking: 1/4 expected events correct
+
+Activation  activation_rate        not measurable  (0 measurable, 0 partial, 2 not measurable, 3 n/a)
+Retention   core_retention         not measurable  (0 measurable, 2 partial, 2 not measurable, 0 n/a)
+Engagement  core_usage_rate        not measurable  (0 measurable, 0 partial, 4 not measurable, 1 n/a)
+Advocacy    advocacy_intent_rate   not measurable  (0 measurable, 0 partial, 1 not measurable, 11 n/a)
+…
+
+With .area/legacy.draft.yaml, not yet validated:
+  Minimum Viable Tracking: 1/4 → 1/4
+  Retention: not measurable → partial
+  Engagement: not measurable → partial
+  3 other KPI(s) change: core_action_frequency not measurable → partial; power_user_ratio not measurable → partial; screen_reach_rate not measurable → partial
+  Still missing: aha_moment_reached
+```
+
+Les verdicts du haut sont ceux d'aujourd'hui : le brouillon n'est pas la liste de l'app tant que son propriétaire ne l'a pas validé. En dessous, le score qu'il donnerait. Ici, la Rétention et l'Engagement passent de non mesurable à partiel. Le Minimum Viable Tracking ne bouge pas : `shoe_added` n'envoie pas de `core_action_type`, donc `core_action_completed` serait `incomplete`. `Still missing` liste les events AREA attendus qu'aucun event de l'app ne remplit, même avec la correspondance : ce qui manque vraiment à l'app.
+
+`--legacy <file>` projette une autre liste, même à côté d'une liste validée. Un brouillon que refuse le validateur d'AREA donne un avertissement (`invalid_legacy_draft`) et aucune projection ; un fichier `--legacy` qui n'existe pas est une erreur.
+
+Dans le diagnostic (`--out`, `--json`), la projection est le bloc `projection` : `legacy` (la liste projetée), `score` (le Minimum Viable Tracking et le verdict de chaque pilier avec elle), `kpis` (seulement les KPI dont le verdict change, chacun avec son `verdict` d'aujourd'hui et son verdict `projected`), et `missing` (les events AREA attendus qui manquent encore avec elle). Deux autres blocs sont là avec ou sans brouillon :
+
+- `catalog_events` : chaque event du catalogue avec son `status` (`area`, `legacy`, `proposed`, `app_defined` ou `error`), l'event AREA qu'il remplit ou remplirait (`fills`), et `unreferenced` quand il n'est envoyé que depuis du code que rien n'appelle ;
+- `extraction`, quand `area-core catalog` a écrit le catalogue : l'outil, et combien d'appels il n'a pas pu résoudre, d'events il n'a trouvés que dans du code que rien n'appelle, et de propriétés sans type visible.
 
 ## `validate`
 
@@ -221,7 +267,10 @@ npx area-core report --diagnostic other/diagnostic.json --out other/report.html
 
 Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'importe quel navigateur :
 
-- **Ce qu'elle montre :** les piliers avec leur KPI de référence, leur verdict et leur volume ; le Minimum Viable Tracking ; les Fondations ; ce qui n'a pas été contrôlé ; les events à corriger ; les KPI pas entièrement mesurables ; le plan d'action, avec son code et ses prompts repliés ; les questions du propriétaire ; les constats ; les notes de l'audit ; les divergences de l'inventaire ; les events propres à l'app.
+- **Ce qu'elle montre :** les piliers avec leur KPI de référence, leur verdict et leur volume ; le Minimum Viable Tracking ; les Fondations ; ce qui n'a pas été contrôlé ; vos events face à AREA ; les events à corriger ; les KPI pas entièrement mesurables ; le plan d'action, avec son code et ses prompts repliés ; les questions du propriétaire ; les constats ; les notes de l'audit ; les divergences de l'inventaire ; les events propres à l'app.
+- **Vos events face à AREA :** chaque event du catalogue, groupé par statut (AREA, mappé, proposé, propre à l'app, à renommer ou mapper), avec l'event AREA qu'il remplit. La section finit par « Encore manquants » : les events AREA attendus qu'aucun event de l'app ne remplit, avec la correspondance proposée quand il y en a une.
+- **Avec une projection :** un bandeau dit que la correspondance est une proposition que le propriétaire valide. Les cartes des piliers montrent chaque verdict « aujourd'hui → avec le mapping proposé », le Minimum Viable Tracking gagne une ligne avec le mapping, et le tableau des KPI une colonne.
+- **Avec un catalogue extrait :** un bandeau dit qu'`area-core catalog` l'a écrit, et compte ce qu'il n'a pas pu lire.
 - **Comment elle est faite :** CSS en ligne, clair et sombre, sans script ni ressource externe. Chaque texte du diagnostic est échappé.
 - **Ses entrées :** le diagnostic est d'abord validé contre son schéma. L'inventaire (`--inventory`, par défaut `.area/audit/inventory.json` quand il existe) donne les divergences et le nom de l'app.
 - **La langue :** `--lang` fixe les libellés de la page, `en` ou `fr`. Les textes écrits par l'audit sont rendus tels quels.

@@ -17,7 +17,7 @@ The examples below run on Runlog, the fictional app of the test fixture ([`test/
 | `--json` | Machine-readable output, on stdout. |
 | `-h`, `--help` / `-v`, `--version` | Help; version of area-core and of AREA. |
 
-Paths you give on the command line (`--catalog`, `--inventory`, `--out`, the files of `validate`) are read from the current folder, like any command line.
+Paths you give on the command line (`--catalog`, `--inventory`, `--legacy`, `--out`, the files of `validate`) are read from the current folder, like any command line.
 
 ## Exit codes
 
@@ -67,6 +67,8 @@ npx area-core check legacy-closure
 ```
 
 Every finding has a severity, the check that found it, a stable code (in `--json`) and a message that says what to do.
+
+While the app has no `.area/legacy.yaml`, `check` also reads the proposed list `.area/legacy.draft.yaml` with AREA's validator. Each mistake in it is a warning (`invalid_legacy_draft`), never an error: a draft is a proposal. It changes no status, and `check legacy-closure` does not read it. `area-core validate .area/legacy.draft.yaml` checks it alone, with the same validator.
 
 ### `check names`
 
@@ -146,6 +148,16 @@ $ npx area-core check legacy-closure
 
 Without `.area/legacy.yaml`, there is nothing to check. Before `adopted_at`, the list is still open, so no finding.
 
+### The versions
+
+The full `check`, and `score`, compare three versions of area-core: the command line that runs, the area-core plugin installed for the app in Claude Code (for the user, or for this project), and the exact devDependency `@igniters/area-core` of the app's `package.json`. When they differ, one warning names them and says how to align them. Here, a command line run with `npx --yes` in an app that pins another version:
+
+```
+! [version] area-core versions differ for this app: this command line is 0.4.0, package.json pins @igniters/area-core 0.3.0. The plugin's skills follow their own version and run the app's command line: align them, run the version the app pins.
+```
+
+When the plugin differs, the warning names its version too, and the two ways to align: pin the devDependency on the plugin's version, or update the plugin (`claude plugin update area-core@area-core`). It is a warning (code `versions_differ`), never an error. In CI, no plugin is installed and the command line is the app's devDependency: nothing differs. The Stop hook does not compare: it runs the plugin's own pinned version.
+
 ## `score`
 
 ```bash
@@ -178,9 +190,43 @@ Events to fix:
 | Option | Meaning |
 | --- | --- |
 | `--inventory <file>` | An audit's inventory: adds the Foundations, the surfaces and the semantics. Without it, they are listed as `unchecked`. |
+| `--legacy <file>` | A proposed legacy list to project the score with. Default: `.area/legacy.draft.yaml`, while `.area/legacy.yaml` does not exist. |
 | `--out <file>` | Writes the diagnostic as JSON, valid against [`schemas/diagnostic.schema.json`](../schemas/diagnostic.schema.json). |
 
 `score` always exits `0`: a low score is a result. The rules behind every verdict are in [scoring.md](scoring.md).
+
+### The projection
+
+The `area-audit` skill proposes a mapping of the events the app already sends in `.area/legacy.draft.yaml`. While the app has no validated `.area/legacy.yaml`, `score` reads that draft by itself, scores a second time with it, and prints what it would change. Here on the fixture [`test/fixtures/legacy-app`](../test/fixtures/legacy-app), after `area-core catalog`, with a draft that maps `shoe_added` to `core_action_completed`:
+
+```
+$ npx area-core score
+AREA 0.3.1 score · basis: catalog · unchecked: plan, foundations, surfaces, semantics
+
+Minimum Viable Tracking: 1/4 expected events correct
+
+Activation  activation_rate        not measurable  (0 measurable, 0 partial, 2 not measurable, 3 n/a)
+Retention   core_retention         not measurable  (0 measurable, 2 partial, 2 not measurable, 0 n/a)
+Engagement  core_usage_rate        not measurable  (0 measurable, 0 partial, 4 not measurable, 1 n/a)
+Advocacy    advocacy_intent_rate   not measurable  (0 measurable, 0 partial, 1 not measurable, 11 n/a)
+…
+
+With .area/legacy.draft.yaml, not yet validated:
+  Minimum Viable Tracking: 1/4 → 1/4
+  Retention: not measurable → partial
+  Engagement: not measurable → partial
+  3 other KPI(s) change: core_action_frequency not measurable → partial; power_user_ratio not measurable → partial; screen_reach_rate not measurable → partial
+  Still missing: aha_moment_reached
+```
+
+The verdicts at the top are today's: the draft is not the app's list until its owner validates it. Below, the score it would give. Here, Retention and Engagement go from not measurable to partial. Minimum Viable Tracking does not move: `shoe_added` sends no `core_action_type`, so `core_action_completed` would be `incomplete`. `Still missing` lists the expected AREA events that no event of the app fills, even with the mapping: what the app really lacks.
+
+`--legacy <file>` projects another list, even next to a validated one. A draft that AREA's validator refuses gives a warning (`invalid_legacy_draft`) and no projection; a `--legacy` file that does not exist is an error.
+
+In the diagnostic (`--out`, `--json`), the projection is the `projection` block: `legacy` (the list projected), `score` (Minimum Viable Tracking and each pillar's verdict with it), `kpis` (only the KPIs whose verdict changes, each with `verdict` today and `projected`), and `missing` (the expected AREA events still missing with it). Two other blocks come with or without a draft:
+
+- `catalog_events`: every event of the catalog with its `status` (`area`, `legacy`, `proposed`, `app_defined` or `error`), the AREA event it `fills` or would fill, and `unreferenced` when it is sent only from code nothing calls;
+- `extraction`, when `area-core catalog` wrote the catalog: the tool, and how many calls it could not resolve, events it found only in code nothing calls, and properties with no visible type.
 
 ## `validate`
 
@@ -221,7 +267,10 @@ npx area-core report --diagnostic other/diagnostic.json --out other/report.html
 
 Renders a diagnostic as one self-contained HTML page, to open from disk in any browser:
 
-- **What it shows:** the pillars with their reference KPI, verdict and volume; Minimum Viable Tracking; the Foundations; what was not checked; the events to fix; the KPIs not fully measurable; the action plan, with its code and prompts folded; the owner's questions; the findings; the audit's notes; the divergences of the inventory; the app's own events.
+- **What it shows:** the pillars with their reference KPI, verdict and volume; Minimum Viable Tracking; the Foundations; what was not checked; your events against AREA; the events to fix; the KPIs not fully measurable; the action plan, with its code and prompts folded; the owner's questions; the findings; the audit's notes; the divergences of the inventory; the app's own events.
+- **Your events against AREA:** every event of the catalog, grouped by status (AREA, mapped, proposed, the app's own, to rename or map), with the AREA event it fills. It ends with "Still missing": the expected AREA events no event of the app fills, with the proposed mapping when there is one.
+- **With a projection:** a banner says the mapping is a proposal the owner validates. The pillar cards show each verdict "today → with the proposed mapping", Minimum Viable Tracking gets a line with the mapping, and the table of KPIs gets a column for it.
+- **With an extracted catalog:** a banner says `area-core catalog` wrote it, and counts what it could not read.
 - **How it is built:** inline CSS, light and dark, no script, no external resource. Every text of the diagnostic is escaped.
 - **Its inputs:** the diagnostic is validated against its schema first. The inventory (`--inventory`, default `.area/audit/inventory.json` when it exists) gives the divergences and the app's name.
 - **The language:** `--lang` sets the page's labels, `en` or `fr`. The texts the audit wrote are shown as written.

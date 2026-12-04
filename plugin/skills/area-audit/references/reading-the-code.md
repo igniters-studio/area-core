@@ -134,7 +134,7 @@ The score still follows the plan, so the report must say which events the plan l
 
 ## 5. `foundations`
 
-The rules are those of AREA 0.3.0's Foundations page (`spec/foundations.md`); below is what to
+The rules are those of AREA 0.3.1's Foundations page (`spec/foundations.md`); below is what to
 observe for each field. Each one is `true`, `false`, or `null` when not observed.
 
 ### Identity
@@ -197,14 +197,89 @@ is `{ topic, plan_says, code_shows, evidence }`. Look for:
 - a closed list of the plan (`screen_name`, `feature_name`…) and the values the code sends;
 - an event of the plan's `app_events` that the code never sends.
 
-## Roles played but not declared
+## Mapping the existing events
 
-Without a legacy list, an event the app already sends for an AREA role (`workout_saved` for
-`core_action_completed`) is scored as `missing`. Map by role, not by name: if an existing event
-plays the role with the right meaning, it keeps its name. Do not touch `status` or `fills`: report
-it under "Findings to review", and add a `document` item to the action plan that sends the owner to
-the `area-plan` skill to list it in `.area/legacy.yaml`. An event that plays a role with the wrong
-meaning is not a candidate: it is a gap.
+An event the app already sends for an AREA role (`workout_saved` for `core_action_completed`) is
+scored as `missing` until a legacy list says which role it plays. The audit proposes that list in
+`.area/legacy.draft.yaml` (step 3 of the skill); the owner validates it through the `area-plan`
+skill, which turns it into `.area/legacy.yaml`. The audit never renames an event, and never writes
+`.area/legacy.yaml`.
+
+### When
+
+| The app | What to do |
+| --- | --- |
+| sends no event yet | No draft |
+| sends events, no `.area/legacy.yaml` | Write the draft, or rewrite the one an earlier audit left |
+| has `.area/legacy.yaml` | No draft: the list is closed. An event that plays a role but is not listed is reported under "Findings to review", with a `document` item for the owner: after `adopted_at`, the list takes no new event |
+
+### Method
+
+1. **Start from the events sent.** Every event of the inventory with `sent: true` whose status is
+   not `area`: `error` and `app_defined` events can both play an AREA role. An event defined but
+   never sent is not mapped.
+2. **Map by role, never by name resemblance.** For each AREA event the app is expected to send
+   (the core events, the events of each present mechanic), read its `when` (`get_entry`) and name
+   the outcome in words: "the app comes to the foreground", "a run is saved", "a permission is
+   granted". Then find, in the code you read in step 2, the app event that fires on that outcome.
+   `session_began` can play `app_opened`; `plan_started` is not `onboarding_started` because the
+   names look alike.
+3. **One core action.** AREA 0.3.1 has one core action per app. It can have several types if they
+   bring the same value: they go in one event, told apart by `core_action_type`. Test each
+   candidate: does a user who only does this action come back for the app's value? If not, it is a
+   step toward the aha moment, or a feature (`feature_used`). An action done once or rarely (adding
+   an item at setup, completing a profile) is not a core action. At most one app event fills
+   `core_action_completed`; map the others to their real role, or leave them as the app's own
+   events.
+4. **One app event per AREA event.** AREA's validator refuses a second event for the same AREA
+   event ("already filled by"). When two events play one role, map the one that covers it best,
+   and say in a note which part of the role the other leaves uncovered.
+5. **Properties, then values.** Map each app property whose name differs from AREA's
+   (`origin: entry_point`), and its values when they differ too
+   (`values: { push: notification }`). Each AREA value belongs to the property's closed list. An
+   app property that already has the AREA name is not listed. A required AREA property the event
+   does not send is not invented: a legacy event that fills `core_action_completed` without
+   `core_action_type` is accepted, scores `incomplete`, and `area-fix` adds the property to it
+   without renaming the event.
+6. **A wrong meaning is not mapped.** An event that plays the role but fires before the outcome,
+   on a tap, on display rather than answer, or on a non-user path would carry its error into every
+   KPI. Leave it out of the draft, record the issue in `semantic_issues`, and add a `fix` item to
+   the action plan: the AREA event replaces it.
+7. **Write the reasons as YAML comments.** Above each entry: the outcome it signals, where it
+   fires (`file:line`), and for the core action, the answer to the test. The events left out go in
+   a comment at the end, each with why. AREA's validator refuses any key it does not know, so a
+   reason is never a key.
+8. **Check it.** `npx area-core validate .area/legacy.draft.yaml` runs AREA's validator: fix every
+   error. An event that already has its AREA name takes no entry, even for a property sent under
+   another name: AREA refuses it, and that property is a gap for `area-fix`. Then `score` projects
+   the draft.
+
+### Template
+
+```yaml
+# .area/legacy.draft.yaml: proposed by the area-audit skill. Not the app's list until the owner
+# validates it with the area-plan skill, which writes .area/legacy.yaml and deletes this file.
+area_version: 0.3.1
+adopted_at: 2026-12-04            # the day of the proposal; area-plan sets the adoption date
+events:
+  # The app comes to the foreground: cold start and AppState 'active', src/app/_layout.tsx:18.
+  session_began:
+    as: app_opened
+    properties:
+      first_run: is_first_launch
+      origin:                     # different values: the AREA property and the value mapping
+        as: entry_point
+        values: { push: notification, home_icon: icon }
+  # The core action: saving a run. A user who only saves runs comes back for what the app gives
+  # (their training log). Sent after the insert succeeds, src/features/workouts/save.ts:42.
+  # It sends no core_action_type: the score says incomplete, area-fix adds it.
+  workout_saved:
+    as: core_action_completed
+# Not mapped:
+# - goal_set: done once, at setup, so not the core action; the app's own event.
+# - plan_shared: fires on the tap, before the share sheet answers (src/features/share.ts:12):
+#   a wrong meaning, see the action plan.
+```
 
 ## When the app has no event catalog
 

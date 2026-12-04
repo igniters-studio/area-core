@@ -74,6 +74,17 @@ Each pillar gets two things:
 
 There is no single number that merges the pillars. A pillar that cannot be read is not compensated by another.
 
+## 7. The projection
+
+An app that already tracks often sends the events AREA expects under its own names. Until a legacy list says which role each one plays, they score as `missing`. The `area-audit` skill proposes that list in `.area/legacy.draft.yaml`, and the owner validates it later with `area-plan`. In the meantime, `score` shows both:
+
+- **When:** the app has `.area/legacy.draft.yaml` and no `.area/legacy.yaml`, or `--legacy <file>` names a list.
+- **How:** the list first goes through AREA's validator; a list it refuses gives a warning and no projection. Then every rule above runs a second time, with that list as the legacy list. The catalog, the plan and the inventory stay the same.
+- **What it gives** (`projection` in the diagnostic): Minimum Viable Tracking and each pillar's verdict with the list, the KPIs whose verdict changes, and the expected AREA events still missing with it.
+- **What it never does:** replace today's verdicts. The score, the events and the KPIs of the diagnostic stay those of the app as it is; the projection sits beside them.
+
+A mapped event is judged like any legacy event. An event mapped to `core_action_completed` that sends no `core_action_type` makes `core_action_completed` `incomplete`, and the KPIs that need that property `partial`: the projection says so before the owner validates anything.
+
 ## What `unchecked` means
 
 | Listed | Because | Then |

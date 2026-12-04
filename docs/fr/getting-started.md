@@ -1,6 +1,6 @@
 # Démarrer
 
-Ce guide mène une app de zéro AREA à un plan de tracking, un premier score et des contrôles qui le gardent juste. Il couvre une app neuve comme une app existante. Le [framework AREA](https://github.com/igniters-studio/area-framework/blob/main/README.fr.md) lui-même n'est pas expliqué ici : lisez d'abord son README si les quatre piliers, l'action cœur et le moment aha sont nouveaux pour vous.
+Ce guide mène une app de zéro AREA à un plan de tracking, un premier score et des contrôles qui le gardent juste. Il couvre une app neuve comme une app existante ; une app qui tracke déjà peut prendre le [chemin court en quatre étapes](#une-app-existante-en-quatre-étapes). Le [framework AREA](https://github.com/igniters-studio/area-framework/blob/main/README.fr.md) lui-même n'est pas expliqué ici : lisez d'abord son README si les quatre piliers, l'action cœur et le moment aha sont nouveaux pour vous.
 
 ## 1. Installer
 
@@ -10,9 +10,9 @@ Dans le repo de l'app, en dépendance de développement épinglée sur une versi
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.3.0 …` | `yarn dlx @igniters/area-core@0.3.0 …` | `pnpm dlx @igniters/area-core@0.3.0 …` | `bunx @igniters/area-core@0.3.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.4.0 …` | `yarn dlx @igniters/area-core@0.4.0 …` | `pnpm dlx @igniters/area-core@0.4.0 …` | `bunx @igniters/area-core@0.4.0 …` |
 
-Puis vérifiez-le : `area-core --version` affiche `area-core 0.2.0 (AREA 0.3.0)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
+Puis vérifiez-le : `area-core --version` affiche `area-core <version> (AREA 0.3.1)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
 
 Dans Claude Code, ajoutez aussi le plugin. Il ne dépend pas du gestionnaire de paquets de l'app : il appelle la ligne de commande par `npx`, livré avec Node. Il apporte les trois skills, le serveur MCP et l'avertissement facultatif sur les écrans modifiés :
 
@@ -55,7 +55,7 @@ npx area-core validate .area/plan.yaml
 
 ### Une app existante : la liste legacy
 
-Une app qui envoie déjà des events ne les renomme jamais : ce serait couper toutes les séries que lisent ses tableaux de bord. À l'adoption, elle les liste plutôt une fois dans `.area/legacy.yaml` : chaque event existant, l'event AREA qu'il remplit, et la correspondance de ses propriétés et de ses valeurs avec celles d'AREA. `area-plan` écrit cette liste dans le même passage que le plan.
+Une app qui envoie déjà des events ne les renomme jamais : ce serait couper toutes les séries que lisent ses tableaux de bord. À l'adoption, elle les liste plutôt une fois dans `.area/legacy.yaml` : chaque event existant, l'event AREA qu'il remplit, et la correspondance de ses propriétés et de ses valeurs avec celles d'AREA. Le skill `area-audit` propose cette liste dans `.area/legacy.draft.yaml` ; `area-plan` la parcourt avec vous, event par event, écrit `.area/legacy.yaml` et supprime le brouillon. Sans brouillon, `area-plan` écrit la liste dans le même passage que le plan.
 
 Ensuite :
 
@@ -104,6 +104,29 @@ Chaque correction se termine par `check` et `score`, avant et après. Ensuite, d
 
 - **En CI**, lancez `npx area-core check`. Il fait échouer le build sur une erreur. Voir [cli.md](cli.md#en-ci).
 - **Dans Claude Code**, le Stop hook du plugin avertit à la fin d'un tour quand un écran modifié ajoute une interaction sans aucun appel de tracking. Il ne bloque jamais. L'option `analytics_guard` du plugin le coupe.
+
+## Une app existante, en quatre étapes
+
+Une app qui tracke déjà envoie le plus souvent l'essentiel de ce qu'attend AREA, sous ses propres noms. Notés tels quels, ces events comptent comme manquants. Ce chemin propose d'abord la correspondance, montre ce qu'elle changerait, et ne renomme rien.
+
+1. **Le catalogue**, extrait du code quand l'app n'a pas de générateur :
+
+   ```bash
+   npx area-core catalog
+   ```
+
+2. **L'audit mappe les events existants.** Dans Claude Code, demandez *« Audite le tracking de cette app »*. Le skill `area-audit` lit le code et écrit `.area/legacy.draft.yaml` : pour chaque event que l'app envoie, l'event AREA qu'il remplirait, par rôle et jamais par nom, avec la raison en commentaire.
+3. **Le score montre aujourd'hui et avec la correspondance.**
+
+   ```bash
+   npx area-core score
+   npx area-core report   # the same, as a page: .area/audit/report.html
+   ```
+
+   Sous les verdicts d'aujourd'hui, `score` affiche ceux qu'aurait l'app avec le brouillon, et les events AREA qui manquent même avec lui. La page montre les deux côte à côte, et liste vos events face à AREA ([cli.md](cli.md#la-projection)).
+4. **`area-plan` valide la correspondance.** Demandez *« Écris le plan de tracking AREA de cette app »*. Le skill parcourt le brouillon avec vous, event par event, écrit `.area/legacy.yaml` avec la date du jour comme date d'adoption, et supprime le brouillon. Dès lors, les events mappés comptent comme les events AREA qu'ils remplissent, et la liste est fermée.
+
+Corrigez ensuite ce qui manque encore avec `area-fix`, comme à l'[étape 6](#6-corriger-puis-garder-le-tracking-juste).
 
 ## Où trouver quoi
 

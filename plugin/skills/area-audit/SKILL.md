@@ -1,9 +1,10 @@
 ---
 name: area-audit
 description: >
-  Audits the analytics tracking of a React Native / Expo app against the AREA Framework 0.3.0 and
+  Audits the analytics tracking of a React Native / Expo app against the AREA Framework 0.3.1 and
   writes .area/audit/inventory.json and .area/audit/diagnostic.json, rendered as .area/audit/report.html: the
-  verdict of each pillar's reference KPI, the Foundations (identity, common properties, consent,
+  verdict of each pillar's reference KPI, today and with the proposed mapping of the app's existing
+  events (.area/legacy.draft.yaml), the Foundations (identity, common properties, consent,
   test data), the events to fix with their surfaces, the owner's questions answered, and an ordered
   action plan with suggested code. Runs area-core's deterministic checks, then reads the code to
   find every surface of each action and the events that fire at the wrong moment. Use it to audit,
@@ -14,14 +15,15 @@ description: >
 
 # area-audit
 
-Audit an app's tracking against **AREA 0.3.0** and say, for each pillar, whether its reference KPI
+Audit an app's tracking against **AREA 0.3.1** and say, for each pillar, whether its reference KPI
 can be read. The deterministic part comes from `area-core`; this skill does what a program cannot:
 read the code to find where each action really happens, and whether the event tells the truth.
 
-It writes three files, and nothing else in the app:
+It writes these files, and nothing else in the app:
 
 | File | What | Written by |
 | --- | --- | --- |
+| `.area/legacy.draft.yaml` | the proposed mapping of the events the app already sends to AREA's, only when the app has no `.area/legacy.yaml` | this skill (step 3), validated by the owner through `area-plan` |
 | `.area/audit/inventory.json` | what the code does: facts, no verdict | `scan`, completed by this skill |
 | `.area/audit/diagnostic.json` | what the tracking can measure | `score`, plus `summary`, `action_plan`, `questions` and `notes` from this skill |
 | `.area/audit/report.html` | the diagnostic as a page, for the owner | `area-core report`, from the diagnostic |
@@ -35,7 +37,8 @@ owner must read goes into `diagnostic.json`.
 
 - **Modify the app's code.** It proposes fixes with suggested code; the `area-fix` skill applies
   them. It does not write `.area/plan.yaml`, `.area/context.yaml` or `.area/legacy.yaml` either:
-  that is the `area-plan` skill's job.
+  that is the `area-plan` skill's job. It writes only the proposal, `.area/legacy.draft.yaml`,
+  which `area-plan` validates with the owner.
 - **Edit a verdict by hand.** Verdicts come from `area-core score`. A verdict that looks wrong
   means the inventory is wrong or incomplete: correct it and score again.
 - **Guess.** What was not observed stays `null` in the inventory, and the page lists it as not checked.
@@ -43,8 +46,8 @@ owner must read goes into `diagnostic.json`.
   AREA pins, read through the plugin's MCP server (`get_framework`, `get_entry`, `get_naming_rules`,
   `check_name`, `candidate_events`) or from `node_modules/area-framework/dist/registry.json`.
 - **Rename an event the app already sends.** An existing event that plays an AREA role keeps its
-  name; the legacy list says which role it plays.
-- **Treat the paywall, trials or purchases as AREA.** AREA 0.3.0 has no such pillar or event. An
+  name; the legacy list says which role it plays, and the draft proposes it.
+- **Treat the paywall, trials or purchases as AREA.** AREA 0.3.1 has no such pillar or event. An
   app that tracks them does so with its own events, each with the question it answers.
 
 ## Running area-core
@@ -58,7 +61,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.3.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.4.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -76,6 +79,9 @@ Read what exists:
   questions section is empty. If `validation.by_owner` is false, or a file of `sources` changed
   since its `sha256`, say the context may be out of date.
 - `.area/legacy.yaml`: the events the app already sent when it adopted AREA, and the role each plays.
+  When it exists, the app has adopted AREA: no draft (step 3).
+- `.area/legacy.draft.yaml`: a mapping proposed by an earlier audit, not validated yet. Step 3
+  rewrites it from this audit's reading.
 - A previous `.area/audit/diagnostic.json`: note its score before it is overwritten, to say what
   changed.
 
@@ -121,6 +127,10 @@ npx area-core check
 
 Keep both outputs: `score` carries their warnings and `review` findings into the diagnostic.
 
+A `versions_differ` warning (check `version`) means the command line, the area-core plugin and
+the app's devDependency name different versions of area-core. It never fails; say it in a note,
+with the command the warning gives to align them.
+
 ## Step 2: read the code and complete the inventory
 
 This is the audit's real work. Follow [reading-the-code.md](references/reading-the-code.md) and
@@ -149,7 +159,46 @@ npx area-core validate .area/audit/inventory.json
 
 Fix every error before going on.
 
-## Step 3: score
+## Step 3: map the existing events
+
+Only when the app already sends events and has no `.area/legacy.yaml`. Without this step, an event
+that plays an AREA role under its own name scores as `missing`, and the diagnostic says the app
+lacks what it already tracks. The method and a template are in
+[reading-the-code.md](references/reading-the-code.md#mapping-the-existing-events).
+
+Write `.area/legacy.draft.yaml`, in AREA's legacy format:
+
+- **By role, never by name resemblance.** For each expected AREA event, name the outcome it
+  signals (`get_entry`, its `when`), then find the app event that signals that outcome: which one
+  says the app opens, the core action is completed, the aha moment is reached, a permission is
+  granted. A similar name proves nothing.
+- **Properties and values too.** Each app property and value that has an AREA equivalent is
+  mapped to it. A required AREA property the event does not send is not invented: the score marks
+  the event `incomplete`, and `area-fix` adds the property.
+- **At most one event fills `core_action_completed`.** AREA 0.3.1 has one core action per app. Pick
+  it with AREA's test: does a user who only does this action come back for the app's value? An
+  action done once or rarely is not a core action. The other candidates are mapped to their real
+  role (a step toward the aha moment, `feature_used`) or stay the app's own events. One app event
+  per AREA event in all: AREA's validator refuses a second one ("already filled by").
+- **An event that already has its AREA name takes no entry.** AREA's validator refuses it, even to
+  map a property sent under another name: that property is a gap (`incomplete`), which `area-fix`
+  closes.
+- **A wrong meaning is a finding, not a mapping.** An event that plays a role but fires before the
+  outcome, on a tap, on display rather than answer, or on a non-user path is not mapped: record
+  the issue in the inventory and the action plan.
+- **The reasons go in YAML comments**, above each entry: the outcome, the evidence (`file:line`),
+  and for the core action, the test. AREA's validator refuses any key it does not know.
+- **`adopted_at` is the date of the proposal.** `area-plan` replaces it with the adoption date when
+  the owner validates the list.
+
+Then run `npx area-core validate .area/legacy.draft.yaml`: AREA's validator, and each error is a
+mistake to fix. A draft is a proposal: in `check` and `score` it only warns
+(`invalid_legacy_draft`), and `check legacy-closure` does not read it.
+
+Never rename an event, and never write `.area/legacy.yaml`. When `.area/legacy.yaml` exists, skip
+this step: a role played but not listed there is a finding (reading-the-code.md).
+
+## Step 4: score
 
 ```bash
 npx area-core score --inventory .area/audit/inventory.json --out .area/audit/diagnostic.json
@@ -169,9 +218,25 @@ contradicts the code, report it as a finding (it may be a limit of area-core); n
 Known limits of the score to carry into a note yourself: it does not grade a reset whose
 trigger is `launch` or `other`, and it follows the plan's mechanics even where the code disagrees.
 
-## Step 4: what the audit adds to the diagnostic
+**The projection.** While the app has no `.area/legacy.yaml`, `score` reads the draft by itself,
+scores a second time with it, and adds two blocks to the diagnostic:
 
-Add three keys to `.area/audit/diagnostic.json`, after the last `score` (scoring again rewrites the
+- `projection`: the list projected (`legacy`), the score it would give (`score`: Minimum Viable
+  Tracking and each pillar's verdict), the KPIs whose verdict changes (`kpis`, each with
+  `verdict` today and `projected`), and the expected AREA events still missing with it
+  (`missing`): what the app really lacks.
+- `catalog_events`: every event of the catalog with its status (`area`, `legacy`, `proposed`,
+  `app_defined`, `error`), the AREA event it fills or would fill, and `unreferenced` when the
+  extraction found it only in code nothing calls.
+
+Today's verdicts stay the diagnostic's: the draft is not the app's list until the owner validates
+it. Read the projection against your mapping: a pillar that does not move, or an event still in
+`missing`, says what the mapping cannot fix. A broken draft gives an `invalid_legacy_draft`
+warning and no projection: fix it and score again. `--legacy <file>` projects another list.
+
+## Step 5: what the audit adds to the diagnostic
+
+Add four keys to `.area/audit/diagnostic.json`, after the last `score` (scoring again rewrites the
 file). Details and an example: [diagnostic-additions.md](references/diagnostic-additions.md).
 
 - **`summary`**: one or two sentences: which pillars can be read, and the main causes.
@@ -180,14 +245,14 @@ file). Details and an example: [diagnostic-additions.md](references/diagnostic-a
   and KPIs it repairs, the `problem`, a concrete `fix` placed at the chokepoint (the service, the
   adapter, the shared component) rather than at each caller, suggested `code` through the app's
   `track()` adapter, and an `agent_prompt` a coding agent can follow alone. **The code is never
-  applied.**
+  applied.** With a draft, a `document` item sends the owner to `area-plan` to validate it.
 - **`questions`**: each question of `.area/context.yaml`, with the KPIs and events that would
   answer it, a verdict (`answerable`, `partial`, `unanswerable`), the reason, and the action plan
   items that would unlock it.
 - **`notes`**: what the owner must know beyond the verdicts, one `title` and its `text` each: the
-  catalog written from the code, surfaces not traced, limits of the score met, roles played but not
-  declared, screens declared but not emitted, the runtime check. Divergences go in the inventory,
-  where the page reads them.
+  catalog written from the code, surfaces not traced, limits of the score met, the proposed mapping
+  and the events left out of it, screens declared but not emitted, the runtime check. Divergences
+  go in the inventory, where the page reads them.
 
 Then:
 
@@ -195,7 +260,7 @@ Then:
 npx area-core validate .area/audit/diagnostic.json
 ```
 
-## Step 5: the page
+## Step 6: the page
 
 ```bash
 npx area-core report --lang <the owner's language: en or fr>
@@ -204,12 +269,15 @@ npx area-core report --lang <the owner's language: en or fr>
 It renders `.area/audit/diagnostic.json`, with the divergences of the inventory, as
 `.area/audit/report.html`: one self-contained page, with no external resource, that opens from disk.
 It holds the pillars with their reference KPI and volume, Minimum Viable Tracking, the Foundations,
-what was not checked, the events to fix, the KPIs not measurable, the action plan, the owner's
-questions, the findings, the notes and the app's own events. Never edit the page: change the
+what was not checked, "Your events against AREA" (every event of the catalog by status, then the
+AREA events still missing), the events to fix, the KPIs not measurable, the action plan, the
+owner's questions, the findings, the notes and the app's own events. With a projection, the
+pillars, Minimum Viable Tracking and the KPI table show the verdicts today and with the proposed
+mapping. Never edit the page: change the
 diagnostic and render it again. Write `summary`, `action_plan`, `questions` and `notes` in the
 owner's language too.
 
-## Step 6: runtime check (optional)
+## Step 7: runtime check (optional)
 
 The audit reads the code; it does not prove the events arrive. Offer the runtime check, and run it
 when the owner wants it: a local development build (`npx expo run:ios`, `npx expo run:android`),
@@ -218,18 +286,20 @@ identity, `app_opened`, the aha moment, every surface of the core action, each p
 environment, and whether the analytics configuration reaches the release build. No build service
 is needed. Steps and per-tool instructions: [runtime-check.md](references/runtime-check.md).
 
-A failure is a fact the reading missed: add it to the inventory and redo steps 3 to 5. Record the
+A failure is a fact the reading missed: add it to the inventory and redo steps 4 to 6. Record the
 check itself in a note titled "Runtime check".
 
 ## Ending
 
 Tell the owner, in a few lines:
 
-- the verdict of each pillar's reference KPI, and Minimum Viable Tracking;
+- the verdict of each pillar's reference KPI, and Minimum Viable Tracking, today and with the
+  proposed mapping;
 - the Foundations that are not met;
 - the first items of the action plan;
 - what was not checked;
-- where the three files are, and that the `area-fix` skill applies the action plan, one item at a
-  time, with them.
+- where the files are; that the `area-plan` skill validates the proposed mapping with them, event
+  by event, and turns it into `.area/legacy.yaml`; and that the `area-fix` skill applies the action
+  plan, one item at a time.
 
 Do not commit. Whether `.area/audit/` is versioned is the owner's choice.

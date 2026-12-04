@@ -4,8 +4,8 @@ Trois skills couvrent ce qu'un programme ne peut pas faire seul : décider avec
 
 | Skill | Pour | Il écrit | Il ne doit jamais |
 | --- | --- | --- | --- |
-| [`area-plan`](#area-plan) | écrire ou mettre à jour le plan de tracking | `.area/context.yaml`, `.area/plan.yaml`, `.area/legacy.yaml` (une fois) | modifier le code de l'app |
-| [`area-audit`](#area-audit) | dire ce que le tracking peut mesurer, et pourquoi | `.area/audit/inventory.json`, `diagnostic.json`, et la page `report.html` | modifier le code de l'app, ni le plan |
+| [`area-plan`](#area-plan) | écrire ou mettre à jour le plan de tracking | `.area/context.yaml`, `.area/plan.yaml`, `.area/legacy.yaml` (une fois, à partir du brouillon de l'audit) | modifier le code de l'app |
+| [`area-audit`](#area-audit) | dire ce que le tracking peut mesurer, et pourquoi | `.area/legacy.draft.yaml` (la correspondance proposée), `.area/audit/inventory.json`, `diagnostic.json`, et la page `report.html` | modifier le code de l'app, ni le plan, ni `.area/legacy.yaml` |
 | [`area-fix`](#area-fix) | corriger un manque, ou instrumenter une nouvelle feature | le code de l'app, le catalogue, les listes et les events du plan | ajouter une ligne à la liste legacy, ni renommer un event que l'app envoie déjà |
 
 L'ordre habituel est **plan, puis audit, puis correction**, chacun un point à la fois. Revenez ensuite à `area-fix` pour chaque nouvelle feature, et à `area-audit` quand le tracking a beaucoup changé.
@@ -41,7 +41,7 @@ Ce qu'il fait :
 2. **Lit AREA, les sources et le code.** AREA vient du serveur MCP, ou du fichier du registre. Les sources sont les fichiers de `.area/sources/` (un PRD, des notes), avec leurs hashs. Dans le code, il lit la stack, l'adaptateur d'analytics, chaque appel de tracking (tous comptés, puis lus), les mécaniques et les surfaces de l'action cœur.
 3. **Distille `context.yaml` :** l'app, son modèle économique, les objectifs et les questions du propriétaire de l'app.
 4. **Propose, puis demande.** Il ne demande au propriétaire de l'app que ce que le code et les sources ne peuvent pas dire :
-   - l'action cœur, avec sa liste de types ;
+   - l'action cœur, une seule par app, avec sa liste de types ;
    - le moment aha, avec son `aha_version` ;
    - les objectifs de chaque pilier ;
    - les fenêtres ;
@@ -49,14 +49,14 @@ Ce qu'il fait :
 
    Il ne décide jamais seul de l'action cœur ni du moment aha. Quand personne ne répond, il les écrit comme des hypothèses (`validation.by_owner: false`).
 5. **Écrit `plan.yaml` :** chaque mécanique d'AREA, présente ou absente ; les events à condition écartés, avec leur raison ; les listes fermées de l'app ; ses propres events, chacun avec une question. Puis il valide le fichier.
-6. **Écrit `legacy.yaml`, une fois,** quand une app existante adopte AREA. Chaque event que l'app envoie déjà reçoit l'event AREA qu'il remplit, et la correspondance de ses propriétés et de ses valeurs. La liste passe par le validateur d'AREA lui-même.
+6. **Écrit `legacy.yaml`, une fois,** quand une app existante adopte AREA. Quand l'audit a laissé `.area/legacy.draft.yaml`, il valide ce brouillon plutôt que de partir de rien : il vérifie chaque entrée dans le code, la présente au propriétaire de l'app event par event, écrit `.area/legacy.yaml` avec le jour de la validation comme `adopted_at`, et supprime le brouillon. Sans brouillon, il fait correspondre chaque event que l'app envoie déjà à l'event AREA qu'il remplit, avec ses propriétés et ses valeurs. Dans les deux cas, un seul event au plus remplit `core_action_completed`, et la liste passe par le validateur d'AREA lui-même.
 7. **Le catalogue.** Si le code n'a pas de générateur de catalogue, il en propose un : un seul endroit qui définit les events, un `track()` typé, et un script qui écrit le catalogue. Il ne l'impose jamais.
 8. **Contrôle et note.** Il lance `check` et `score`, trie ce qui reste entre « à corriger dans le plan » et « pour `area-fix` », et donne le verdict de chaque pilier.
 
 Références incluses dans le skill :
 - un modèle commenté de `plan.yaml` et de `context.yaml` ;
 - chacune des 14 mécaniques : comment savoir qu'elle est présente, et ses pièges ;
-- comment faire correspondre les events legacy ;
+- comment valider le brouillon de l'audit, et comment faire correspondre les events legacy ;
 - le générateur de catalogue.
 
 ## `area-audit`
@@ -73,17 +73,27 @@ Ce qu'il fait :
    - les mécaniques, chacune avec sa preuve ;
    - les quatre Fondations. Ce qui n'a pas été observé reste `null`, jamais une supposition ;
    - les divergences entre le plan et le code.
-3. **Note** avec `score --inventory … --out .area/audit/diagnostic.json`. Il ajoute ensuite ce que le programme ne peut pas écrire : un résumé, un plan d'action ordonné, les réponses aux questions du propriétaire de l'app, et ses notes (un catalogue tiré du code, des surfaces non tracées, la vérification à l'exécution). Le plan d'action met les Fondations en premier, puis ce qui fait bouger un KPI de référence, puis le reste. Chaque point a son problème, sa correction, du code suggéré et un prompt pour un agent de code.
-4. **Rend la page** avec `area-core report --lang <en|fr>` : `.area/audit/report.html`, une page autonome qui s'ouvre depuis le disque. Elle montre :
+3. **Mappe les events existants,** quand l'app envoie des events et n'a pas de `.area/legacy.yaml`. Il écrit `.area/legacy.draft.yaml`, au format legacy d'AREA :
+   - par rôle, jamais par ressemblance de nom : quel event dit que l'app s'ouvre, que l'action cœur est accomplie, que le moment aha est atteint ;
+   - chaque propriété et chaque valeur rapprochée de son équivalent AREA ;
+   - un seul event au plus pour `core_action_completed`, choisi avec le test d'AREA : un utilisateur qui ne fait que cette action revient-il pour la valeur de l'app ? Les autres candidats prennent leur vrai rôle, une étape vers le moment aha ou `feature_used` ;
+   - un event qui joue un rôle avec un sens faux, par exemple envoyé avant le résultat, n'est pas mappé : c'est un constat ;
+   - la raison de chaque correspondance dans un commentaire YAML.
+
+   Il ne renomme jamais un event, et n'écrit jamais `.area/legacy.yaml` : le propriétaire valide le brouillon avec `area-plan`.
+4. **Note** avec `score --inventory … --out .area/audit/diagnostic.json`. Le score projette le brouillon de lui-même : à côté des verdicts d'aujourd'hui, le diagnostic reçoit ceux qu'aurait l'app avec la correspondance, et les events AREA qui manquent même avec elle ([scoring.md](scoring.md#7-la-projection)). Il ajoute ensuite ce que le programme ne peut pas écrire : un résumé, un plan d'action ordonné, les réponses aux questions du propriétaire de l'app, et ses notes (un catalogue tiré du code, des surfaces non tracées, la vérification à l'exécution). Le plan d'action met les Fondations en premier, puis ce qui fait bouger un KPI de référence, puis le reste. Chaque point a son problème, sa correction, du code suggéré et un prompt pour un agent de code.
+5. **Rend la page** avec `area-core report --lang <en|fr>` : `.area/audit/report.html`, une page autonome qui s'ouvre depuis le disque. Elle montre :
    - le verdict de chaque pilier, avec son KPI de référence et le volume avec lequel il se lit ;
    - le Minimum Viable Tracking et les Fondations ;
+   - avec un brouillon, chaque verdict aujourd'hui et avec la correspondance proposée ;
    - ce qui n'a pas été contrôlé ;
+   - vos events face à AREA : chaque event du catalogue par statut, puis les events AREA qui manquent encore ;
    - les events à corriger et les KPI qui ne peuvent pas être mesurés ;
    - le plan d'action, avec son code et ses prompts ;
    - les questions du propriétaire, les constats, les notes et les divergences.
 
    Le diagnostic est la seule source : la page est rendue à partir de lui, jamais écrite à la main.
-5. **En option, un contrôle à l'exécution.** Avec une build de développement locale, il confirme chaque event dans la vue de debug de l'outil d'analytics (Firebase DebugView, par exemple).
+6. **En option, un contrôle à l'exécution.** Avec une build de développement locale, il confirme chaque event dans la vue de debug de l'outil d'analytics (Firebase DebugView, par exemple).
 
 Un diagnostic dont `unchecked` est vide a lu les Fondations, les surfaces et la sémantique. Quand `unchecked` n'est pas vide, ses verdicts ne valent que pour ce qui a été contrôlé.
 
@@ -106,7 +116,8 @@ Dans les deux modes :
 - **Un seul adaptateur.** Les appels passent par l'unique adaptateur d'analytics de l'app, jamais par des appels au SDK éparpillés dans les écrans.
 - **Depuis le code qui exécute l'action,** pour que chaque surface envoie l'event : un écran, un widget, une action de notification, une extension. Le handler d'un bouton, c'est trop tôt quand le résultat arrive plus tard.
 - **Les bonnes propriétés,** avec des valeurs prises dans les listes fermées.
-- **Les noms legacy conservés.** Un event de la liste legacy garde son nom, et la liste elle-même ne change jamais après `adopted_at`.
+- **Les noms legacy conservés.** Un event de la liste legacy, ou proposé dans le brouillon de l'audit, garde son nom, et la liste elle-même ne change jamais après `adopted_at`. Un event legacy qui remplit `core_action_completed` sans `core_action_type` reçoit la propriété, pas un nouveau nom.
+- **Les versions.** Quand `check` avertit que la ligne de commande, le plugin et la devDependency nomment des versions différentes d'area-core (`versions_differ`), il dit lesquelles au propriétaire de l'app, et la commande qui les aligne.
 - **Avant et après.** Il termine par `check`, `score` et `scan --changed`, et montre les verdicts avant et après.
 
 Références incluses dans le skill :
