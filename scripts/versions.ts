@@ -30,9 +30,16 @@ for (const readme of ['README.md', 'README.fr.md']) {
   }
 }
 
-// The changelog section the release publishes as its notes.
-if (!readFileSync('CHANGELOG.md', 'utf8').split('\n').some((l) => l.startsWith(`## [${version}] - `))) {
-  problems.push(`CHANGELOG.md has no section "## [${version}] - <date>"`);
+// The changelog section the release publishes as its notes, read as release.yml reads it: from its
+// heading to the next heading or the link references. It must say something: the release job runs
+// after npm publish, too late to fail on empty notes.
+const changelog = readFileSync('CHANGELOG.md', 'utf8').split('\n');
+const heading = changelog.findIndex((l) => l.startsWith(`## [${version}] - `));
+if (heading === -1) problems.push(`CHANGELOG.md has no section "## [${version}] - <date>"`);
+else {
+  const next = changelog.findIndex((l, i) => i > heading && (l.startsWith('## [') || (l.startsWith('[') && l.includes(']: '))));
+  const notes = changelog.slice(heading + 1, next === -1 ? undefined : next);
+  if (!notes.some((l) => l.trim())) problems.push(`CHANGELOG.md section ${version} has no notes`);
 }
 
 // Every pinned version in the tracked files (the lockfile names the package by its workspace).
