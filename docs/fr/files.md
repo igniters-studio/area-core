@@ -7,6 +7,7 @@ Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'
 ├── plan.yaml            the tracking plan                       written by area-plan, validated by the owner
 ├── context.yaml         what the code cannot show               written by area-plan
 ├── legacy.yaml          the events sent before AREA, once       written by area-plan, AREA's format
+├── legacy.draft.yaml    the proposed legacy list, until valid   written by area-audit, validated by area-plan
 ├── sources/             the documents the context comes from    a PRD, notes (often a link)
 ├── catalog.json         the events the code defines             generated from the code (or another path)
 └── audit/
@@ -15,7 +16,7 @@ Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'
     └── report.html      the diagnostic as a page                area-core report
 ```
 
-Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.2.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
+Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.3.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. Les fichiers écrits avec les schémas 0.1 et 0.2 restent valides : ce qu'ajoute la 0.3.0 est facultatif. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
 
 ## `plan.yaml`
 
@@ -50,7 +51,7 @@ Les schémas des fichiers propres à area-core sont versionnés avec le package 
 C'est le [format d'AREA](https://github.com/igniters-studio/area-framework/blob/main/spec/fr/mvt.md), écrit une fois quand une app existante adopte AREA :
 
 ```yaml
-area_version: 0.3.0      # the version of AREA at adoption
+area_version: 0.3.1      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends
@@ -67,6 +68,26 @@ events:
 ```
 
 `npx area-core validate legacy` lui applique le validateur d'AREA. `npx area-core check legacy-closure` prouve que la liste est restée fermée ([cli.md](cli.md#check-legacy-closure)).
+
+## `legacy.draft.yaml`
+
+La liste legacy que propose le skill `area-audit`, avant que le propriétaire de l'app la valide. Elle n'existe que tant que l'app n'a pas de `.area/legacy.yaml`.
+
+- **Le format :** celui d'AREA, le même que `legacy.yaml`. Le validateur d'AREA refuse toute clé qu'il ne connaît pas : la raison de chaque correspondance est donc un commentaire YAML.
+- **`adopted_at` :** la date de la proposition. Le skill `area-plan` la remplace par le jour où le propriétaire valide la liste.
+- **Pas de fermeture :** `check legacy-closure` ne la lit pas, et elle ne change aucun statut dans `check`. Une erreur dans la liste est un avertissement (`invalid_legacy_draft`), jamais une erreur.
+- **Qui la lit :** `score`, qui la projette : les verdicts qu'aurait l'app avec la liste ([cli.md](cli.md#la-projection)).
+- **Sa fin :** `area-plan` la présente au propriétaire event par event, écrit `.area/legacy.yaml` avec les entrées validées, et la supprime.
+
+```yaml
+# Proposed by the area-audit skill: not the app's list until the owner validates it (area-plan).
+area_version: 0.3.1
+adopted_at: 2026-12-04            # the day of the proposal
+events:
+  # The core action: saving a run. Sent after the insert succeeds, src/features/workouts/save.ts:42.
+  workout_saved:
+    as: core_action_completed
+```
 
 ## Le catalogue d'events
 
@@ -137,6 +158,9 @@ L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit l
 - le verdict de chaque event AREA ;
 - le verdict de chaque KPI, avec ses raisons ;
 - les events propres à l'app, avec leur question ;
+- `catalog_events` : chaque event du catalogue avec son statut (`area`, `legacy`, `proposed`, `app_defined`, `error`) et l'event AREA qu'il remplit ou remplirait ;
+- `extraction`, quand `area-core catalog` a écrit le catalogue : combien d'appels, d'events et de propriétés il n'a pas pu lire entièrement ;
+- `projection`, tant qu'il existe une liste legacy proposée : le score et les verdicts des piliers qu'elle donnerait, les KPI qu'elle change, et les events AREA attendus qui manquent encore avec elle ;
 - chaque constat des contrôles.
 
 Le skill `area-audit` ajoute `summary`, `action_plan`, `questions` et `notes`. `area-core report` rend le tout en `.area/audit/report.html`, avec les divergences de l'inventaire. Comment chaque verdict est décidé : [scoring.md](scoring.md).

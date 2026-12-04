@@ -14,8 +14,8 @@ value in a real plan.
 
 ```yaml
 # The tracking plan: what the app tracks, and why. Read by `area-core check` and `area-core score`.
-version: 0.2.0                # the version of area-core's plan schema, not of the app
-area_version: 0.3.0           # the AREA version the app follows; area-core 0.2.0 checks against 0.3.0
+version: 0.3.0                # the version of area-core's plan schema, not of the app
+area_version: 0.3.1           # the AREA version the app follows: the one `area-core --version` names
 catalog: .area/catalog.json   # the event catalog the code generates; omit when it is this default path
 adapter:                      # the only paths allowed to import the analytics SDK
   - src/features/analytics    # default when omitted: any folder named analytics
@@ -29,14 +29,18 @@ goals:
   advocacy: Turn happy gardeners into invitations to their friends.
 
 # The action that delivers the app's value, the one the user repeats because they get something
-# out of it. An outcome, never navigation. Several kinds stay ONE event (core_action_completed)
-# told apart by core_action_type: `types` is that closed list, snake_case, the values the code sends.
+# out of it. An outcome, never navigation. ONE core action per app (AREA 0.3.1). Test: does a user
+# who only does this action come back for the app's value? If not, it is a step toward the aha
+# moment, or a feature (feature_used). An action done once or rarely is not a core action.
+# Several kinds count as types only if they bring the same value; they stay ONE event
+# (core_action_completed) told apart by core_action_type: `types` is that closed list, snake_case,
+# the values the code sends. Never one event per type.
 core_action:
   description: The gardener logs a garden task (sowing, watering or harvesting).
   types: [sowing, watering, harvesting]
 
-# A hypothesis, checked against the data after a few weeks. Default: the first completion of the
-# core action. Never the end of onboarding. When aha_moment_reached is about a core action, it
+# ONE aha moment per app. A hypothesis, checked against the data after a few weeks. Default: the
+# first completion of the core action. Never the end of onboarding. When aha_moment_reached is about a core action, it
 # also carries core_action_type.
 aha_moment:
   description: The gardener logs a second task within 7 days of the first.
@@ -66,7 +70,7 @@ windows:
   # period, e.g. "3 days a week". Never before.
 
 # Every mechanic of the registry, present or not (get_framework, section mechanics). The list
-# below is AREA 0.3.0's; if the registry lists another one, the registry wins.
+# below is AREA 0.3.1's; if the registry lists another one, the registry wins.
 # - present: true makes the mechanic's events required.
 # - note: the evidence (a file, an owner's answer). Write one for every absent mechanic too.
 # - skip: only a CONDITIONAL event of a present mechanic whose condition does not hold, with why.
@@ -157,7 +161,7 @@ setup_changes:
 
 ```yaml
 # What the code cannot show, distilled from .area/sources/ and the owner's answers.
-version: 0.2.0
+version: 0.3.0
 app:
   name: Seedling
   platform: both              # ios | android | both, from app.json / app.config and the native folders

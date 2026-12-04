@@ -1,12 +1,13 @@
 # What the audit adds to the diagnostic
 
 `area-core score` writes the deterministic part of `.area/audit/diagnostic.json`: Foundations,
-event and KPI verdicts, the score, the findings of the checks. The audit adds three top-level keys,
-and only those: `summary`, `action_plan`, `questions` (schema: `schemas/diagnostic.schema.json` of
-area-core). Everything `score` wrote stays as it is: to change a verdict, correct the inventory and
-score again. Scoring again rewrites the file, so add the three keys **after** the last `score`.
+event and KPI verdicts, the score, the findings of the checks, and, while the app has a proposed
+legacy list, `projection` and `catalog_events`. The audit adds four top-level keys, and only
+those: `summary`, `action_plan`, `questions` and `notes` (schema: `schemas/diagnostic.schema.json`
+of area-core). Everything `score` wrote stays as it is: to change a verdict, correct the inventory and
+score again. Scoring again rewrites the file, so add the four keys **after** the last `score`.
 
-Add them with a small script that reads the JSON, sets the three keys and writes it back
+Add them with a small script that reads the JSON, sets the four keys and writes it back
 (`node -e` or `jq`), rather than by retyping the file. Then:
 
 ```bash
@@ -17,6 +18,7 @@ npx area-core validate .area/audit/diagnostic.json
 
 One or two sentences for the head of the page: which pillars can be read and which cannot, and
 the one or two causes that matter most. Name the app's own events and surfaces, not generic ones.
+With a projection, say what the proposed mapping would change, and what it leaves missing.
 
 > Runlog can read Activation, Retention and Engagement only partially: the quick-log widget does
 > not send workout_saved, and TestFlight builds send as production. Advocacy cannot be read: the
@@ -46,13 +48,13 @@ Ordered fixes. Each item fixes one cause, which may repair several events or KPI
 | `foundation` | the fix repairs a Foundation |
 | `fix` | the event exists and is wrong, incomplete or misses surfaces |
 | `implement` | the event is missing: a present mechanic, a core event, or an app event a question needs |
-| `document` | nothing to code: list a role in `.area/legacy.yaml`, write a question for an app event, declare a mechanic, add a catalog generator |
+| `document` | nothing to code: validate the proposed mapping (`.area/legacy.draft.yaml`) with `area-plan`, write a question for an app event, declare a mechanic, add a catalog generator |
 
 ### Fields
 
 - `title`: the fix, in the imperative: "Send workout_saved from the quick-log widget".
 - `events`: the AREA events this fix makes correct (the AREA name, even when the app sends a
-  legacy name).
+  legacy or a proposed name).
 - `kpis`: the KPIs whose verdict it improves, by registry id, taken from the diagnostic's `kpis`
   and their `reasons`.
 - `problem`: what is wrong today and what it does to the data, in the app's words.
@@ -90,8 +92,13 @@ Every item says the fix is a proposal. Applying it is the `area-fix` skill's job
 
 - A reset with `trigger: launch` or `other` in the inventory: a `foundation` item, even though the
   identity verdict may read `met`.
-- A role played but not declared (see reading-the-code.md): a `document` item for the legacy list,
-  done through the `area-plan` skill.
+- The proposed mapping: a `document` item that sends the owner to the `area-plan` skill to validate
+  `.area/legacy.draft.yaml`. Rank it with what it moves: when the projection turns a reference KPI
+  from `not_measurable` to `partial` or `measurable`, it comes right after the Foundations.
+- An event left out of the draft because its meaning is wrong: a `fix` item, where the AREA event
+  replaces it.
+- A proposed event that lacks a required property (`core_action_completed` without
+  `core_action_type`): a `fix` item that adds the property, never a rename.
 - A catalog the audit wrote by hand: a `document` item to generate it from the code.
 - An app event with no question in the plan: a `document` item, or removing the event if no
   question justifies it.
@@ -135,7 +142,10 @@ language. The page shows them after the findings, in this order:
 2. **Not traced**: the events whose surfaces could not be traced, and why.
 3. **Limits of the score met**: a reset triggered at launch, mechanics the plan declares that the
    code contradicts.
-4. **Roles played but not declared**, screens declared but not emitted (and the reverse).
+4. **The proposed mapping**: that the audit wrote `.area/legacy.draft.yaml`, how many events it
+   maps, what it would change (from `projection`), the events left out and why. When the app has
+   `.area/legacy.yaml`: the roles played but not listed. Then the screens declared but not emitted
+   (and the reverse).
 5. **Runtime check**: each step passed, failed or not run.
 
 A note never restates a verdict: the page already shows them. Divergences between the plan and the

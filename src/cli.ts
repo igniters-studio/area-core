@@ -13,11 +13,12 @@ import { LEGACY_FILE, validateLegacy } from 'area-framework';
 import { extractCatalog, sameEvents } from './catalog.ts';
 import { checkNames } from './check-names.ts';
 import { checkPlan } from './check-plan.ts';
+import { alignmentFindings } from './alignment.ts';
 import { checkLegacyClosure } from './closure.ts';
 import { inventorySkeleton } from './inventory.ts';
-import { mapCatalog } from './mapping.ts';
+import { mapCatalog, type Mapping } from './mapping.ts';
 import { serve } from './mcp.ts';
-import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, loadProject, readDocument } from './project.ts';
+import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, LEGACY_DRAFT_FILE, loadProject, readDocument } from './project.ts';
 import type { Project } from './project.ts';
 import { AREA_VERSION, registry } from './registry.ts';
 import { appNameOf, changedScreensWithoutTracking, scan } from './scan.ts';
@@ -46,6 +47,8 @@ Options:
   --root <dir>          The app's repo (default: the current folder)
   --catalog <file>      The event catalog (default: the plan's catalog, else .area/catalog.json)
   --inventory <file>    score: an audit's inventory. scan: write the inventory skeleton there
+  --legacy <file>       score: a proposed legacy list to project the score with
+                        (default: .area/legacy.draft.yaml, while .area/legacy.yaml does not exist)
   --out <file>          catalog: the catalog (default .area/catalog.json). score: write the diagnostic there.
                         report: the page (default .area/audit/report.html)
   --sink <call>         catalog: a call that sends an event, name first, properties second (repeatable):
@@ -94,11 +97,29 @@ function runChecks(project: Project, which: string) {
   const catalog = requireCatalog(project);
   const named = checkNames(catalog, project.legacy);
   const mapping = mapCatalog(catalog, project.legacy);
+  const projected = project.projected && { path: project.projected.path, mapping: mapCatalog(catalog, project.projected.legacy) };
   const findings: Finding[] = [...project.findings];
-  if (which === 'all' || which === 'names') findings.push(...named.findings, ...mapping.findings);
+  if (which === 'all' || which === 'names') findings.push(...named.findings, ...mapping.findings, ...projectedFindings(projected, mapping));
   if (which === 'all' || which === 'plan') findings.push(...checkPlan(mapping, named.events, project.plan));
   if (which === 'all' || which === 'legacy-closure') findings.push(...checkLegacyClosure(project.root).findings);
-  return { named, mapping, findings };
+  if (which === 'all') findings.push(...alignmentFindings(project.root));
+  return { named, mapping, projected, findings };
+}
+
+/**
+ * What is wrong in the proposed list (a second fill, an event the app does not send), said as a
+ * warning on that list: it is not the app's list yet, but its projection would count it wrong. Its
+ * codes are its own (proposed_filled_twice…): a fix of the validated list's findings changes the
+ * app's code, while these are settled with the owner when the list is validated.
+ */
+function projectedFindings(projected: { path: string; mapping: Mapping } | undefined, today: Mapping): Finding[] {
+  if (!projected) return [];
+  // A list given with --legacy may be the validated one: what today's mapping says already is not said twice.
+  const known = new Set(today.findings.map((f) => `${f.code}\0${f.subject}\0${f.message}`));
+  const status = projected.path === LEGACY_DRAFT_FILE ? 'not yet validated' : 'projected';
+  return projected.mapping.findings
+    .filter((f) => !known.has(`${f.code}\0${f.subject}\0${f.message}`))
+    .map((f) => ({ ...f, severity: 'warning', code: `proposed_${f.code}`, message: `In ${projected.path}, ${status}: ${f.message}` }));
 }
 
 function check(args: { sub?: string; root: string; catalog?: string; json: boolean }) {
@@ -157,15 +178,31 @@ function printScore(d: Diagnostic) {
     console.log('\nKPIs not fully measurable:');
     for (const k of weak) console.log(`  ${k.id}${k.reference ? ' (reference)' : ''}: ${VERDICT_LABEL[k.verdict]}, ${k.reasons.join('; ')}`);
   }
+  if (d.projection) printProjection(d);
   const c = counts(d.findings);
   console.log(`\nChecks: ${c.errors} error(s), ${c.warnings} warning(s), ${c.review} to review (area-core check for details)`);
 }
 
-function scoreCommand(args: { root: string; catalog?: string; inventory?: string; out?: string; json: boolean }) {
-  const project = loadProject(args.root, { catalog: args.catalog });
-  const { named, mapping, findings } = runChecks(project, 'all');
+function printProjection(d: Diagnostic) {
+  const p = d.projection!;
+  console.log(`\nWith ${p.legacy}, not yet validated:`);
+  console.log(`  Minimum Viable Tracking: ${d.score.mvt.correct}/${d.score.mvt.expected} → ${p.score.mvt.correct}/${p.score.mvt.expected}`);
+  for (const pillar of ['activation', 'retention', 'engagement', 'advocacy'] as const) {
+    const [now, then] = [d.score.pillars[pillar].verdict, p.score.pillars[pillar].verdict];
+    if (now !== then) console.log(`  ${registry.pillars.pillars.find((x) => x.id === pillar)!.name}: ${VERDICT_LABEL[now]} → ${VERDICT_LABEL[then]}`);
+  }
+  const others = p.kpis.filter((k) => !k.reference);
+  if (others.length) console.log(`  ${others.length} other KPI(s) change: ${others.map((k) => `${k.id} ${VERDICT_LABEL[k.verdict]} → ${VERDICT_LABEL[k.projected]}`).join('; ')}`);
+  if (p.missing.length) console.log(`  Still missing: ${p.missing.join(', ')}`);
+}
+
+function scoreCommand(args: { root: string; catalog?: string; inventory?: string; legacy?: string; out?: string; json: boolean }) {
+  const project = loadProject(args.root, { catalog: args.catalog, legacy: args.legacy });
+  const { named, mapping, projected: draft, findings } = runChecks(project, 'all');
   const inventory = args.inventory ? readInventory(args.root, args.inventory) : undefined;
-  const diagnostic = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory, findings });
+  const catalog = project.catalog!;
+  const projected = draft && { ...draft, named: checkNames(catalog, project.projected!.legacy).events };
+  const diagnostic = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory, findings, catalog, projected });
   const errors = validateAgainst('diagnostic', diagnostic);
   if (errors.length) throw new Error(`area-core produced an invalid diagnostic (a bug):\n  ${errors.join('\n  ')}`);
   if (args.out) {
@@ -192,7 +229,8 @@ function validateFiles(files: string[], schema?: string) {
       console.log(`✘ ${file}: ${error ?? 'not found'}`);
       continue;
     }
-    if (!schema && basename(file) === basename(LEGACY_FILE)) {
+    // A legacy list, validated or proposed: AREA's own validator.
+    if (!schema && [basename(LEGACY_FILE), basename(LEGACY_DRAFT_FILE)].includes(basename(file))) {
       const result = validateLegacy(data, registry);
       for (const w of result.warnings) console.log(`! ${file}: ${w}`);
       if (result.errors.length) {
@@ -386,6 +424,7 @@ export async function main(argv: string[]): Promise<number> {
       root: { type: 'string' },
       catalog: { type: 'string' },
       inventory: { type: 'string' },
+      legacy: { type: 'string' },
       out: { type: 'string' },
       diagnostic: { type: 'string' },
       lang: { type: 'string' },
@@ -416,6 +455,7 @@ export async function main(argv: string[]): Promise<number> {
   const fromHere = (path?: string) => (path === undefined ? undefined : resolve(path));
   values.catalog = fromHere(values.catalog);
   values.inventory = fromHere(values.inventory);
+  values.legacy = fromHere(values.legacy);
   values.out = fromHere(values.out);
   values.diagnostic = fromHere(values.diagnostic);
   switch (command) {
@@ -424,7 +464,7 @@ export async function main(argv: string[]): Promise<number> {
     case 'check':
       return check({ sub: rest[0], root, catalog: values.catalog, json: values.json });
     case 'score':
-      return scoreCommand({ root, catalog: values.catalog, inventory: values.inventory, out: values.out, json: values.json });
+      return scoreCommand({ root, catalog: values.catalog, inventory: values.inventory, legacy: values.legacy, out: values.out, json: values.json });
     case 'validate':
       if (values.examples) return validateExamples();
       if (rest[0] === 'legacy') return validateFiles([rest[1] ?? join(root, LEGACY_FILE)]);

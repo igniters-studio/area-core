@@ -7,6 +7,7 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
 ├── plan.yaml            the tracking plan                       written by area-plan, validated by the owner
 ├── context.yaml         what the code cannot show               written by area-plan
 ├── legacy.yaml          the events sent before AREA, once       written by area-plan, AREA's format
+├── legacy.draft.yaml    the proposed legacy list, until valid   written by area-audit, validated by area-plan
 ├── sources/             the documents the context comes from    a PRD, notes (often a link)
 ├── catalog.json         the events the code defines             generated from the code (or another path)
 └── audit/
@@ -15,7 +16,7 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
     └── report.html      the diagnostic as a page                area-core report
 ```
 
-The schemas of area-core's own files are versioned with the package (`0.2.0` today). Each file carries its schema version in `version`. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
+The schemas of area-core's own files are versioned with the package (`0.3.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 and 0.2 stay valid: what 0.3.0 adds is optional. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
 
 ## `plan.yaml`
 
@@ -50,7 +51,7 @@ The schemas of area-core's own files are versioned with the package (`0.2.0` tod
 This is [AREA's format](https://github.com/igniters-studio/area-framework/blob/main/spec/mvt.md#adopting-area-in-an-existing-app), written once when an existing app adopts AREA:
 
 ```yaml
-area_version: 0.3.0      # the version of AREA at adoption
+area_version: 0.3.1      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends
@@ -67,6 +68,26 @@ events:
 ```
 
 `npx area-core validate legacy` runs AREA's validator on it. `npx area-core check legacy-closure` proves it stayed closed ([cli.md](cli.md#check-legacy-closure)).
+
+## `legacy.draft.yaml`
+
+The legacy list the `area-audit` skill proposes, before the owner validates it. It exists only while the app has no `.area/legacy.yaml`.
+
+- **The format:** AREA's, the same as `legacy.yaml`. AREA's validator refuses any key it does not know, so the reason of each mapping is a YAML comment.
+- **`adopted_at`:** the day of the proposal. The `area-plan` skill replaces it with the day the owner validates the list.
+- **Not closed:** `check legacy-closure` does not read it, and it changes no status in `check`. A mistake in it is a warning (`invalid_legacy_draft`), never an error.
+- **What reads it:** `score`, which projects it: the verdicts the app would get with the list ([cli.md](cli.md#the-projection)).
+- **Its end:** `area-plan` presents it to the owner event by event, writes `.area/legacy.yaml` with the validated entries, and deletes it.
+
+```yaml
+# Proposed by the area-audit skill: not the app's list until the owner validates it (area-plan).
+area_version: 0.3.1
+adopted_at: 2026-12-04            # the day of the proposal
+events:
+  # The core action: saving a run. Sent after the insert succeeds, src/features/workouts/save.ts:42.
+  workout_saved:
+    as: core_action_completed
+```
 
 ## The event catalog
 
@@ -137,6 +158,9 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 - the verdict of each AREA event;
 - the verdict of each KPI, with its reasons;
 - the app's own events, with their question;
+- `catalog_events`: every event of the catalog with its status (`area`, `legacy`, `proposed`, `app_defined`, `error`) and the AREA event it fills or would fill;
+- `extraction`, when `area-core catalog` wrote the catalog: how many calls, events and properties it could not fully read;
+- `projection`, while there is a proposed legacy list: the score and the pillar verdicts it would give, the KPIs it changes, and the expected AREA events still missing with it;
 - every finding of the checks.
 
 The `area-audit` skill adds `summary`, `action_plan`, `questions` and `notes`. `area-core report` renders the whole as `.area/audit/report.html`, with the divergences of the inventory. How each verdict is decided: [scoring.md](scoring.md).

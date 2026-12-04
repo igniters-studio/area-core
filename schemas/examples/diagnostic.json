@@ -1,11 +1,11 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "generated_at": "2026-12-02T09:05:00.000Z",
   "tool": {
     "name": "area-core",
     "version": "0.2.0"
   },
-  "area_version": "0.3.0",
+  "area_version": "0.3.1",
   "aha_version": "second-run-7d",
   "basis": "inventory",
   "unchecked": [],
@@ -664,6 +664,125 @@
       "question": null
     }
   ],
+  "catalog_events": [
+    {
+      "name": "app_opened",
+      "status": "area",
+      "fills": "app_opened"
+    },
+    {
+      "name": "aha_moment_reached",
+      "status": "area",
+      "fills": "aha_moment_reached"
+    },
+    {
+      "name": "workout_saved",
+      "status": "legacy",
+      "fills": "core_action_completed"
+    },
+    {
+      "name": "onboarding_started",
+      "status": "area",
+      "fills": "onboarding_started"
+    },
+    {
+      "name": "onboarding_completed",
+      "status": "area",
+      "fills": "onboarding_completed"
+    },
+    {
+      "name": "permission_granted",
+      "status": "area",
+      "fills": "permission_granted"
+    },
+    {
+      "name": "permission_denied",
+      "status": "area",
+      "fills": "permission_denied"
+    },
+    {
+      "name": "notification_opened",
+      "status": "area",
+      "fills": "notification_opened"
+    },
+    {
+      "name": "paywall_shown",
+      "status": "app_defined",
+      "fills": null
+    },
+    {
+      "name": "ShareTapped",
+      "status": "proposed",
+      "fills": "invite_shared"
+    },
+    {
+      "name": "streak_lost",
+      "status": "app_defined",
+      "fills": null,
+      "unreferenced": true
+    }
+  ],
+  "extraction": {
+    "tool": "area-core 0.4.0",
+    "unresolved": 1,
+    "unreferenced": 1,
+    "untyped": 2
+  },
+  "projection": {
+    "legacy": ".area/legacy.proposed.yaml",
+    "score": {
+      "mvt": {
+        "correct": 4,
+        "expected": 9
+      },
+      "pillars": {
+        "activation": {
+          "reference_kpi": "activation_rate",
+          "verdict": "partial",
+          "measurable": 0,
+          "partial": 4,
+          "not_measurable": 0,
+          "not_applicable": 1
+        },
+        "retention": {
+          "reference_kpi": "core_retention",
+          "verdict": "partial",
+          "measurable": 0,
+          "partial": 4,
+          "not_measurable": 0,
+          "not_applicable": 0
+        },
+        "engagement": {
+          "reference_kpi": "core_usage_rate",
+          "verdict": "partial",
+          "measurable": 0,
+          "partial": 3,
+          "not_measurable": 0,
+          "not_applicable": 2
+        },
+        "advocacy": {
+          "reference_kpi": "advocacy_intent_rate",
+          "verdict": "partial",
+          "measurable": 0,
+          "partial": 1,
+          "not_measurable": 1,
+          "not_applicable": 10
+        }
+      }
+    },
+    "kpis": [
+      {
+        "id": "advocacy_intent_rate",
+        "pillar": "advocacy",
+        "reference": true,
+        "verdict": "not_measurable",
+        "projected": "partial"
+      }
+    ],
+    "missing": [
+      "satisfaction_prompt_answered"
+    ]
+  },
   "findings": [
     {
       "severity": "error",

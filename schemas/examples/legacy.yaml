@@ -1,4 +1,4 @@
-area_version: 0.3.0
+area_version: 0.3.1
 adopted_at: 2026-11-01
 events:
   workout_saved:

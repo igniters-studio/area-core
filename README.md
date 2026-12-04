@@ -4,7 +4,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.2.0` · AREA `0.3.0` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
+`v0.4.0` · AREA `0.3.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
 
 React Native and Expo first. It comes in three parts:
 
@@ -15,7 +15,7 @@ React Native and Expo first. It comes in three parts:
   - checks that the legacy list stays closed.
 - **Three skills**, in the Agent Skills format:
   - `area-plan` writes the tracking plan;
-  - `area-audit` reads the code and writes the diagnostic;
+  - `area-audit` reads the code, proposes how the events the app already sends map to AREA, and writes the diagnostic;
   - `area-fix` turns the recommendations into code.
 - **A read-only MCP server**, `area-core mcp`. It serves the AREA registry and its naming check to any agent.
 
@@ -40,7 +40,7 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.3.0 …` | `yarn dlx @igniters/area-core@0.3.0 …` | `pnpm dlx @igniters/area-core@0.3.0 …` | `bunx @igniters/area-core@0.3.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.4.0 …` | `yarn dlx @igniters/area-core@0.4.0 …` | `pnpm dlx @igniters/area-core@0.4.0 …` | `bunx @igniters/area-core@0.4.0 …` |
 
 **In Claude Code**, as a plugin. It brings the skills, the MCP server and an optional warning:
 
@@ -53,7 +53,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **For another agent**:
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes @igniters/area-core@0.3.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.4.0 mcp`, over stdio.
 
 ## The files of an app
 
@@ -64,6 +64,7 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
 | `.area/plan.yaml` | The tracking plan, in the AREA sense. See the list below | `area-plan`, validated by the owner |
 | `.area/context.yaml` | What the code cannot show: the app, its business model, the owner's objectives and questions, and the sources it was distilled from | `area-plan` |
 | `.area/legacy.yaml` | The events the app already sent when it adopted AREA, in [AREA's format](https://github.com/igniters-studio/area-framework/blob/main/spec/mvt.md#adopting-area-in-an-existing-app) | `area-plan`, once |
+| `.area/legacy.draft.yaml` | The same list, proposed by the audit and not validated yet. `score` projects it; it is not closed | `area-audit`, validated by `area-plan` |
 | `.area/sources/` | The documents the context comes from, a PRD for example | the owner |
 | `.area/catalog.json` | The event catalog: the events and properties the code defines | the app's generator, else `area-core catalog` |
 | `.area/audit/inventory.json` | What the code does: facts only, never a verdict | `area-core scan`, then `area-audit` |
@@ -79,7 +80,7 @@ The tracking plan (`.area/plan.yaml`) holds:
 - the app's own closed lists;
 - the app's own events, each with the question it answers.
 
-The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.2.0` today.
+The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.3.0` today; files of 0.1 and 0.2 stay valid.
 
 ### The event catalog
 
@@ -116,6 +117,8 @@ area-core mcp                                 Serve the AREA registry over MCP (
 ```
 
 Every command takes `--root <dir>` (the app, by default the current folder) and `--json`.
+
+The full `check`, and `score`, also warn (`versions_differ`) when the command line, the area-core plugin installed for the app and its exact devDependency name different versions of area-core. The warning says how to align them, and never fails.
 
 Exit codes:
 - `0`: no check found an error. Warnings and items to review do not fail.
@@ -188,6 +191,8 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 
 A legacy event counts as the AREA event it fills. When it lacks a required property, the KPIs that need that property are `partial`.
 
+While the app has no `.area/legacy.yaml`, `score` reads the audit's proposed list, `.area/legacy.draft.yaml`, and adds a projection: the score and the pillar verdicts the app would get with it, the KPIs it changes, and the AREA events still missing even with it. `--legacy <file>` projects another list. Today's verdicts stay as they are; the page of `area-core report` shows both.
+
 From the catalog and the plan alone, the diagnostic says what it could not check in `unchecked`: the Foundations, the surfaces, the semantics. The `area-audit` skill reads the code to fill them in. It then adds the summary, the action plan and the answers to the owner's questions.
 
 The whole score is public: there is no hidden part.
@@ -219,7 +224,7 @@ Reasoning stays with the agent: which mechanics a feature has, and what to name 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.3.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.4.0", "mcp"] } } }
 ```
 
 ## Contributing

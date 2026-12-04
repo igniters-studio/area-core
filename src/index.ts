@@ -6,6 +6,7 @@ export type { CatalogStats, ExtractOptions, ExtractResult, Extraction, Unresolve
 export { checkNames } from './check-names.ts';
 export type { NamedEvent, NamesResult } from './check-names.ts';
 export { checkPlan, propertyFindings } from './check-plan.ts';
+export { alignmentFindings, declaredVersion, pluginVersions } from './alignment.ts';
 export { checkLegacyClosure, compareLegacy } from './closure.ts';
 export type { ClosureResult } from './closure.ts';
 export { inventorySkeleton } from './inventory.ts';
@@ -16,7 +17,7 @@ export { expectations, mechanicStates } from './mvt.ts';
 export type { Expectation, MechanicState } from './mvt.ts';
 export { checkEventName, checkPropertyName, checkValue } from './naming.ts';
 export type { NameIssue } from './naming.ts';
-export { loadProject, CONTEXT_FILE, DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, LEGACY_FILE, PLAN_FILE } from './project.ts';
+export { loadProject, CONTEXT_FILE, DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, LEGACY_DRAFT_FILE, LEGACY_FILE, PLAN_FILE } from './project.ts';
 export type { Project } from './project.ts';
 export { AREA_VERSION } from './registry.ts';
 export { changedScreensWithoutTracking, scan } from './scan.ts';

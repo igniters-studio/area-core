@@ -1,0 +1,78 @@
+# Changelog
+
+Every version of area-core, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+the versions follow [Semantic Versioning](https://semver.org/). The release workflow publishes the section of a
+version as the notes of its GitHub release, and refuses a tag whose version has no section here.
+
+## [Unreleased]
+
+## [0.4.0] - 2026-12-04
+
+### Added
+
+- **A proposed mapping of the events an app already sends**, `.area/legacy.draft.yaml`. The `area-audit` skill
+  writes it by role, never by name, in AREA's legacy format with its reasons as comments; the `area-plan` skill
+  validates it with the owner event by event, writes `.area/legacy.yaml` and deletes the draft. Nothing is renamed.
+- **The score with the proposed mapping.** While the app has no `.area/legacy.yaml`, `area-core score` reads the
+  draft and adds `projection` to the diagnostic: the score, the pillar verdicts and the KPIs the mapping would
+  change, and the AREA events still missing with it. `--legacy <file>` projects any list.
+- **Every catalog event in the diagnostic**, `catalog_events`, with its status (`area`, `legacy`, `proposed`,
+  `app_defined`, `error`), and `extraction`, what `area-core catalog` could not read.
+- **The report** shows each pillar today and with the proposed mapping, a section "Your events against AREA"
+  that ends with what the app really lacks, and a banner for an extracted catalog.
+- **One version per app**: `check` and `score` warn (`versions_differ`) when the command line, the area-core
+  plugin installed for the app and its devDependency name different versions. It never fails a check.
+- `area-core validate` checks `.area/legacy.draft.yaml` with AREA's validator.
+- **A GitHub release for each version**, with its section of this changelog as notes.
+
+### Changed
+
+- **AREA 0.3.1**: one core action per app, its types told apart by `core_action_type` in one event, and one aha
+  moment. The skills apply AREA's test to pick the core action.
+- The schemas of the plan, context, inventory and diagnostic move to `0.3.0`; files of 0.1 and 0.2 stay valid.
+
+### Fixed
+
+- **The version line of the README** (English and French) names the version of `package.json` and the pinned
+  AREA version. `scripts/versions.ts` checks it, with the changelog section of the version.
+
+## [0.3.0] - 2026-12-04
+
+### Added
+
+- **`area-core catalog`** extracts the event catalog from an app's TypeScript and JavaScript, for apps that have
+  none. It follows wrappers to the SDK calls (Firebase, Mixpanel, Amplitude, PostHog, Segment, or an in-house SDK
+  with `--sink`), reads names and closed lists from the code, and lists what it cannot read, never guessing.
+- **`catalog --check`** fails once the catalog no longer matches the code.
+- **`scan --inventory`** reads where each event is sent from, and the events no code calls.
+- The `area-audit` skill runs `catalog` when the app has no catalog.
+
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- **`area-core report`** renders the diagnostic as a self-contained HTML page, in English or French. It replaces
+  the `report.md` the `area-audit` skill wrote.
+
+### Changed
+
+- **The plugin lives in `plugin/`**, apart from the package: Claude Code installs nothing for it, whatever the
+  app's package manager. The skills run the app's own `area-core` when it has one, `npx` otherwise.
+- **One version everywhere**: `scripts/versions.ts` checks the package, the plugin, the marketplace and every
+  pinned command.
+
+## [0.1.0] - 2026-12-03
+
+### Added
+
+- **The `area-core` command line**: naming checks, Minimum Viable Tracking, KPI verdicts by AREA's rules, and the
+  closure of the legacy list.
+- **The skills** `area-plan`, `area-audit` and `area-fix`.
+- **A read-only MCP server** over the AREA registry.
+- Published on npm as `@igniters/area-core`, with provenance.
+
+[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/igniters-studio/area-core/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/igniters-studio/area-core/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/igniters-studio/area-core/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/igniters-studio/area-core/releases/tag/v0.1.0

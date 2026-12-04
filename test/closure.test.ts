@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { checkLegacyClosure } from '../src/closure.ts';
 import { commitAt, git, tempRepo } from './helpers.ts';
 
-const LIST = `area_version: 0.3.0
+const LIST = `area_version: 0.3.1
 adopted_at: 2026-11-01
 events:
   workout_saved:

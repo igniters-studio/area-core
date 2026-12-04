@@ -1,6 +1,6 @@
 # Getting started
 
-This guide takes an app from no AREA at all to a tracking plan, a first score, and checks that keep it right. It covers a new app and an existing one. The [AREA Framework](https://github.com/igniters-studio/area-framework) itself is not explained here: read its README first if the four pillars, the core action and the aha moment are new to you.
+This guide takes an app from no AREA at all to a tracking plan, a first score, and checks that keep it right. It covers a new app and an existing one; an app that already tracks can take the [short path in four steps](#an-existing-app-in-four-steps). The [AREA Framework](https://github.com/igniters-studio/area-framework) itself is not explained here: read its README first if the four pillars, the core action and the aha moment are new to you.
 
 ## 1. Install
 
@@ -10,9 +10,9 @@ In the app's repo, as a development dependency pinned to an exact version, so ev
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.3.0 …` | `yarn dlx @igniters/area-core@0.3.0 …` | `pnpm dlx @igniters/area-core@0.3.0 …` | `bunx @igniters/area-core@0.3.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.4.0 …` | `yarn dlx @igniters/area-core@0.4.0 …` | `pnpm dlx @igniters/area-core@0.4.0 …` | `bunx @igniters/area-core@0.4.0 …` |
 
-Then check it: `area-core --version` prints `area-core 0.2.0 (AREA 0.3.0)`. The examples of these guides write `npx area-core`: use the form of your package manager.
+Then check it: `area-core --version` prints `area-core <version> (AREA 0.3.1)`. The examples of these guides write `npx area-core`: use the form of your package manager.
 
 In Claude Code, add the plugin too. It does not depend on the app's package manager: it calls the command line through `npx`, which comes with Node. It brings the three skills, the MCP server and the optional warning on changed screens:
 
@@ -55,7 +55,7 @@ npx area-core validate .area/plan.yaml
 
 ### An existing app: the legacy list
 
-An app that already sends events never renames them. Renaming would cut every series its dashboards read. Instead, at adoption, it lists them once in `.area/legacy.yaml`: each existing event, the AREA event it fills, and how its properties and values map to AREA's. `area-plan` writes this list in the same run as the plan.
+An app that already sends events never renames them. Renaming would cut every series its dashboards read. Instead, at adoption, it lists them once in `.area/legacy.yaml`: each existing event, the AREA event it fills, and how its properties and values map to AREA's. The `area-audit` skill proposes this list in `.area/legacy.draft.yaml`; `area-plan` goes through it with you, event by event, writes `.area/legacy.yaml` and deletes the draft. Without a draft, `area-plan` writes the list in the same run as the plan.
 
 From then on:
 
@@ -104,6 +104,29 @@ Each fix ends with `check` and `score`, before and after. Then two habits keep t
 
 - **In CI**, run `npx area-core check`. It fails the build on an error. See [cli.md](cli.md#in-ci).
 - **In Claude Code**, the plugin's Stop hook warns at the end of a turn when a changed screen adds interaction without any tracking call. It never blocks. The plugin option `analytics_guard` turns it off.
+
+## An existing app, in four steps
+
+An app that already tracks usually sends most of what AREA expects, under its own names. Scored as it is, those events count as missing. This path proposes the mapping first, shows what it would change, and renames nothing.
+
+1. **The catalog**, extracted from the code when the app has no generator:
+
+   ```bash
+   npx area-core catalog
+   ```
+
+2. **The audit maps the existing events.** In Claude Code, ask *"Audit the tracking of this app"*. The `area-audit` skill reads the code and writes `.area/legacy.draft.yaml`: for each event the app sends, the AREA event it would fill, by role and never by name, with the reason in a comment.
+3. **The score shows today and with the mapping.**
+
+   ```bash
+   npx area-core score
+   npx area-core report   # the same, as a page: .area/audit/report.html
+   ```
+
+   Below today's verdicts, `score` prints those the app would get with the draft, and the AREA events still missing even with it. The page shows both side by side, and lists your events against AREA ([cli.md](cli.md#the-projection)).
+4. **`area-plan` validates the mapping.** Ask *"Write the AREA tracking plan of this app"*. The skill goes through the draft with you, event by event, writes `.area/legacy.yaml` with today as its adoption date, and deletes the draft. From then on, the mapped events count as the AREA events they fill, and the list is closed.
+
+Then fix what is still missing with `area-fix`, as in [step 6](#6-fix-then-keep-it-right).
 
 ## Where things are
 

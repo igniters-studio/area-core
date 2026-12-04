@@ -1,7 +1,9 @@
 name: Release
 
-# Publishes area-core to npm, with provenance, when a version tag (v0.1.0…) is pushed. The tag must
-# match package.json, and the plugin's version and pinned npx commands must follow it.
+# Publishes area-core to npm, with provenance, when a version tag (v0.1.0…) is pushed, then creates
+# the tag's GitHub release with its section of CHANGELOG.md as notes. The tag must match
+# package.json, and the plugin's version, the READMEs, the changelog and the pinned npx commands must
+# follow it.
 # Authenticates by npm trusted publishing (OIDC), with no token: the trusted publisher of area-core
 # on npmjs.com names this repository and this file, release.yml, and must allow npm publish.
 
@@ -11,11 +13,13 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +30,7 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: corepack enable
       - run: yarn install --immutable
-      - name: The tag, the package, the plugin and every pinned command name one version
+      - name: The tag, the package, the plugin, the READMEs, the changelog and every pinned command name one version
         run: node scripts/versions.ts --tag "$GITHUB_REF_NAME"
       - run: yarn check
       - name: Publish on npm
@@ -47,3 +51,38 @@ jobs:
           done
           echo "::error::npm publish ended, but @igniters/area-core@$VERSION does not answer on the registry after 15 minutes"
           exit 1
+
+  # Apart from publish, so that only this job, which installs and runs nothing of the repository's
+  # dependencies, can write to the repository.
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the GitHub release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "The release $GITHUB_REF_NAME already exists"
+            exit 0
+          fi
+          # The version's section of CHANGELOG.md, without its heading, up to the next version or the
+          # link references. No regular expression: mawk, the runner's awk, reads the same as any other.
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { f = 1; next }
+            index($0, "## [") == 1 || (substr($0, 1, 1) == "[" && index($0, "]: ") > 0) { if (f) exit }
+            f
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no notes for $VERSION"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "area-core $VERSION" --notes-file notes.md --latest
+          gh release view "$GITHUB_REF_NAME" --json url --jq .url

@@ -7,7 +7,7 @@ every mechanic of the registry, present or not, with a `note` that gives the evi
 This page says how to decide, in a React Native / Expo codebase, and what goes wrong. It does not
 list events' properties or closed lists: read them in the registry (`get_framework` section
 `mechanics`, then `candidate_events` with the present mechanics). The mechanics below are AREA
-0.3.0's; if the registry lists another one, the registry wins and this page is out of date.
+0.3.1's; if the registry lists another one, the registry wins and this page is out of date.
 
 ## How to decide
 
@@ -21,7 +21,7 @@ list events' properties or closed lists: read them in the registry (`get_framewo
   distributed: ask. A divergence between the answer and the code goes in the report.
 - **Skips are for conditions, not for convenience.** Only an event whose registry entry has a
   `condition` can be skipped, and only when that condition does not hold for this app. In AREA
-  0.3.0 those are the onboarding steps and the two referral steps (code, link); the registry says
+  0.3.1 those are the onboarding steps and the two referral steps (code, link); the registry says
   which. An unwanted event of a present mechanic is not skipped: the mechanic is present, so it
   is required.
 - **The pillars all stay.** Advocacy is measurable only with a satisfaction question, an NPS or an

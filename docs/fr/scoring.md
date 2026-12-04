@@ -74,6 +74,17 @@ Chaque pilier reçoit deux choses :
 
 Aucun nombre unique ne fusionne les piliers. Un pilier qui ne peut pas être lu n'est pas compensé par un autre.
 
+## 7. La projection
+
+Une app qui tracke déjà envoie souvent les events qu'attend AREA sous ses propres noms. Tant qu'aucune liste legacy ne dit quel rôle joue chacun, ils comptent comme `missing`. Le skill `area-audit` propose cette liste dans `.area/legacy.draft.yaml`, et le propriétaire la valide ensuite avec `area-plan`. En attendant, `score` montre les deux :
+
+- **Quand :** l'app a un `.area/legacy.draft.yaml` et pas de `.area/legacy.yaml`, ou `--legacy <file>` nomme une liste.
+- **Comment :** la liste passe d'abord par le validateur d'AREA ; une liste qu'il refuse donne un avertissement et aucune projection. Puis chaque règle ci-dessus s'applique une seconde fois, avec cette liste comme liste legacy. Le catalogue, le plan et l'inventaire restent les mêmes.
+- **Ce qu'elle donne** (`projection` dans le diagnostic) : le Minimum Viable Tracking et le verdict de chaque pilier avec la liste, les KPI dont le verdict change, et les events AREA attendus qui manquent encore avec elle.
+- **Ce qu'elle ne fait jamais :** remplacer les verdicts d'aujourd'hui. Le score, les events et les KPI du diagnostic restent ceux de l'app telle qu'elle est ; la projection se place à côté.
+
+Un event mappé est jugé comme tout event legacy. Un event mappé vers `core_action_completed` qui n'envoie pas `core_action_type` rend `core_action_completed` `incomplete`, et `partial` les KPI qui ont besoin de cette propriété : la projection le dit avant que le propriétaire ait rien validé.
+
 ## Ce que veut dire `unchecked`
 
 | Listé | Parce que | Alors |
