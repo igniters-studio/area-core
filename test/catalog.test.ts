@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { extractCatalog, sameEvents } from '../src/catalog.ts';
+import { validateAgainst } from '../src/schemas.ts';
+import type { Catalog, Inventory } from '../src/types.ts';
+import { ROOT } from './helpers.ts';
+
+const LEGACY_APP = fileURLToPath(new URL('./fixtures/legacy-app/', import.meta.url));
+const cli = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'src/cli.ts'), ...args], { encoding: 'utf8' });
+const event = (catalog: Catalog, name: string) => catalog.events.find((e) => e.name === name);
+
+/** An app in a temporary folder (no git: every code file is read). */
+function app(files: Record<string, string>, dependencies: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'area-core-catalog-'));
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', dependencies }));
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  }
+  return dir;
+}
+
+test('catalog: names resolved through wrappers, constant maps, enums and re-exports', () => {
+  const { catalog, stats } = extractCatalog(LEGACY_APP);
+  assert.deepEqual(
+    catalog.events.map((e) => e.name),
+    ['app_opened', 'app_rated', 'first_run', 'paywall_viewed', 'screen_viewed', 'shoe_added', 'shoe_retired'],
+  );
+  // trackEvent → mixpanel.track, and the class adapter's log → trackEvent.
+  assert.equal(stats.wrappers, 2);
+  assert.deepEqual(stats.providers, { mixpanel: { found: 7, resolved: 6, unresolved: 1 } });
+  assert.deepEqual(catalog.extraction.sources.app_rated, [{ file: 'app/(tabs)/index.tsx', line: 14 }]);
+  assert.deepEqual(validateAgainst('catalog', catalog), []);
+});
+
+test('catalog: properties, their types, the values the code fixes and whether they are required', () => {
+  const { catalog } = extractCatalog(LEGACY_APP);
+  assert.deepEqual(event(catalog, 'paywall_viewed')!.params, [
+    { name: 'category', type: 'string', required: true, enum: ['paywall'] },
+    // The parameter's type: a union of literals in another file.
+    { name: 'source', type: 'string', required: true, enum: ['onboarding', 'settings'] },
+  ]);
+  // (typeof SCREENS)[number]: the values of the constant list.
+  assert.deepEqual(event(catalog, 'screen_viewed')!.params, [{ name: 'screen_name', type: 'string', required: true, enum: ['home', 'settings', 'shoe_detail'] }]);
+  assert.deepEqual(event(catalog, 'shoe_added')!.params, [
+    { name: 'brand', type: 'string', required: true },
+    { name: 'category', type: 'string', required: true, enum: ['shoes'] },
+    { name: 'is_first', type: 'boolean', required: true },
+  ]);
+  // A number seen in the code closes no list.
+  assert.deepEqual(event(catalog, 'app_rated')!.params, [{ name: 'stars', type: 'number', required: true }]);
+  // A conditional name gives both events; a conditional spread gives an optional property.
+  for (const name of ['first_run', 'app_opened']) assert.deepEqual(event(catalog, name)!.params, [{ name: 'cohort', type: 'string', required: false, enum: ['new'] }]);
+});
+
+test('catalog: a helper only a test calls is unreferenced, a computed name is listed, never guessed', () => {
+  const { catalog, unfollowed } = extractCatalog(LEGACY_APP);
+  assert.deepEqual(catalog.extraction.unreferenced, ['shoe_retired']);
+  assert.deepEqual(catalog.extraction.unresolved, [{ file: 'lib/analytics/track.ts', line: 24, reason: 'name', code: '`experiment_${variant}`' }]);
+  // A tracker from an unknown package is not followed, but it is pointed out.
+  assert.deepEqual(unfollowed, [{ file: 'app/settings.tsx', line: 10, callee: 'tracker.track' }]);
+});
+
+test('catalog: --sink follows a call area-core does not know', () => {
+  const { catalog, stats, unfollowed } = extractCatalog(LEGACY_APP, { sinks: ['tracker.track'] });
+  assert.deepEqual(event(catalog, 'settings_opened')!.params, [{ name: 'from', type: 'string', required: true, enum: ['tab'] }]);
+  assert.deepEqual(stats.providers['--sink tracker.track'], { found: 1, resolved: 1, unresolved: 0 });
+  assert.deepEqual(unfollowed, []);
+});
+
+test('catalog: Firebase in both styles, PostHog, and a local object filled in place', () => {
+  const dir = app(
+    {
+      'src/a.ts': `import analytics from '@react-native-firebase/analytics';
+export const a = () => analytics().logEvent('run_saved', { distance: 5, unit: 'km' });`,
+      'src/b.ts': `import { getAnalytics, logEvent } from 'firebase/analytics';
+export const b = () => logEvent(getAnalytics(), 'run_shared', { channel: 'link' });`,
+      'src/c.tsx': `import { usePostHog } from 'posthog-react-native';
+export function C({ plan }: { plan: 'free' | 'pro' }) {
+  const posthog = usePostHog();
+  const props: Record<string, string> = { plan };
+  if (plan === 'pro') props.badge = 'gold';
+  posthog.capture('plan_viewed', props);
+  return null;
+}`,
+    },
+    { '@react-native-firebase/analytics': '*', 'posthog-react-native': '*' },
+  );
+  const { catalog, stats } = extractCatalog(dir);
+  assert.deepEqual(Object.keys(stats.providers).sort(), ['firebase', 'posthog']);
+  assert.deepEqual(event(catalog, 'run_saved')!.params, [
+    { name: 'distance', type: 'number', required: true },
+    { name: 'unit', type: 'string', required: true, enum: ['km'] },
+  ]);
+  assert.deepEqual(event(catalog, 'run_shared')!.params, [{ name: 'channel', type: 'string', required: true, enum: ['link'] }]);
+  assert.deepEqual(event(catalog, 'plan_viewed')!.params, [
+    { name: 'badge', type: 'string', required: false, enum: ['gold'] },
+    { name: 'plan', type: 'string', required: true, enum: ['free', 'pro'] },
+  ]);
+});
+
+test('catalog: a property typed by an interface follows the classes that implement it; a type never shown is listed', () => {
+  const dir = app(
+    {
+      'src/provider.ts': `export interface Provider { track(event: string, props?: Record<string, unknown>): void }`,
+      'src/mixpanel.ts': `import { Mixpanel } from 'mixpanel-react-native';
+import type { Provider } from './provider';
+export class MixpanelProvider implements Provider {
+  private instance = new Mixpanel('t', false);
+  track(event: string, props?: Record<string, unknown>) { this.instance.track(event, props); }
+}`,
+      'src/console.ts': `import type { Provider } from './provider';
+export class ConsoleProvider implements Provider { track(event: string) { console.log(event); } }`,
+      'src/analytics.ts': `import type { Provider } from './provider';
+import { ConsoleProvider } from './console';
+class Analytics {
+  private provider: Provider = new ConsoleProvider();
+  track(event: string, props?: Record<string, unknown>) { this.provider.track(event, props); }
+}
+export const analytics = new Analytics();`,
+      'src/screen.tsx': `import { analytics } from './analytics';
+export function Screen({ streak }: { streak: number }) {
+  analytics.track('feature_used', { feature_name: 'streak_pill', streak, day: getDay() });
+  return null;
+}`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog, stats } = extractCatalog(dir);
+  assert.equal(stats.wrappers, 2);
+  assert.deepEqual(event(catalog, 'feature_used')!.params, [
+    { name: 'day', type: 'string', required: true },
+    { name: 'feature_name', type: 'string', required: true, enum: ['streak_pill'] },
+    { name: 'streak', type: 'number', required: true },
+  ]);
+  assert.deepEqual(catalog.extraction.untyped, { feature_used: ['day'] });
+});
+
+test('catalog: a property read from an object-typed parameter takes the type of its member', () => {
+  const dir = app(
+    {
+      'src/types.ts': `export const KINDS = { a: 'alpha', b: 'beta' } as const;
+export type Kind = (typeof KINDS)[keyof typeof KINDS];
+export interface PageOptions { kind?: Kind; count: number }`,
+      'src/track.ts': `import { Mixpanel } from 'mixpanel-react-native';
+import type { Kind, PageOptions } from './types';
+const mixpanel = new Mixpanel('t', false);
+export function trackPageOpened(page: string, options?: { kind?: Kind }) {
+  const props: Record<string, string> = { page };
+  if (options?.kind) props.kind = options.kind;
+  mixpanel.track('page_opened', props);
+}
+export function trackPageClosed(options: PageOptions | undefined) {
+  mixpanel.track('page_closed', { kind: options?.kind, count: options?.count, label: options?.label });
+}`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog } = extractCatalog(dir);
+  assert.deepEqual(event(catalog, 'page_opened')!.params, [
+    { name: 'kind', type: 'string', required: false, enum: ['alpha', 'beta'] },
+    { name: 'page', type: 'string', required: true },
+  ]);
+  assert.deepEqual(event(catalog, 'page_closed')!.params, [
+    { name: 'count', type: 'number', required: true },
+    { name: 'kind', type: 'string', required: true, enum: ['alpha', 'beta'] },
+    // A member the type does not declare stays unknown, and is listed.
+    { name: 'label', type: 'string', required: true },
+  ]);
+  assert.deepEqual(catalog.extraction.untyped, { page_closed: ['label'] });
+});
+
+test('sameEvents ignores the extraction record and the order of properties', () => {
+  const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
+  const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };
+  assert.deepEqual(sameEvents(a, b), { added: [], removed: [], changed: [] });
+  assert.deepEqual(sameEvents(a, { version: 1, events: [{ name: 'y', params: [] }] }), { added: ['y'], removed: ['x'], changed: [] });
+});
+
+test('the catalog command writes the catalog, and --check fails once the code moves on', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'area-core-catalog-')), 'catalog.json');
+  const run = cli('catalog', '--root', LEGACY_APP, '--out', out);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /Tracking calls: 7 found, 6 resolved, 1 unresolved/);
+  assert.match(run.stdout, /Events: 7, 1 of them defined in a function no code calls/);
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).events.length, 7);
+  assert.equal(cli('catalog', '--root', LEGACY_APP, '--out', out, '--check').status, 0);
+  const stale = cli('catalog', '--root', LEGACY_APP, '--out', out, '--check', '--sink', 'tracker.track');
+  assert.equal(stale.status, 1);
+  assert.match(stale.stdout, /new in the code: settings_opened/);
+  assert.equal(cli('catalog', '--root', LEGACY_APP, '--out', join(dirname(out), 'none.json'), '--check').status, 1);
+});
+
+test('scan --inventory takes the extraction: where each event is sent from, and the ones never sent', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'area-core-catalog-'));
+  const catalog = join(dir, 'catalog.json');
+  const inventory = join(dir, 'inventory.json');
+  assert.equal(cli('catalog', '--root', LEGACY_APP, '--out', catalog).status, 0);
+  const run = cli('scan', '--root', LEGACY_APP, '--catalog', catalog, '--inventory', inventory);
+  assert.equal(run.status, 0, run.stderr);
+  const inv = JSON.parse(readFileSync(inventory, 'utf8')) as Inventory;
+  const byName = new Map(inv.events.map((e) => [e.name, e]));
+  assert.equal(byName.get('shoe_retired')!.sent, false);
+  assert.equal(byName.get('shoe_added')!.sent, null);
+  assert.deepEqual(byName.get('shoe_added')!.defined_at, [{ file: 'lib/analytics/track.ts', line: 10 }]);
+  assert.deepEqual(validateAgainst('inventory', inv), []);
+});

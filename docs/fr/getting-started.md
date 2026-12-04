@@ -10,7 +10,7 @@ Dans le repo de l'app, en dépendance de développement épinglée sur une versi
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.2.0 …` | `yarn dlx @igniters/area-core@0.2.0 …` | `pnpm dlx @igniters/area-core@0.2.0 …` | `bunx @igniters/area-core@0.2.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.3.0 …` | `yarn dlx @igniters/area-core@0.3.0 …` | `pnpm dlx @igniters/area-core@0.3.0 …` | `bunx @igniters/area-core@0.3.0 …` |
 
 Puis vérifiez-le : `area-core --version` affiche `area-core 0.2.0 (AREA 0.3.0)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
 
@@ -27,6 +27,7 @@ Installez-le à la portée du projet. À la portée utilisateur, le plugin se ch
 
 Les contrôles lisent les events dans un catalogue que génère le code, jamais dans une liste tenue à la main. Son format est un fichier JSON, décrit dans [files.md](files.md#le-catalogue-devents).
 
+- **Pas de générateur ?** `npx area-core catalog` extrait `.area/catalog.json` du code. Il suit les appels du SDK d'analytics à travers les fonctions de l'app. Lisez son bilan, puis [cli.md](cli.md#catalog).
 - Si vos events sont typés en un seul endroit (une union de noms, une map de définitions), un court script peut les exporter. Le skill `area-plan` en propose un quand l'app n'en a pas, voir [skills.md](skills.md#area-plan).
 - Indiquez le catalogue au plan : mettez `catalog: <path>` dans `.area/plan.yaml`. Tant que le plan n'existe pas, passez `--catalog <path>` à chaque commande.
 

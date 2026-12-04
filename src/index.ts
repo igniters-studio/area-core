@@ -1,6 +1,8 @@
 /**
  * area-core as a library: the same checks as the command line, on data already loaded.
  */
+export { extractCatalog, sameEvents, SDK_SINKS } from './catalog.ts';
+export type { CatalogStats, ExtractOptions, ExtractResult, Extraction, Unresolved } from './catalog.ts';
 export { checkNames } from './check-names.ts';
 export type { NamedEvent, NamesResult } from './check-names.ts';
 export { checkPlan, propertyFindings } from './check-plan.ts';

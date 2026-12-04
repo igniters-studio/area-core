@@ -2,13 +2,16 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/igniters-studio/area-core/schemas/catalog.schema.json",
   "title": "area-core event catalog",
-  "description": "The events the app's code defines, with their properties: the input of the checks. Generated from the code by the app's own script when it has one; otherwise derived from the code by the area-audit or area-plan skill, which says so. Never a list kept by hand. Keys other than these are allowed and ignored.",
+  "description": "The events the app's code defines, with their properties: the input of the checks. Generated from the code by the app's own script when it has one; otherwise extracted from the code by `area-core catalog`, or derived from it by the area-audit or area-plan skill, which says so. Never a list kept by hand. Keys other than these are allowed and ignored.",
   "type": "object",
   "required": [
     "version",
     "events"
   ],
   "properties": {
+    "$comment": {
+      "type": "string"
+    },
     "version": {
       "const": 1,
       "description": "Version of this format."
@@ -62,6 +65,82 @@
                   },
                   "description": "The closed list of values, when the code closes it."
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "extraction": {
+      "type": "object",
+      "description": "Written by `area-core catalog`: where each event is sent from, and what it could not read. Hints for the audit, never verdicts.",
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "object",
+          "description": "For each event, the calls that send it.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "unreferenced": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Events whose every call sits in a function no code calls: defined, never sent."
+        },
+        "untyped": {
+          "type": "object",
+          "description": "For each event, the properties whose type the code never shows: written as string, a guess to check.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "unresolved": {
+          "type": "array",
+          "description": "Calls whose event name or properties the code does not fix.",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "reason",
+              "code"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "reason": {
+                "enum": [
+                  "name",
+                  "properties"
+                ]
+              },
+              "code": {
+                "type": "string"
               }
             }
           }

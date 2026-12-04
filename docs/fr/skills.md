@@ -65,7 +65,7 @@ Références incluses dans le skill :
 
 Ce qu'il fait :
 
-1. **La partie déterministe.** Il trouve le catalogue et lance le générateur de l'app, avec `--catalog` quand le générateur écrit ailleurs. Il lance ensuite `scan --inventory` et `check`.
+1. **La partie déterministe.** Il trouve le catalogue et lance le générateur de l'app, avec `--catalog` quand le générateur écrit ailleurs. Sans générateur, il lance `area-core catalog`, puis complète à la main ce que l'extraction n'a pas pu lire. Il lance ensuite `scan --inventory` et `check`.
 2. **Lit le code et complète l'inventaire :**
    - `sent` : si un site d'appel envoie vraiment chaque event que définit le catalogue ;
    - `surfaces` : chaque endroit où l'action se fait, trouvé par le code qui exécute l'action, jamais par le nom de l'event. Les chemins que l'utilisateur ne déclenche pas sont marqués ;

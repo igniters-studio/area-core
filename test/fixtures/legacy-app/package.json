@@ -1,0 +1,9 @@
+{
+  "name": "legacy-app",
+  "private": true,
+  "dependencies": {
+    "expo": "*",
+    "expo-router": "*",
+    "mixpanel-react-native": "*"
+  }
+}

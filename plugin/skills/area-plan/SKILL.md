@@ -74,7 +74,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.2.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.3.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 

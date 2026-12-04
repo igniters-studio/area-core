@@ -26,7 +26,7 @@ It writes three files, and nothing else in the app:
 | `.area/audit/diagnostic.json` | what the tracking can measure | `score`, plus `summary`, `action_plan`, `questions` and `notes` from this skill |
 | `.area/audit/report.html` | the diagnostic as a page, for the owner | `area-core report`, from the diagnostic |
 
-Plus `.area/catalog.json` when the app has no event catalog (step 1), said in a note.
+Plus `.area/catalog.json` when the app has no event catalog: `area-core catalog` extracts it (step 1), said in a note.
 
 The diagnostic is the one source: the page is rendered from it, never written by hand. Everything the
 owner must read goes into `diagnostic.json`.
@@ -58,7 +58,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.2.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.3.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -93,13 +93,15 @@ already tracked.
 else `.area/catalog.json`. Without a plan, look for the app's own generator (a `package.json`
 script) and where it writes: when that path is not `.area/catalog.json`, pass
 `--catalog <its path>` to every command below. If the generator can say whether the catalog is up
-to date (a `--check` mode), run it; else regenerate. Only when the app has no generator, write
-`.area/catalog.json` from the code and say so in a note
-([reading-the-code.md](references/reading-the-code.md#when-the-app-has-no-event-catalog)).
+to date (a `--check` mode), run it; else regenerate. Only when the app has no generator, extract
+`.area/catalog.json` with `area-core catalog`, complete by hand what it could not read, and say so
+in a note ([reading-the-code.md](references/reading-the-code.md#when-the-app-has-no-event-catalog)).
 
 A catalog lists the events the code **defines**, not the ones it sends: a typed helper with no
 caller is in it all the same. The `sent` field of the inventory says which ones a call site really
-sends (step 2).
+sends (step 2). An extracted catalog gives a head start: `scan --inventory` copies its call sites
+into `defined_at`, and sets `sent: false` for the events it found only in functions no code calls.
+Both are hints: confirm each in step 2.
 
 Then:
 

@@ -27,6 +27,36 @@ Paths you give on the command line (`--catalog`, `--inventory`, `--out`, the fil
 | `1` | A check found an error (`✘`). This is a result, not a crash. |
 | `2` | The command cannot run: bad usage, no catalog, an unreadable file. |
 
+## `catalog`
+
+```bash
+npx area-core catalog                         # writes .area/catalog.json
+npx area-core catalog --out docs/catalog.json
+npx area-core catalog --sink tracker.send     # an SDK or a function area-core does not know
+npx area-core catalog --check                 # in CI: fails when the catalog no longer matches the code
+```
+
+Extracts the event catalog from the code, for an app that has no generator of its own. It reads the code without running it, and without an LLM:
+
+- **The calls of an analytics SDK:** Firebase, Mixpanel, Amplitude, PostHog and Segment, in their React Native and web packages.
+- **The app's own functions:** a function that passes its parameter as the event name to such a call is followed in turn. This goes through imports, re-exports, the aliases of `tsconfig.json`, objects and classes, and from a property typed by an interface (`this.provider.track`) to every class that implements it.
+- **The event names:** a literal, a constant, the member of a constant map (`EVENTS.shoe_added`), an enum member, or a template made of those. A name computed at run time is never guessed: it is listed with its place.
+- **The properties:** the keys of the object sent with the name, their type, and the values the code fixes (literals, constants, a union of literal types). A property is required when every call sends it.
+
+`--sink <call>` names a call that sends an event, with the name first and the properties second. Repeat it for each one.
+
+The summary counts, for each SDK, the calls found, resolved and not resolved. It also counts the wrappers followed (the app's functions that call the SDK), the events, and the calls that look like tracking but were not followed. These lines name no event and no file, so they can be shared as they are. The places to look at come after them.
+
+Beside the events, the catalog gets an `extraction` record ([files.md](files.md#the-event-catalog)):
+- where each event is sent from;
+- the events whose every call sits in a function no code calls;
+- the properties whose type the code never shows;
+- what could not be resolved.
+
+`scan --inventory` copies the first two into the inventory, as hints for the audit.
+
+`--check` compares the events with the catalog on disk, and writes nothing. It exits with `1` when they differ, and lists the events added, removed and changed.
+
 ## `check`
 
 ```bash
@@ -225,6 +255,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npx area-core catalog --check # when the app commits a catalog extracted by area-core
       - run: npx area-core check
       - run: npx area-core score
 ```

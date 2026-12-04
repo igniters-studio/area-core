@@ -17,7 +17,7 @@ The Claude Code plugin declares the server for you, under the name `area`. For a
 ```json
 {
   "mcpServers": {
-    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.2.0", "mcp"] }
+    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.3.0", "mcp"] }
   }
 }
 ```

@@ -10,7 +10,7 @@ In the app's repo, as a development dependency pinned to an exact version, so ev
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.2.0 …` | `yarn dlx @igniters/area-core@0.2.0 …` | `pnpm dlx @igniters/area-core@0.2.0 …` | `bunx @igniters/area-core@0.2.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.3.0 …` | `yarn dlx @igniters/area-core@0.3.0 …` | `pnpm dlx @igniters/area-core@0.3.0 …` | `bunx @igniters/area-core@0.3.0 …` |
 
 Then check it: `area-core --version` prints `area-core 0.2.0 (AREA 0.3.0)`. The examples of these guides write `npx area-core`: use the form of your package manager.
 
@@ -27,6 +27,7 @@ Install it at project scope. At user scope, the plugin would also load in repos 
 
 The checks read the events from a catalog that the code generates, never from a list kept by hand. The format is a JSON file, described in [files.md](files.md#the-event-catalog).
 
+- **No generator?** `npx area-core catalog` extracts `.area/catalog.json` from the code. It follows the calls of the analytics SDK through the app's own functions. Read its summary, then [cli.md](cli.md#catalog).
 - If your events are typed in one place (a union of names, a map of definitions), a short script can export them. The `area-plan` skill proposes one when the app has none, see [skills.md](skills.md#area-plan).
 - Point the plan to the catalog: set `catalog: <path>` in `.area/plan.yaml`. Until the plan exists, pass `--catalog <path>` to each command.
 

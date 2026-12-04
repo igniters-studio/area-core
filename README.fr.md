@@ -42,7 +42,7 @@ Les guides existent aussi [en anglais](docs/getting-started.md).
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.2.0 …` | `yarn dlx @igniters/area-core@0.2.0 …` | `pnpm dlx @igniters/area-core@0.2.0 …` | `bunx @igniters/area-core@0.2.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.3.0 …` | `yarn dlx @igniters/area-core@0.3.0 …` | `pnpm dlx @igniters/area-core@0.3.0 …` | `bunx @igniters/area-core@0.3.0 …` |
 
 **Dans Claude Code**, en plugin. Il apporte les skills, le serveur MCP et un avertissement facultatif :
 
@@ -55,7 +55,7 @@ L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modi
 
 **Pour un autre agent** :
 - les skills : `npx skills add igniters-studio/area-core` ;
-- le serveur MCP : `npx --yes @igniters/area-core@0.2.0 mcp`, en stdio.
+- le serveur MCP : `npx --yes @igniters/area-core@0.3.0 mcp`, en stdio.
 
 ## Les fichiers d'une app
 
@@ -67,7 +67,7 @@ Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'
 | `.area/context.yaml` | Ce que le code ne montre pas : l'app, son modèle économique, les objectifs et questions du propriétaire, les sources dont il est tiré | `area-plan` |
 | `.area/legacy.yaml` | Les events que l'app envoyait déjà quand elle a adopté AREA, au [format d'AREA](https://github.com/igniters-studio/area-framework/blob/main/spec/fr/mvt.md) | `area-plan`, une fois |
 | `.area/sources/` | Les documents dont vient le contexte, un PRD par exemple | le propriétaire de l'app |
-| `.area/catalog.json` | Le catalogue d'events : les events et propriétés que le code définit | le code de l'app, par un générateur |
+| `.area/catalog.json` | Le catalogue d'events : les events et propriétés que le code définit | le générateur de l'app, sinon `area-core catalog` |
 | `.area/audit/inventory.json` | Ce que fait le code : des faits, jamais de verdict | `area-core scan`, puis `area-audit` |
 | `.area/audit/diagnostic.json` | Les verdicts, le score, le plan d'action | `area-core score`, puis `area-audit` |
 | `.area/audit/report.html` | Le diagnostic en une page, à ouvrir dans un navigateur | `area-core report` |
@@ -79,11 +79,11 @@ Le plan de tracking contient :
 - les mécaniques présentes ;
 - les listes fermées et les events propres à l'app, chacun avec la question à laquelle il répond.
 
-Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.1.0` aujourd'hui.
+Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.2.0` aujourd'hui.
 
 ### Le catalogue d'events
 
-Les contrôles lisent les events dans un catalogue que génère le code, jamais dans une liste tenue à la main. Son format est celui de l'exemple en anglais du [README](README.md#the-event-catalog). Toute autre clé est permise et ignorée. Son chemin est donné par `catalog` dans le plan, et vaut `.area/catalog.json` par défaut. Si l'app n'a pas de générateur, `area-audit` écrit le catalogue à partir du code et le signale dans son rapport.
+Les contrôles lisent les events dans un catalogue que génère le code, jamais dans une liste tenue à la main. Son format est celui de l'exemple en anglais du [README](README.md#the-event-catalog). Toute autre clé est permise et ignorée. Son chemin est donné par `catalog` dans le plan, et vaut `.area/catalog.json` par défaut. Si l'app n'a pas de générateur, `area-core catalog` l'extrait du code : il suit les appels du SDK d'analytics à travers les fonctions de l'app, et liste ce qu'il ne résout pas au lieu de le deviner.
 
 ## La ligne de commande
 
@@ -91,6 +91,7 @@ Ses commandes :
 
 | Commande | Rôle |
 | --- | --- |
+| `area-core catalog` | Extrait le catalogue d'events du code ; `--check` dit s'il est à jour |
 | `area-core check` | Les trois contrôles du catalogue : `names`, `plan` et `legacy-closure` |
 | `area-core score` | Le score : Minimum Viable Tracking et verdicts des KPI |
 | `area-core validate <fichier>...` | Valide des fichiers contre les schémas ; `legacy.yaml` passe par le validateur d'AREA |

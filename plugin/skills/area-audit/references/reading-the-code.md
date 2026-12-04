@@ -212,14 +212,21 @@ The checks read an event catalog the code generates. Without one:
 
 1. Look for a generator first: a `package.json` script, or the `catalog` path of the plan. If it
    exists, run it.
-2. Otherwise write `.area/catalog.json` from the code (format: `schemas/catalog.schema.json` of
-   area-core): find the adapter's track function, count and read **every** call site, and record
-   each event with its params (`name`, `type`, `required`, and `enum` when a TypeScript union or a
-   constant closes the values).
+2. Otherwise run `area-core catalog`. It writes `.area/catalog.json` from the code: it follows the
+   SDK calls through the app's wrappers, and resolves each event name from a literal, a constant,
+   a constant map or an enum. Read its summary:
+   - **No tracking call found, or calls "not followed"**: the app sends through an SDK or a function
+     area-core does not know. Find it in the code, then run again with `--sink <call>` (for example
+     `--sink tracker.send`), as many as needed.
+   - **Not resolved**: `extraction.unresolved` lists each call whose event name or properties the
+     code does not fix, with its place. Read each one and add what it sends by hand.
+   - **Untyped**: `extraction.untyped` lists the properties written as `string` because the code
+     never shows their type. Correct the ones that are not strings.
 3. Validate it: `npx area-core validate .area/catalog.json`.
-4. Say at the top of the report that the audit wrote the catalog by hand, at which commit, and that
-   it goes stale with the next change. The action plan gets a `document` item: generate it from the
-   code (typed event definitions make that a few lines).
+4. Say in a note that the catalog was extracted by `area-core catalog`, at which commit, what was
+   added by hand, and that it goes stale with the next change. The action plan gets a `document`
+   item: keep it current with `area-core catalog --check` in CI, or generate it from typed event
+   definitions.
 
 If the plan names a catalog path that does not exist, pass `--catalog .area/catalog.json` to every
 command, and record the divergence.
