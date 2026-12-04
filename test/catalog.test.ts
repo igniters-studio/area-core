@@ -284,6 +284,25 @@ export const c = (extra: Record<string, string>) => mixpanel.track('tab_opened',
   assert.deepEqual(event(catalog, 'tab_opened')!.params, [{ name: 'tab', type: 'string', required: true }]);
 });
 
+test('catalog: a module object the code reassigns keeps its methods, not its values', () => {
+  const dir = app(
+    {
+      'src/analytics.ts': `import { Mixpanel } from 'mixpanel-react-native';
+const mixpanel = new Mixpanel('t', false);
+export let analytics = { track(name: string) { mixpanel.track(name); } };
+export let EVENTS = { opened: 'app_opened' };
+export function useMock(mock: typeof analytics, events: typeof EVENTS) { analytics = mock; EVENTS = events; }`,
+      'src/screen.tsx': `import { analytics, EVENTS } from './analytics';
+export function Screen() { analytics.track('screen_opened'); analytics.track(EVENTS.opened); return null; }`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog, stats } = extractCatalog(dir);
+  assert.equal(stats.wrappers, 1);
+  assert.deepEqual(catalog.events.map((e) => e.name), ['screen_opened']);
+  assert.deepEqual(catalog.extraction.unresolved.map((u) => u.code), ['EVENTS.opened']);
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };

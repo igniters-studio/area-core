@@ -129,6 +129,8 @@ interface Module {
   readonly stars: string[];
   readonly functions: Map<string, FnInfo>;
   readonly objects: Map<string, AnyNode>;
+  /** Objects a module variable holds that the code reassigns: their methods count, not their values. */
+  readonly mutable: Set<string>;
   readonly classes: Set<string>;
   /** For each class: the interfaces it implements and the class it extends. */
   readonly supers: Map<string, string[]>;
@@ -143,7 +145,8 @@ interface Module {
 
 type Binding =
   | { kind: 'function'; fn: FnInfo }
-  | { kind: 'object'; file: string; name: string; node: AnyNode }
+  /** fixed: its values can be read as constants (no code reassigns it). */
+  | { kind: 'object'; file: string; name: string; node: AnyNode; fixed: boolean }
   | { kind: 'class'; file: string; name: string }
   | { kind: 'instance'; file: string; className: string }
   | { kind: 'const'; file: string; node: AnyNode }
@@ -336,6 +339,7 @@ class Program {
       stars: [],
       functions: new Map(),
       objects: new Map(),
+      mutable: new Set(),
       classes: new Set(),
       supers: new Map(),
       classTypes: new Map(),
@@ -419,9 +423,9 @@ class Program {
             const fixedValue = decl.kind === 'const' || !again.has(name);
             if (isFunction(init)) addFn(name, init);
             else if (init.type === 'ObjectExpression') {
-              if (!fixedValue) continue;
               addObject(name, init);
-              m.consts.set(name, init);
+              if (fixedValue) m.consts.set(name, init);
+              else m.mutable.add(name);
             } else if (init.type === 'NewExpression' && init.callee.type === 'Identifier') m.instances.set(name, init.callee.name);
             else if (init.type === 'ClassExpression') addClass(name, init);
             else if (fixedValue) m.consts.set(name, init);
@@ -522,7 +526,7 @@ class Program {
     const fn = m.functions.get(name);
     if (fn) return { kind: 'function', fn };
     if (m.classes.has(name)) return { kind: 'class', file, name };
-    if (m.objects.has(name)) return { kind: 'object', file, name, node: m.objects.get(name)! };
+    if (m.objects.has(name)) return { kind: 'object', file, name, node: m.objects.get(name)!, fixed: !m.mutable.has(name) };
     if (m.instances.has(name)) return { kind: 'instance', file, className: m.instances.get(name)! };
     if (m.enums.has(name)) return { kind: 'enum', file, members: m.enums.get(name)! };
     if (m.consts.has(name)) return { kind: 'const', file, node: m.consts.get(name)! };
@@ -1069,7 +1073,7 @@ class Extractor {
       if (local === 'param') return undefined;
       if (local) return this.objectOf(local.node, file, local.scopes, depth + 1);
       const b = this.program.binding(file, e.name);
-      if (b?.kind === 'object' || b?.kind === 'const') return this.objectOf(b.node, b.file, [], depth + 1);
+      if ((b?.kind === 'object' && b.fixed) || b?.kind === 'const') return this.objectOf(b.node, b.file, [], depth + 1);
       if (b?.kind === 'enum') return { kind: 'enum', members: b.members };
       if (b?.kind === 'namespace') return { kind: 'namespace', file: b.file };
       return undefined;
@@ -1083,7 +1087,7 @@ class Extractor {
       }
       if (outer?.kind === 'namespace') {
         const b = this.program.exported(outer.file, prop!);
-        if (b?.kind === 'object' || b?.kind === 'const') return this.objectOf(b.node, b.file, [], depth + 1);
+        if ((b?.kind === 'object' && b.fixed) || b?.kind === 'const') return this.objectOf(b.node, b.file, [], depth + 1);
         if (b?.kind === 'enum') return { kind: 'enum', members: b.members };
       }
     }
@@ -1217,7 +1221,7 @@ class Extractor {
         while (obj.type === 'TSParenthesizedType') obj = obj.typeAnnotation;
         if (obj.type !== 'TSTypeQuery' || obj.exprName.type !== 'Identifier') return UNKNOWN;
         const b = this.program.binding(file, obj.exprName.name);
-        const init = b?.kind === 'const' || b?.kind === 'object' ? unwrap(b.node) : undefined;
+        const init = b?.kind === 'const' || (b?.kind === 'object' && b.fixed) ? unwrap(b.node) : undefined;
         if (!init || !b || !('file' in b)) return UNKNOWN;
         const items = init.type === 'ArrayExpression' ? init.elements : init.type === 'ObjectExpression' ? init.properties.map((p: AnyNode) => (p.type === 'ObjectProperty' ? p.value : undefined)) : [];
         const values = new Set<string | number>();
