@@ -99,7 +99,7 @@ function runChecks(project: Project, which: string) {
   const mapping = mapCatalog(catalog, project.legacy);
   const projected = project.projected && { path: project.projected.path, mapping: mapCatalog(catalog, project.projected.legacy) };
   const findings: Finding[] = [...project.findings];
-  if (which === 'all' || which === 'names') findings.push(...named.findings, ...mapping.findings, ...projectedFindings(projected));
+  if (which === 'all' || which === 'names') findings.push(...named.findings, ...mapping.findings, ...projectedFindings(projected, mapping));
   if (which === 'all' || which === 'plan') findings.push(...checkPlan(mapping, named.events, project.plan));
   if (which === 'all' || which === 'legacy-closure') findings.push(...checkLegacyClosure(project.root).findings);
   if (which === 'all') findings.push(...alignmentFindings(project.root));
@@ -112,13 +112,14 @@ function runChecks(project: Project, which: string) {
  * codes are its own (proposed_filled_twice…): a fix of the validated list's findings changes the
  * app's code, while these are settled with the owner when the list is validated.
  */
-function projectedFindings(projected: { path: string; mapping: Mapping } | undefined): Finding[] {
-  return (projected?.mapping.findings ?? []).map((f) => ({
-    ...f,
-    severity: 'warning',
-    code: `proposed_${f.code}`,
-    message: `In ${projected!.path}, not yet validated: ${f.message}`,
-  }));
+function projectedFindings(projected: { path: string; mapping: Mapping } | undefined, today: Mapping): Finding[] {
+  if (!projected) return [];
+  // A list given with --legacy may be the validated one: what today's mapping says already is not said twice.
+  const known = new Set(today.findings.map((f) => `${f.code}\0${f.subject}\0${f.message}`));
+  const status = projected.path === LEGACY_DRAFT_FILE ? 'not yet validated' : 'projected';
+  return projected.mapping.findings
+    .filter((f) => !known.has(`${f.code}\0${f.subject}\0${f.message}`))
+    .map((f) => ({ ...f, severity: 'warning', code: `proposed_${f.code}`, message: `In ${projected.path}, ${status}: ${f.message}` }));
 }
 
 function check(args: { sub?: string; root: string; catalog?: string; json: boolean }) {

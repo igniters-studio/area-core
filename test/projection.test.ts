@@ -115,6 +115,24 @@ test('projection: a draft that fills an event the app already sends, or names an
   assert.deepEqual(draft.map((f) => f.severity), ['warning', 'warning'], 'check names says it too, as warnings');
 });
 
+test('projection: --legacy on the validated list repeats none of its findings, and calls nothing unvalidated', () => {
+  const validated = `${DRAFT.replace('shoe_added', 'paywall_viewed')}  no_such_app_event:
+    as: invite_shared
+`;
+  const root = app({ '.area/legacy.yaml': validated });
+  const d = scoreOf(root, '--legacy', join(root, '.area/legacy.yaml'));
+  assert.ok(d.projection, 'projected with the list given');
+  assert.equal(d.findings.filter((f) => f.code === 'legacy_not_sent').length, 1, "today's finding");
+  assert.equal(d.findings.filter((f) => f.code.startsWith('proposed_')).length, 0, 'not said twice');
+  const elsewhere = join(mkdtempSync(join(tmpdir(), 'area-core-projection-')), 'mine.yaml');
+  writeFileSync(elsewhere, `${DRAFT}  other_app_event:
+    as: invite_shared
+`);
+  const other = scoreOf(root, '--legacy', elsewhere).findings.find((f) => f.code === 'proposed_legacy_not_sent')!;
+  assert.match(other.message, /, projected: .*other_app_event/);
+  assert.doesNotMatch(other.message, /not yet validated/, 'only the draft is said not yet validated');
+});
+
 test('projection: an older diagnostic, without the 0.3.0 blocks, stays valid', () => {
   const old = JSON.parse(readFileSync(join(ROOT, 'schemas/examples/diagnostic.json'), 'utf8'));
   delete old.catalog_events;
