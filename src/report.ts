@@ -61,6 +61,20 @@ const LABELS = {
     questionVerdict: { answerable: 'answerable', partial: 'partial', unanswerable: 'unanswerable' },
     severity: { error: 'error', warning: 'warning', review: 'to review' },
     pillarName: { activation: 'Activation', retention: 'Retention', engagement: 'Engagement', advocacy: 'Advocacy' },
+    today: 'today',
+    withMapping: 'with the proposed mapping',
+    projected: (path: string) => `Proposed mapping: the verdicts "with the proposed mapping" are those the legacy list ${path} would give once the owner validates it (the area-plan skill). Nothing is renamed.`,
+    extracted: (tool: string, unresolved: number, unreferenced: number, untyped: number) =>
+      `The event catalog was extracted from the code${tool ? ` by ${tool}` : ''}: ${unresolved} call(s) it could not resolve, ${unreferenced} event(s) defined in code nothing calls, ${untyped} propert(y/ies) with no visible type.`,
+    yourEvents: 'Your events against AREA',
+    yourEventsNote: 'Every event of the catalog, and the AREA event it fills. A proposed event fills it once the owner validates the mapping.',
+    status: 'Status',
+    fills: 'Fills',
+    catalogStatus: { area: 'AREA', legacy: 'mapped', proposed: 'proposed', app_defined: "the app's own", error: 'to rename or map' },
+    unreferenced: 'defined, never called',
+    stillMissing: 'Still missing',
+    stillMissingProjected: 'The expected AREA events no event of the app fills, even with the proposed mapping: what the app really lacks.',
+    stillMissingToday: 'The expected AREA events no event of the app fills.',
   },
   fr: {
     title: 'Audit du tracking',
@@ -113,6 +127,20 @@ const LABELS = {
     questionVerdict: { answerable: 'répond', partial: 'en partie', unanswerable: 'ne répond pas' },
     severity: { error: 'erreur', warning: 'avertissement', review: 'à relire' },
     pillarName: { activation: 'Activation', retention: 'Rétention', engagement: 'Engagement', advocacy: 'Advocacy' },
+    today: "aujourd'hui",
+    withMapping: 'avec le mapping proposé',
+    projected: (path: string) => `Mapping proposé\u00a0: les verdicts «\u00a0avec le mapping proposé\u00a0» sont ceux que donnerait la liste legacy ${path}, une fois validée par le propriétaire (skill area-plan). Rien n'est renommé.`,
+    extracted: (tool: string, unresolved: number, unreferenced: number, untyped: number) =>
+      `Le catalogue d'events a été extrait du code${tool ? ` par ${tool}` : ''}\u00a0: ${unresolved} appel(s) non résolu(s), ${unreferenced} event(s) défini(s) dans du code que rien n'appelle, ${untyped} propriété(s) sans type visible.`,
+    yourEvents: 'Vos events face à AREA',
+    yourEventsNote: "Chaque event du catalogue, et l'event AREA qu'il remplit. Un event proposé le remplit une fois le mapping validé par le propriétaire.",
+    status: 'Statut',
+    fills: 'Remplit',
+    catalogStatus: { area: 'AREA', legacy: 'mappé', proposed: 'proposé', app_defined: "propre à l'app", error: 'à renommer ou mapper' },
+    unreferenced: 'défini, jamais appelé',
+    stillMissing: 'Encore manquants',
+    stillMissingProjected: "Les events AREA attendus qu'aucun event de l'app ne remplit, même avec le mapping proposé\u00a0: ce qui manque vraiment à l'app.",
+    stillMissingToday: "Les events AREA attendus qu'aucun event de l'app ne remplit.",
   },
 } as const;
 
@@ -137,6 +165,9 @@ function tone(verdict: string): 'good' | 'mid' | 'bad' | 'none' {
 }
 
 const badge = (verdict: string, label: string) => `<span class="badge ${tone(verdict)}">${e(label)}</span>`;
+
+const STATUS_ORDER = ['area', 'legacy', 'proposed', 'app_defined', 'error'] as const;
+const STATUS_TONE = { area: 'good', legacy: 'good', proposed: 'mid', app_defined: 'none', error: 'bad' } as const;
 
 const CSS = `
 :root{--bg:#fbfaf8;--fg:#1d1d1f;--muted:#6b6b70;--line:#e3e1dc;--card:#fff;--good:#1f7a4d;--good-bg:#e3f4ea;--mid:#8a5a00;--mid-bg:#fbefd5;--bad:#a8281e;--bad-bg:#fbe3e0;--none:#55555a;--none-bg:#ececee;--accent:#2f5bd3}
@@ -206,14 +237,24 @@ export function renderReport(d: Diagnostic, options: ReportOptions = {}): string
   if (d.unchecked.length) {
     parts.push(`<div class="banner"><strong>${e(L.unchecked)}${colon}</strong> ${d.unchecked.map((u) => e(L.uncheckedItems[u])).join(', ')}. ${e(L.uncheckedNote)}</div>`);
   }
+  if (d.extraction) {
+    const x = d.extraction;
+    parts.push(`<div class="banner">${e(L.extracted(x.tool ?? '', x.unresolved, x.unreferenced, x.untyped))}</div>`);
+  }
+  const p = d.projection;
+  if (p) parts.push(`<div class="banner">${e(L.projected(p.legacy))}</div>`);
 
   // Pillars.
-  const cards = (['activation', 'retention', 'engagement', 'advocacy'] as Pillar[]).map((p) => {
-    const s = d.score.pillars[p];
+  const cards = (['activation', 'retention', 'engagement', 'advocacy'] as Pillar[]).map((pillar) => {
+    const s = d.score.pillars[pillar];
     const ref = d.kpis.find((k) => k.id === s.reference_kpi);
-    const question = registry.pillars.pillars.find((x) => x.id === p)?.question ?? '';
-    return `<div class="card"><h3>${e(L.pillarName[p])}</h3><div class="small">${e(question)}</div>
-<p><span class="kpi">${e(s.reference_kpi)}</span><br>${badge(s.verdict, L.kpiVerdict[s.verdict])}</p>
+    const question = registry.pillars.pillars.find((x) => x.id === pillar)?.question ?? '';
+    const then = p?.score.pillars[pillar].verdict;
+    const verdicts = then
+      ? `<span class="small">${e(L.today)}</span> ${badge(s.verdict, L.kpiVerdict[s.verdict])} → <span class="small">${e(L.withMapping)}</span> ${badge(then, L.kpiVerdict[then])}`
+      : badge(s.verdict, L.kpiVerdict[s.verdict]);
+    return `<div class="card"><h3>${e(L.pillarName[pillar])}</h3><div class="small">${e(question)}</div>
+<p><span class="kpi">${e(s.reference_kpi)}</span><br>${verdicts}</p>
 ${ref?.volume ? `<div class="small">${e(L.readWith)}${colon} ${e(ref.volume)}</div>` : ''}
 <div class="small">${e(L.kpiCounts(s.measurable, s.partial, s.not_measurable, s.not_applicable))}</div></div>`;
   });
@@ -222,7 +263,8 @@ ${ref?.volume ? `<div class="small">${e(L.readWith)}${colon} ${e(ref.volume)}</d
   // Minimum Viable Tracking.
   const { correct, expected } = d.score.mvt;
   const pct = expected ? Math.round((correct / expected) * 100) : 0;
-  parts.push(`<h2>${e(L.mvt)}</h2><div class="card"><strong>${e(L.mvtLine(correct, expected))}</strong><div class="bar"><span style="width:${pct}%"></span></div>
+  const projectedMvt = p ? `<div class="small">${e(L.withMapping)}${colon} ${e(L.mvtLine(p.score.mvt.correct, p.score.mvt.expected))}</div>` : '';
+  parts.push(`<h2>${e(L.mvt)}</h2><div class="card"><strong>${e(L.mvtLine(correct, expected))}</strong><div class="bar"><span style="width:${pct}%"></span></div>${projectedMvt}
 <div class="small">${e(L.mechanics)}${colon} ${d.mechanics.filter((m) => m.present).map((m) => `<code>${e(m.id)}</code>`).join(', ') || e(L.none)}</div></div>`);
 
   // Foundations.
@@ -237,6 +279,24 @@ ${ref?.volume ? `<div class="small">${e(L.readWith)}${colon} ${e(ref.volume)}</d
         ]),
       ),
   );
+
+  // Your events against AREA: every event of the catalog by status, then what is still missing.
+  if (d.catalog_events?.length) {
+    const rows = [...d.catalog_events]
+      .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.name.localeCompare(b.name))
+      .map((x) => [
+        `<code>${e(x.name)}</code>${x.unreferenced ? ` <span class="small">(${e(L.unreferenced)})</span>` : ''}`,
+        `<span class="badge ${STATUS_TONE[x.status]}">${e(L.catalogStatus[x.status])}</span>`,
+        x.fills ? `<code>${e(x.fills)}</code>` : '—',
+      ]);
+    const missing = p ? p.missing : d.events.filter((x) => x.verdict === 'missing').map((x) => x.event);
+    parts.push(
+      `<h2>${e(L.yourEvents)}</h2><p class="small">${e(L.yourEventsNote)}</p>` +
+        table([L.appEvent, L.status, L.fills], rows) +
+        `<h3>${e(L.stillMissing)}</h3><p class="small">${e(p ? L.stillMissingProjected : L.stillMissingToday)}</p>` +
+        (missing.length ? `<p>${missing.map((m) => `<code>${e(m)}</code>`).join(', ')}</p>` : `<p>${e(L.none)}</p>`),
+    );
+  }
 
   // Events to fix.
   const gaps = d.events.filter((x) => x.verdict !== 'correct' && x.verdict !== 'not_applicable');
@@ -262,13 +322,17 @@ ${ref?.volume ? `<div class="small">${e(L.readWith)}${colon} ${e(ref.volume)}</d
     `<h2>${e(L.kpisWeak)}</h2>` +
       (weak.length
         ? table(
-            [L.kpi, L.pillar, L.verdict, L.why],
-            weak.map((k) => [
-              `<code>${e(k.id)}</code>${k.reference ? ` <span class="small">(${e(L.reference)})</span>` : ''}`,
-              e(L.pillarName[k.pillar]),
-              badge(k.verdict, L.kpiVerdict[k.verdict]),
-              `<ul>${k.reasons.map((r) => `<li>${e(r)}</li>`).join('')}</ul>`,
-            ]),
+            [L.kpi, L.pillar, L.verdict, ...(p ? [L.withMapping] : []), L.why],
+            weak.map((k) => {
+              const then = p ? (p.kpis.find((x) => x.id === k.id)?.projected ?? k.verdict) : undefined;
+              return [
+                `<code>${e(k.id)}</code>${k.reference ? ` <span class="small">(${e(L.reference)})</span>` : ''}`,
+                e(L.pillarName[k.pillar]),
+                badge(k.verdict, L.kpiVerdict[k.verdict]),
+                ...(then ? [badge(then, L.kpiVerdict[then])] : []),
+                `<ul>${k.reasons.map((r) => `<li>${e(r)}</li>`).join('')}</ul>`,
+              ];
+            }),
           )
         : `<p>${e(L.none)}</p>`),
   );
