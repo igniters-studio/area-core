@@ -795,6 +795,8 @@ class Extractor {
   /** References to each registered function: the function they come from, or 'top'. */
   readonly refs = new Map<string, Set<string>>();
   readonly specs = new Map<string, Spec>();
+  /** Wrappers' calls whose own properties it could not read in full, with the expression: listed once each. */
+  readonly partial: { call: Call; node: AnyNode }[] = [];
   readonly program: Program;
   readonly sinks: readonly string[];
   private readonly fnOfNode = new Map<AnyNode, FnInfo>();
@@ -936,13 +938,14 @@ class Extractor {
           continue;
         }
         this.specs.set(p.fn.id, { nameArg: p.index, propsArg: props.index, extra: props.extra, providers: new Set(spec.providers) });
+        if (props.unread) this.partial.push({ call, node: props.unread });
         changed = true;
       }
     }
   }
 
   /** How a wrapper passes its properties on: the parameter, and the properties it adds. */
-  private propsArgOf(call: Call, spec: Spec): { index?: number; extra: PropObservation[] } {
+  private propsArgOf(call: Call, spec: Spec): { index?: number; extra: PropObservation[]; unread?: AnyNode } {
     const expr = spec.propsArg === undefined ? undefined : unwrap(call.node.arguments[spec.propsArg]);
     if (!expr) return { extra: [...spec.extra] };
     const asParam = (e: AnyNode | undefined) => {
@@ -958,10 +961,12 @@ class Extractor {
       if (spread) {
         const rest = { ...expr, properties: expr.properties.filter((p: AnyNode) => p !== spread) };
         const own = this.props(rest, call.file, call.scopes);
-        return { index: asParam((spread as AnyNode).argument), extra: [...spec.extra, ...(own ?? [])] };
+        return { index: asParam((spread as AnyNode).argument), extra: [...spec.extra, ...(own ?? [])], unread: !own || own.incomplete ? expr : undefined };
       }
     }
-    return { extra: [...spec.extra, ...(this.props(expr, call.file, call.scopes) ?? [])] };
+    // The properties the wrapper sends are not its parameter: what it adds is all it sends.
+    const own = this.props(expr, call.file, call.scopes);
+    return { extra: [...spec.extra, ...(own ?? [])], unread: !own || own.incomplete ? expr : undefined };
   }
 
   // ── Static values ──
@@ -1426,6 +1431,9 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
     if (!own || own.incomplete) unresolved.push({ ...at(call.file, call.node), reason: 'properties', code: source(call, propsNode) });
     sites.push({ call, names, props: own ? [...spec.extra, ...own] : undefined, incomplete: own?.incomplete });
   }
+
+  // A wrapper that adds properties it cannot read: listed once, at the wrapper.
+  for (const { call, node } of x.partial) unresolved.push({ ...at(call.file, call.node), reason: 'properties', code: source(call, node) });
 
   // Helpers no code calls: candidates are named functions that are not components nor default exports.
   const candidates = new Set<string>();

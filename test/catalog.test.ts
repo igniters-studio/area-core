@@ -338,6 +338,25 @@ export function Screen() { trackEvent('screen_opened'); return null; }`,
   assert.deepEqual(names(pkg), ['screen_opened']);
 });
 
+test('catalog: a wrapper that adds properties it cannot read is listed once', () => {
+  const dir = app(
+    {
+      'src/analytics.ts': `import { Mixpanel } from 'mixpanel-react-native';
+import { superProps } from './super';
+const mixpanel = new Mixpanel('t', false);
+export function trackEvent(name: string, props: Record<string, string>) {
+  mixpanel.track(name, { ...props, ...superProps() });
+}`,
+      'src/screen.tsx': `import { trackEvent } from './analytics';
+export function Screen() { trackEvent('screen_opened', { screen: 'home' }); trackEvent('tab_opened', { tab: 'a' }); return null; }`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog } = extractCatalog(dir);
+  assert.deepEqual(catalog.events.map((e) => e.name), ['screen_opened', 'tab_opened']);
+  assert.deepEqual(catalog.extraction.unresolved, [{ file: 'src/analytics.ts', line: 5, reason: 'properties', code: '{ ...props, ...superProps() }' }]);
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };
