@@ -14,8 +14,8 @@
  * code fixes them. A site in a helper that no code calls makes the event `unreferenced`: defined,
  * never sent. Every result is a hint for the audit, which reads the code.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 
 import { parse } from '@babel/parser';
 import type { ParserPlugin } from '@babel/parser';
@@ -175,41 +175,79 @@ const memberProp = (n: AnyNode): string | undefined => keyName(n.property, n.com
 const isMember = (n: AnyNode | undefined): boolean => !!n && (n.type === 'MemberExpression' || n.type === 'OptionalMemberExpression');
 const isCall = (n: AnyNode | undefined): boolean => !!n && (n.type === 'CallExpression' || n.type === 'OptionalCallExpression');
 
-/** Reads tsconfig.json's `paths`, comments and trailing commas allowed. */
+/** A JSON file with comments and trailing commas, as tsconfig.json allows. undefined: unreadable. */
+function readJsonc(file: string): Record<string, any> | undefined {
+  try {
+    const text = readFileSync(file, 'utf8');
+    let out = '';
+    let inString = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i]!;
+      if (inString) {
+        out += c;
+        if (c === '\\') out += text[++i] ?? '';
+        else if (c === '"') inString = false;
+      } else if (c === '"') {
+        inString = true;
+        out += c;
+      } else if (c === '/' && text[i + 1] === '/') {
+        while (i < text.length && text[i] !== '\n') i++;
+        out += '\n';
+      } else if (c === '/' && text[i + 1] === '*') {
+        i += 2;
+        while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++;
+        i++;
+      } else out += c;
+    }
+    return JSON.parse(out.replace(/,(\s*[}\]])/g, '$1'));
+  } catch {
+    return undefined;
+  }
+}
+
+/** The file an `extends` of tsconfig.json names: a path, or a package's config in node_modules. */
+function extendedConfig(spec: string, dir: string, root: string): string | undefined {
+  const bases = spec.startsWith('.') || isAbsolute(spec) ? [resolve(dir, spec)] : [join(dir, 'node_modules', spec), join(root, 'node_modules', spec)];
+  for (const base of bases) {
+    for (const file of [base, `${base}.json`, join(base, 'tsconfig.json')]) if (existsSync(file) && statSync(file).isFile()) return file;
+  }
+  return undefined;
+}
+
+/**
+ * The path aliases of tsconfig.json, its `extends` followed as TypeScript does: the nearest `paths`
+ * wins, read from the `baseUrl` in force, else from the folder of the file that declares them.
+ */
 function aliasesOf(root: string): { pattern: string; targets: string[] }[] {
-  const file = join(root, 'tsconfig.json');
-  let options: { baseUrl?: string; paths?: Record<string, string[]> } = {};
-  if (existsSync(file)) {
-    try {
-      const text = readFileSync(file, 'utf8');
-      let out = '';
-      let inString = false;
-      for (let i = 0; i < text.length; i++) {
-        const c = text[i]!;
-        if (inString) {
-          out += c;
-          if (c === '\\') out += text[++i] ?? '';
-          else if (c === '"') inString = false;
-        } else if (c === '"') {
-          inString = true;
-          out += c;
-        } else if (c === '/' && text[i + 1] === '/') {
-          while (i < text.length && text[i] !== '\n') i++;
-          out += '\n';
-        } else if (c === '/' && text[i + 1] === '*') {
-          i += 2;
-          while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++;
-          i++;
-        } else out += c;
-      }
-      options = JSON.parse(out.replace(/,(\s*[}\]])/g, '$1')).compilerOptions ?? {};
-    } catch {
-      options = {};
+  let paths: { value: Record<string, string[]>; dir: string } | undefined;
+  let baseUrl: { value: string; dir: string } | undefined;
+  const seen = new Set<string>();
+  const visit = (file: string, depth: number) => {
+    if (depth > 10 || seen.has(file)) return;
+    seen.add(file);
+    const config = readJsonc(file);
+    if (!config) return;
+    const options = config.compilerOptions ?? {};
+    if (!paths && options.paths && typeof options.paths === 'object') paths = { value: options.paths, dir: dirname(file) };
+    if (!baseUrl && typeof options.baseUrl === 'string') baseUrl = { value: options.baseUrl, dir: dirname(file) };
+    // Of several configs extended, the last one wins: read it first.
+    const parents = [config.extends].flat().filter((x): x is string => typeof x === 'string').reverse();
+    for (const parent of parents) {
+      const found = extendedConfig(parent, dirname(file), root);
+      if (found) visit(found, depth + 1);
+    }
+  };
+  const own = join(root, 'tsconfig.json');
+  if (existsSync(own)) visit(own, 0);
+  const aliases: { pattern: string; targets: string[] }[] = [];
+  if (paths) {
+    const base = baseUrl ? resolve(baseUrl.dir, baseUrl.value) : paths.dir;
+    for (const [pattern, targets] of Object.entries(paths.value)) {
+      if (!Array.isArray(targets)) continue;
+      aliases.push({ pattern, targets: targets.filter((t) => typeof t === 'string').map((t) => relative(root, resolve(base, t)).split(sep).join('/')) });
     }
   }
-  const base = posix.normalize(options.baseUrl ?? '.');
-  const aliases = Object.entries(options.paths ?? {}).map(([pattern, targets]) => ({ pattern, targets: targets.map((t) => posix.join(base, t)) }));
-  // The usual aliases of Expo and React Native apps, when tsconfig.json names none.
+  // The usual aliases of Expo and React Native apps, when no tsconfig.json names any.
   if (!aliases.length) aliases.push({ pattern: '@/*', targets: ['*', 'src/*'] }, { pattern: '~/*', targets: ['*', 'src/*'] });
   return aliases;
 }

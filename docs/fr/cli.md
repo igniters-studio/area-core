@@ -39,7 +39,7 @@ npx area-core catalog --check                 # en CI : échoue quand le catalo
 Extrait le catalogue d'events du code, pour une app qui n'a pas son propre générateur. La commande lit le code sans l'exécuter, et sans LLM :
 
 - **Les appels d'un SDK d'analytics :** Firebase, Mixpanel, Amplitude, PostHog et Segment, dans leurs packages React Native et web.
-- **Les fonctions de l'app :** une fonction qui passe son paramètre comme nom d'event à un tel appel est suivie à son tour. Le suivi traverse les imports, les ré-exports, les alias de `tsconfig.json`, les objets et les classes. Il va aussi d'une propriété typée par une interface (`this.provider.track`) à chaque classe qui l'implémente.
+- **Les fonctions de l'app :** une fonction qui passe son paramètre comme nom d'event à un tel appel est suivie à son tour. Le suivi traverse les imports, les ré-exports, les alias de `tsconfig.json` et des configs qu'il étend, les objets et les classes. Il va aussi d'une propriété typée par une interface (`this.provider.track`) à chaque classe qui l'implémente.
 - **Les noms d'events :** un littéral, une constante, le membre d'une map constante (`EVENTS.shoe_added`), un membre d'enum, ou un template fait de ceux-ci. Un nom calculé à l'exécution n'est jamais deviné : il est listé avec son emplacement.
 - **Les propriétés :** les clés de l'objet envoyé avec le nom, leur type, et les valeurs que le code fixe (littéraux, constantes, union de types littéraux). Une propriété est obligatoire quand chaque appel l'envoie.
 

@@ -248,6 +248,25 @@ export const b = () => mixpanel.track('level_reached', { level: true });`,
   assert.deepEqual(validateAgainst('catalog', catalog), []);
 });
 
+test('catalog: the path aliases of a tsconfig.json it extends are followed', () => {
+  const dir = app(
+    {
+      'tsconfig.json': `{ "extends": "./config/tsconfig.base.json" } // the app's own adds nothing`,
+      // No baseUrl: the paths are read from the folder of the file that declares them.
+      'config/tsconfig.base.json': `{ "compilerOptions": { "paths": { "@app/*": ["../src/*"] } } }`,
+      'src/analytics.ts': `import { Mixpanel } from 'mixpanel-react-native';
+const mixpanel = new Mixpanel('t', false);
+export function trackEvent(name: string) { mixpanel.track(name); }`,
+      'src/screen.tsx': `import { trackEvent } from '@app/analytics';
+export function Screen() { trackEvent('screen_opened'); return null; }`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog, stats } = extractCatalog(dir);
+  assert.deepEqual(catalog.events.map((e) => e.name), ['screen_opened']);
+  assert.equal(stats.wrappers, 1);
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };

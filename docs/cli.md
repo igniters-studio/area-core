@@ -39,7 +39,7 @@ npx area-core catalog --check                 # in CI: fails when the catalog no
 Extracts the event catalog from the code, for an app that has no generator of its own. It reads the code without running it, and without an LLM:
 
 - **The calls of an analytics SDK:** Firebase, Mixpanel, Amplitude, PostHog and Segment, in their React Native and web packages.
-- **The app's own functions:** a function that passes its parameter as the event name to such a call is followed in turn. This goes through imports, re-exports, the aliases of `tsconfig.json`, objects and classes, and from a property typed by an interface (`this.provider.track`) to every class that implements it.
+- **The app's own functions:** a function that passes its parameter as the event name to such a call is followed in turn. This goes through imports, re-exports, the aliases of `tsconfig.json` and of the configs it extends, objects and classes, and from a property typed by an interface (`this.provider.track`) to every class that implements it.
 - **The event names:** a literal, a constant, the member of a constant map (`EVENTS.shoe_added`), an enum member, or a template made of those. A name computed at run time is never guessed: it is listed with its place.
 - **The properties:** the keys of the object sent with the name, their type, and the values the code fixes (literals, constants, a union of literal types). A property is required when every call sends it.
 
