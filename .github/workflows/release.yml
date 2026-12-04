@@ -12,12 +12,14 @@ on:
     tags: ['v*.*.*']
 
 permissions:
-  contents: write # the GitHub release
-  id-token: write
+  contents: read
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,9 +51,22 @@ jobs:
           done
           echo "::error::npm publish ended, but @igniters/area-core@$VERSION does not answer on the registry after 15 minutes"
           exit 1
+
+  # Apart from publish, so that only this job, which installs and runs nothing of the repository's
+  # dependencies, can write to the repository.
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the GitHub release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
