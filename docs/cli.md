@@ -156,7 +156,7 @@ The full `check`, and `score`, compare three versions of area-core: the command 
 ! [version] area-core versions differ for this app: this command line is 0.4.0, package.json pins @igniters/area-core 0.3.0. The plugin's skills follow their own version and run the app's command line: align them, run the version the app pins.
 ```
 
-When the plugin differs, the warning names its version too, and the two ways to align: pin the devDependency on the plugin's version, or update the plugin (`claude plugin update area-core@area-core`). It is a warning (code `versions_differ`), never an error. In CI, no plugin is installed and the command line is the app's devDependency: nothing differs. The Stop hook does not compare: it runs the plugin's own pinned version.
+When the plugin differs, the warning names its version too, and the two ways to align: pin the devDependency on the plugin's version, or update the plugin (`claude plugin update area-core@area-core`, which installs the latest version) then pin the devDependency on the version it installs. The warning counts a plugin even when it is disabled in Claude Code: its version then does not matter. It is a warning (code `versions_differ`), never an error. In CI, no plugin is installed and the command line is the app's devDependency: nothing differs. The Stop hook does not compare: it runs the plugin's own pinned version.
 
 ## `score`
 

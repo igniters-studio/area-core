@@ -61,9 +61,11 @@ time:
 area-core plugin installed for the app and the app's devDependency name different versions. This
 skill follows the plugin's version and runs the app's command line, so its steps may not match what
 the command line does. It never fails a check, and it does not block the fix. Tell the owner the
-versions the warning names, and the command it gives: pin the devDependency on the plugin's version,
-or update the plugin (`claude plugin update area-core@area-core`). Do not change either yourself;
-say it again in the report.
+versions the warning names, and the two ways it gives: pin the devDependency on the plugin's
+version, or update the plugin (`claude plugin update area-core@area-core`, which installs the
+latest) then pin the devDependency on the version it installs. A plugin disabled in Claude Code
+runs no skill: its version then does not matter. Do not change either yourself; say it again in
+the report.
 
 ## Step 0: read the app's state (both modes)
 
