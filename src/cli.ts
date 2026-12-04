@@ -108,10 +108,17 @@ function runChecks(project: Project, which: string) {
 
 /**
  * What is wrong in the proposed list (a second fill, an event the app does not send), said as a
- * warning on that list: it is not the app's list yet, but its projection would count it wrong.
+ * warning on that list: it is not the app's list yet, but its projection would count it wrong. Its
+ * codes are its own (proposed_filled_twice…): a fix of the validated list's findings changes the
+ * app's code, while these are settled with the owner when the list is validated.
  */
 function projectedFindings(projected: { path: string; mapping: Mapping } | undefined): Finding[] {
-  return (projected?.mapping.findings ?? []).map((f) => ({ ...f, severity: 'warning', message: `In ${projected!.path}, not yet validated: ${f.message}` }));
+  return (projected?.mapping.findings ?? []).map((f) => ({
+    ...f,
+    severity: 'warning',
+    code: `proposed_${f.code}`,
+    message: `In ${projected!.path}, not yet validated: ${f.message}`,
+  }));
 }
 
 function check(args: { sub?: string; root: string; catalog?: string; json: boolean }) {

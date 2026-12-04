@@ -104,13 +104,14 @@ test('projection: a draft that fills an event the app already sends, or names an
 `;
   const root = app({ '.area/legacy.draft.yaml': wrong });
   const d = scoreOf(root);
-  const twice = d.findings.find((f) => f.code === 'filled_twice')!;
+  assert.ok(!d.findings.some((f) => f.code === 'filled_twice' || f.code === 'legacy_not_sent'), 'the codes of the validated list, which area-fix fixes in the code');
+  const twice = d.findings.find((f) => f.code === 'proposed_filled_twice')!;
   assert.equal(twice.severity, 'warning', 'the draft is a proposal: it does not fail check');
   assert.match(twice.message, /^In \.area\/legacy\.draft\.yaml, not yet validated: app_opened is sent twice/);
-  const absent = d.findings.find((f) => f.code === 'legacy_not_sent')!;
+  const absent = d.findings.find((f) => f.code === 'proposed_legacy_not_sent')!;
   assert.match(absent.message, /^In \.area\/legacy\.draft\.yaml, not yet validated: .*no_such_app_event/);
   const check = JSON.parse(cli('check', 'names', '--root', root, '--json').stdout) as { findings: Diagnostic['findings'] };
-  const draft = check.findings.filter((f) => f.code === 'filled_twice' || f.code === 'legacy_not_sent');
+  const draft = check.findings.filter((f) => f.code.startsWith('proposed_'));
   assert.deepEqual(draft.map((f) => f.severity), ['warning', 'warning'], 'check names says it too, as warnings');
 });
 
