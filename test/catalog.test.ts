@@ -205,6 +205,34 @@ export function c(list: string[]) {
   assert.deepEqual(catalog.extraction.unresolved.map((u) => u.code), ['name', 'current', 'item']);
 });
 
+test('catalog: an object spread it cannot read keeps the keys it can, and the call is listed', () => {
+  const dir = app(
+    {
+      'src/a.ts': `import { Mixpanel } from 'mixpanel-react-native';
+const mixpanel = new Mixpanel('t', false);
+export function a(base: Record<string, string>) {
+  mixpanel.track('page_viewed', { ...base, extra: 'x' });
+}
+export function b(base: Record<string, string>) {
+  const props = { ...base };
+  props.origin = 'menu';
+  mixpanel.track('menu_opened', props);
+}`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog } = extractCatalog(dir);
+  assert.deepEqual(event(catalog, 'page_viewed')!.params, [{ name: 'extra', type: 'string', required: true, enum: ['x'] }]);
+  assert.deepEqual(event(catalog, 'menu_opened')!.params, [{ name: 'origin', type: 'string', required: false, enum: ['menu'] }]);
+  assert.deepEqual(
+    catalog.extraction.unresolved.map((u) => [u.line, u.reason]),
+    [
+      [4, 'properties'],
+      [9, 'properties'],
+    ],
+  );
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };

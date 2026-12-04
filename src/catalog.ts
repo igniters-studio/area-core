@@ -728,6 +728,10 @@ interface PropObservation {
   readonly optional: boolean;
 }
 
+/** The properties a call sends. incomplete: some come from an object it could not read (`...base`). */
+type Props = PropObservation[] & { incomplete?: boolean };
+const incomplete = (props: PropObservation[]): Props => Object.assign(props, { incomplete: true });
+
 interface Value {
   readonly types: Set<CatalogParam['type']>;
   readonly values?: Set<string | number>;
@@ -1221,7 +1225,7 @@ class Extractor {
   }
 
   /** The properties of an object passed with an event name. undefined: they cannot be read. */
-  props(expr: AnyNode | undefined, file: string, scopes: readonly Scope[], depth = 0, optional = false): PropObservation[] | undefined {
+  props(expr: AnyNode | undefined, file: string, scopes: readonly Scope[], depth = 0, optional = false): Props | undefined {
     const e = unwrap(expr);
     if (!e || (e.type === 'Identifier' && e.name === 'undefined')) return [];
     if (depth > 30) return undefined;
@@ -1246,16 +1250,17 @@ class Extractor {
             for (const branch of branches) {
               const inner = this.props(branch, file, scopes, depth + 1, true);
               if (inner) out.push(...inner);
-              else readable = false;
+              if (!inner || inner.incomplete) readable = false;
             }
             continue;
           }
           const inner = this.props(arg, file, scopes, depth + 1, optional);
           if (inner) out.push(...inner);
-          else readable = false;
+          if (!inner || inner.incomplete) readable = false;
         }
       }
-      return readable ? out : out.length ? out : undefined;
+      // The keys it could read are kept; the call is listed so the audit reads the rest.
+      return readable ? out : incomplete(out);
     }
     if (e.type === 'Identifier') {
       // A local object, filled in place: `const p = { screen }; if (c) p.category = c;`
@@ -1263,7 +1268,9 @@ class Extractor {
       if (local && local !== 'param' && unwrap(local.node)?.type === 'ObjectExpression') {
         const own = this.props(local.node, file, local.scopes, depth + 1, optional);
         const owner = local.scopes.at(-1)?.node;
-        return own && owner ? [...own, ...this.assigned(owner, e.name, file, local.scopes, depth + 1)] : own;
+        if (!own || !owner) return own;
+        const all: Props = [...own, ...this.assigned(owner, e.name, file, local.scopes, depth + 1)];
+        return own.incomplete ? incomplete(all) : all;
       }
     }
     if (e.type === 'Identifier' || isMember(e)) {
@@ -1359,7 +1366,7 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
     calls.resolved++;
     const propsNode = spec.propsArg === undefined ? undefined : call.node.arguments[spec.propsArg];
     const own = x.props(propsNode, call.file, call.scopes);
-    if (!own) unresolved.push({ ...at(call.file, call.node), reason: 'properties', code: source(call, propsNode) });
+    if (!own || own.incomplete) unresolved.push({ ...at(call.file, call.node), reason: 'properties', code: source(call, propsNode) });
     sites.push({ call, names, props: own ? [...spec.extra, ...own] : undefined });
   }
 
