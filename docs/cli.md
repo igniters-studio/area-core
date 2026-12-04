@@ -68,7 +68,7 @@ npx area-core check legacy-closure
 
 Every finding has a severity, the check that found it, a stable code (in `--json`) and a message that says what to do.
 
-While the app has no `.area/legacy.yaml`, `check` also reads the proposed list `.area/legacy.draft.yaml` with AREA's validator. Each mistake in it is a warning (`invalid_legacy_draft`), never an error: a draft is a proposal. It changes no status, and `check legacy-closure` does not read it. `area-core validate .area/legacy.draft.yaml` checks it alone, with the same validator.
+While the app has no `.area/legacy.yaml`, `check` also reads the proposed list `.area/legacy.draft.yaml` with AREA's validator. Each mistake in it is a warning (`invalid_legacy_draft`), never an error: a draft is a proposal. So is a mapping the app could not follow: `proposed_filled_twice` (it fills an AREA event the app already sends, or one event twice) and `proposed_legacy_not_sent` (an entry names an event the catalog lacks). It changes no status, and `check legacy-closure` does not read it. `area-core validate .area/legacy.draft.yaml` checks it alone, with the same validator.
 
 ### `check names`
 
@@ -221,7 +221,7 @@ With .area/legacy.draft.yaml, not yet validated:
 
 The verdicts at the top are today's: the draft is not the app's list until its owner validates it. Below, the score it would give. Here, Retention and Engagement go from not measurable to partial. Minimum Viable Tracking does not move: `shoe_added` sends no `core_action_type`, so `core_action_completed` would be `incomplete`. `Still missing` lists the expected AREA events that no event of the app fills, even with the mapping: what the app really lacks.
 
-`--legacy <file>` projects another list, even next to a validated one. A draft that AREA's validator refuses gives a warning (`invalid_legacy_draft`) and no projection; a `--legacy` file that does not exist is an error.
+`--legacy <file>` projects another list, even next to a validated one. A draft that AREA's validator refuses gives a warning (`invalid_legacy_draft`) and no projection; a `--legacy` file that does not exist is an error. The mapping warnings of a `--legacy` list are the same `proposed_*` ones, said "projected", and none that the app's own list already gives.
 
 In the diagnostic (`--out`, `--json`), the projection is the `projection` block: `legacy` (the list projected), `score` (Minimum Viable Tracking and each pillar's verdict with it), `kpis` (only the KPIs whose verdict changes, each with `verdict` today and `projected`), and `missing` (the expected AREA events still missing with it). Two other blocks come with or without a draft:
 

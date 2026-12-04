@@ -193,7 +193,10 @@ Write `.area/legacy.draft.yaml`, in AREA's legacy format:
 
 Then run `npx area-core validate .area/legacy.draft.yaml`: AREA's validator, and each error is a
 mistake to fix. A draft is a proposal: in `check` and `score` it only warns
-(`invalid_legacy_draft`), and `check legacy-closure` does not read it.
+(`invalid_legacy_draft`), and `check legacy-closure` does not read it. Two more warnings are
+mistakes of the draft, to fix in it too: `proposed_filled_twice` (it fills an AREA event the app
+already sends, or one event twice) and `proposed_legacy_not_sent` (an entry names an event the
+catalog lacks).
 
 Never rename an event, and never write `.area/legacy.yaml`. When `.area/legacy.yaml` exists, skip
 this step: a role played but not listed there is a finding (reading-the-code.md).

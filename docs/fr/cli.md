@@ -68,7 +68,7 @@ npx area-core check legacy-closure
 
 Chaque constat a une sévérité, le contrôle qui l'a trouvé, un code stable (dans `--json`) et un message qui dit quoi faire.
 
-Tant que l'app n'a pas de `.area/legacy.yaml`, `check` lit aussi la liste proposée `.area/legacy.draft.yaml`, avec le validateur d'AREA. Chaque erreur qu'elle contient est un avertissement (`invalid_legacy_draft`), jamais une erreur : un brouillon est une proposition. Il ne change aucun statut, et `check legacy-closure` ne le lit pas. `area-core validate .area/legacy.draft.yaml` le vérifie seul, avec le même validateur.
+Tant que l'app n'a pas de `.area/legacy.yaml`, `check` lit aussi la liste proposée `.area/legacy.draft.yaml`, avec le validateur d'AREA. Chaque erreur qu'elle contient est un avertissement (`invalid_legacy_draft`), jamais une erreur : un brouillon est une proposition. De même pour une correspondance que l'app ne pourrait pas suivre : `proposed_filled_twice` (il fait remplir un event AREA que l'app envoie déjà, ou un même event deux fois) et `proposed_legacy_not_sent` (une entrée nomme un event absent du catalogue). Il ne change aucun statut, et `check legacy-closure` ne le lit pas. `area-core validate .area/legacy.draft.yaml` le vérifie seul, avec le même validateur.
 
 ### `check names`
 
@@ -221,7 +221,7 @@ With .area/legacy.draft.yaml, not yet validated:
 
 Les verdicts du haut sont ceux d'aujourd'hui : le brouillon n'est pas la liste de l'app tant que son propriétaire ne l'a pas validé. En dessous, le score qu'il donnerait. Ici, la Rétention et l'Engagement passent de non mesurable à partiel. Le Minimum Viable Tracking ne bouge pas : `shoe_added` n'envoie pas de `core_action_type`, donc `core_action_completed` serait `incomplete`. `Still missing` liste les events AREA attendus qu'aucun event de l'app ne remplit, même avec la correspondance : ce qui manque vraiment à l'app.
 
-`--legacy <file>` projette une autre liste, même à côté d'une liste validée. Un brouillon que refuse le validateur d'AREA donne un avertissement (`invalid_legacy_draft`) et aucune projection ; un fichier `--legacy` qui n'existe pas est une erreur.
+`--legacy <file>` projette une autre liste, même à côté d'une liste validée. Un brouillon que refuse le validateur d'AREA donne un avertissement (`invalid_legacy_draft`) et aucune projection ; un fichier `--legacy` qui n'existe pas est une erreur. Les avertissements de correspondance d'une liste `--legacy` sont les mêmes `proposed_*`, dits « projected », sans ceux que donne déjà la liste de l'app.
 
 Dans le diagnostic (`--out`, `--json`), la projection est le bloc `projection` : `legacy` (la liste projetée), `score` (le Minimum Viable Tracking et le verdict de chaque pilier avec elle), `kpis` (seulement les KPI dont le verdict change, chacun avec son `verdict` d'aujourd'hui et son verdict `projected`), et `missing` (les events AREA attendus qui manquent encore avec elle). Deux autres blocs sont là avec ou sans brouillon :
 

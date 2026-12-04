@@ -217,7 +217,10 @@ Provider specifics, only for the provider the app uses:
   `catalog_events`) is never renamed either: the owner validates the mapping through the
   `area-plan` skill. Fix it under its own name, as a legacy event, and leave the draft alone.
   Until the owner validates it, `check` and `score` read it as the app's own event: its fix shows
-  in the diagnostic's `projection`, not in today's verdicts.
+  in the diagnostic's `projection`, not in today's verdicts. `proposed_filled_twice` and
+  `proposed_legacy_not_sent` are mistakes of the draft, not of the code: never change the code
+  for them (never stop sending an AREA event because the draft fills it as well). Tell the owner;
+  they settle them when they validate the draft.
 - A legacy or proposed event that fills `core_action_completed` without `core_action_type` scores
   `incomplete`: add `core_action_type` to the event, with a value from `core_action.types`. Never
   rename it to `core_action_completed`.

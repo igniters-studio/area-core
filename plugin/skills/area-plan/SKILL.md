@@ -228,7 +228,10 @@ references/legacy.md.
 than write the list from nothing:
 
 1. Check each entry against the code read at step 2, and the core action entry against the core
-   action of step 4. The draft is a proposal: the audit can be wrong.
+   action of step 4. The draft is a proposal: the audit can be wrong. An entry that `check` warns
+   about with `proposed_filled_twice` (it fills an AREA event the app already sends) or
+   `proposed_legacy_not_sent` (the app does not send its event) is wrong as it stands: correct it
+   or remove it with the owner.
 2. Present it to the owner event by event, in the session of step 4: the app event, the AREA event
    it would fill, its property and value mappings, and the reason written in its comment. Then the
    events the audit left out, and why. The owner keeps, corrects or removes each entry.
