@@ -189,6 +189,10 @@ export function a(kind: string) {
   mixpanel.track(name);
 }
 export function b() { mixpanel.track(current); }
+export function d(names: string[]) {
+  let each = 'loop_event';
+  for (each of names) mixpanel.track(each);
+}
 export function c(list: string[]) {
   for (const item of list) mixpanel.track(item);
   if (list.length) {
@@ -202,7 +206,7 @@ export function c(list: string[]) {
   const { catalog } = extractCatalog(dir);
   // A block's constant is read; a reassigned variable and a loop variable are not.
   assert.deepEqual(catalog.events.map((e) => e.name), ['block_event']);
-  assert.deepEqual(catalog.extraction.unresolved.map((u) => u.code), ['name', 'current', 'item']);
+  assert.deepEqual(catalog.extraction.unresolved.map((u) => u.code), ['name', 'current', 'each', 'item']);
 });
 
 test('catalog: an object spread it cannot read keeps the keys it can, and the call is listed', () => {

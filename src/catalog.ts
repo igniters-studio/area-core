@@ -639,7 +639,7 @@ function paramsOf(fn: AnyNode): Param[] {
 /** A local whose value the code does not fix: reassigned, declared twice, a loop variable, destructured. */
 const UNKNOWN_VALUE = { type: 'UnknownValue' } as unknown as AnyNode;
 
-/** The names a node assigns to (`x = …`, `x += …`, `x++`, `[x, y] = …`), nested functions included. */
+/** The names a node assigns to (`x = …`, `x += …`, `x++`, `[x, y] = …`, `for (x of …)`), nested functions included. */
 function reassigned(node: AnyNode): Set<string> {
   const names = new Set<string>();
   const targets = (n: AnyNode | null | undefined): void => {
@@ -653,6 +653,8 @@ function reassigned(node: AnyNode): Set<string> {
   const visit = (n: AnyNode) => {
     if (n.type === 'AssignmentExpression') targets(unwrap(n.left));
     else if (n.type === 'UpdateExpression') targets(unwrap(n.argument));
+    // `for (x of list)`, without a declaration, assigns x at each turn.
+    else if ((n.type === 'ForOfStatement' || n.type === 'ForInStatement') && n.left.type !== 'VariableDeclaration') targets(unwrap(n.left));
     for (const k of Object.keys(n)) {
       if (SKIPPED_KEYS.has(k)) continue;
       const v = n[k];
