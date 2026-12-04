@@ -13,6 +13,7 @@ import { LEGACY_FILE, validateLegacy } from 'area-framework';
 import { extractCatalog, sameEvents } from './catalog.ts';
 import { checkNames } from './check-names.ts';
 import { checkPlan } from './check-plan.ts';
+import { alignmentFindings } from './alignment.ts';
 import { checkLegacyClosure } from './closure.ts';
 import { inventorySkeleton } from './inventory.ts';
 import { mapCatalog } from './mapping.ts';
@@ -100,6 +101,7 @@ function runChecks(project: Project, which: string) {
   if (which === 'all' || which === 'names') findings.push(...named.findings, ...mapping.findings);
   if (which === 'all' || which === 'plan') findings.push(...checkPlan(mapping, named.events, project.plan));
   if (which === 'all' || which === 'legacy-closure') findings.push(...checkLegacyClosure(project.root).findings);
+  if (which === 'all') findings.push(...alignmentFindings(project.root));
   return { named, mapping, findings };
 }
 

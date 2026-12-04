@@ -13,7 +13,7 @@ export interface Location {
 /** A finding of a check. `review`: something a person must look at, neither accepted nor refused. */
 export interface Finding {
   severity: 'error' | 'warning' | 'review';
-  check: 'names' | 'plan' | 'legacy' | 'legacy_closure' | 'scan';
+  check: 'names' | 'plan' | 'legacy' | 'legacy_closure' | 'scan' | 'version';
   code: string;
   subject?: string;
   message: string;

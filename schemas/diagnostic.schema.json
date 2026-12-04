@@ -796,7 +796,8 @@
             "plan",
             "legacy",
             "legacy_closure",
-            "scan"
+            "scan",
+            "version"
           ]
         },
         "code": {

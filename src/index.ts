@@ -6,6 +6,7 @@ export type { CatalogStats, ExtractOptions, ExtractResult, Extraction, Unresolve
 export { checkNames } from './check-names.ts';
 export type { NamedEvent, NamesResult } from './check-names.ts';
 export { checkPlan, propertyFindings } from './check-plan.ts';
+export { alignmentFindings, declaredVersion, pluginVersions } from './alignment.ts';
 export { checkLegacyClosure, compareLegacy } from './closure.ts';
 export type { ClosureResult } from './closure.ts';
 export { inventorySkeleton } from './inventory.ts';
