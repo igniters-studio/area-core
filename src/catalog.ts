@@ -88,6 +88,8 @@ export interface Extraction {
   unresolved: Unresolved[];
   /** Properties whose type the code never shows: written as string, a guess for the audit to check. */
   untyped: Record<string, string[]>;
+  /** Properties sent with different types by different calls: the type written is one of them. */
+  mixed: Record<string, string[]>;
 }
 
 export interface ExtractResult {
@@ -1401,6 +1403,7 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
   const sources: Record<string, Location[]> = {};
   const unreferenced: string[] = [];
   const untyped: Record<string, string[]> = {};
+  const mixed: Record<string, string[]> = {};
   for (const [name, list] of [...byName].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     sources[name] = list.map((s) => at(s.call.file, s.call.node));
     if (list.every((s) => dead(s.call))) unreferenced.push(name);
@@ -1411,6 +1414,7 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
       const required = readable.length === list.length && readable.every((s) => s.props!.some((p) => p.name === key && !p.optional));
       const types = new Set(seen.flatMap((p) => [...p.types]));
       if (types.size === 0) (untyped[name] ??= []).push(key);
+      if (types.size > 1) (mixed[name] ??= []).push(key);
       const type: CatalogParam['type'] = types.size === 1 ? [...types][0]! : types.has('string') || types.size === 0 ? 'string' : 'number';
       // Only strings form a closed list: a number seen in the code does not close a count or a rating.
       const closed = type === 'string' && seen.length > 0 && readable.length === list.length && seen.every((p) => p.values);
@@ -1426,7 +1430,7 @@ export function extractCatalog(root: string, options: ExtractOptions = {}): Extr
     $comment: 'Extracted from the code by `area-core catalog`. Do not edit it: run the command again.',
     version: 1 as const,
     events,
-    extraction: { tool: options.tool ?? 'area-core', ...(options.sinks?.length ? { sinks: [...options.sinks] } : {}), sources, unreferenced, untyped, unresolved: unresolved.sort((a, b) => (a.file === b.file ? (a.line ?? 0) - (b.line ?? 0) : a.file < b.file ? -1 : 1)) },
+    extraction: { tool: options.tool ?? 'area-core', ...(options.sinks?.length ? { sinks: [...options.sinks] } : {}), sources, unreferenced, untyped, mixed, unresolved: unresolved.sort((a, b) => (a.file === b.file ? (a.line ?? 0) - (b.line ?? 0) : a.file < b.file ? -1 : 1)) },
   };
   return {
     catalog,

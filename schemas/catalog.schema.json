@@ -123,6 +123,16 @@
             }
           }
         },
+        "mixed": {
+          "type": "object",
+          "description": "For each event, the properties different calls send with different types: the type written is one of them.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
         "unresolved": {
           "type": "array",
           "description": "Calls whose event name or properties the code does not fix.",

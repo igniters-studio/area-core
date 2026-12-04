@@ -50,7 +50,7 @@ Le bilan compte, pour chaque SDK, les appels trouvés, résolus et non résolus.
 À côté des events, le catalogue reçoit un bloc `extraction` ([files.md](files.md#le-catalogue-devents)) :
 - l'endroit d'où chaque event est envoyé ;
 - les events dont chaque appel se trouve dans une fonction qu'aucun code n'appelle ;
-- les propriétés dont le code ne montre jamais le type ;
+- les propriétés dont le code ne montre jamais le type, et celles envoyées avec des types différents ;
 - ce qui n'a pas pu être résolu.
 
 `scan --inventory` reporte les deux premiers dans l'inventaire, comme indices pour l'audit.

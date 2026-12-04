@@ -50,7 +50,7 @@ The summary counts, for each SDK, the calls found, resolved and not resolved. It
 Beside the events, the catalog gets an `extraction` record ([files.md](files.md#the-event-catalog)):
 - where each event is sent from;
 - the events whose every call sits in a function no code calls;
-- the properties whose type the code never shows;
+- the properties whose type the code never shows, and those sent with different types;
 - what could not be resolved.
 
 `scan --inventory` copies the first two into the inventory, as hints for the audit.

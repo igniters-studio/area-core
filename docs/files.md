@@ -95,6 +95,7 @@ events:
   - `sources`: the calls that send each event;
   - `unreferenced`: the events sent only from functions no code calls;
   - `untyped`: the properties written as `string` because the code never shows their type;
+  - `mixed`: the properties different calls send with different types, written with one of them;
   - `unresolved`: the calls whose event name or properties the code does not fix, in whole or in part.
 - **What it lists:** the events the code **defines**. Whether a call site really sends each one is the audit's job (`sent` in the inventory).
 

@@ -47,6 +47,8 @@ export interface Catalog {
     unreferenced?: string[];
     /** Properties whose type the code never shows: written as string, a guess. */
     untyped?: Record<string, string[]>;
+    /** Properties sent with different types by different calls. */
+    mixed?: Record<string, string[]>;
     unresolved?: (Location & { reason: 'name' | 'properties'; code: string })[];
   };
 }

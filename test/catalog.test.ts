@@ -233,6 +233,21 @@ export function b(base: Record<string, string>) {
   );
 });
 
+test('catalog: a property sent with different types is listed', () => {
+  const dir = app(
+    {
+      'src/a.ts': `import { Mixpanel } from 'mixpanel-react-native';
+const mixpanel = new Mixpanel('t', false);
+export const a = () => mixpanel.track('level_reached', { level: 3 });
+export const b = () => mixpanel.track('level_reached', { level: true });`,
+    },
+    { 'mixpanel-react-native': '*' },
+  );
+  const { catalog } = extractCatalog(dir);
+  assert.deepEqual(catalog.extraction.mixed, { level_reached: ['level'] });
+  assert.deepEqual(validateAgainst('catalog', catalog), []);
+});
+
 test('sameEvents ignores the extraction record and the order of properties', () => {
   const a: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'a', type: 'string', required: true }, { name: 'b', type: 'number', required: false }] }] };
   const b: Catalog = { version: 1, events: [{ name: 'x', params: [{ name: 'b', type: 'number', required: false }, { name: 'a', type: 'string', required: true }] }], extraction: { unreferenced: ['x'] } };

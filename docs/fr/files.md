@@ -95,6 +95,7 @@ events:
   - `sources` : les appels qui envoient chaque event ;
   - `unreferenced` : les events envoyés seulement depuis des fonctions qu'aucun code n'appelle ;
   - `untyped` : les propriétés écrites en `string` parce que le code ne montre jamais leur type ;
+  - `mixed` : les propriétés que des appels envoient avec des types différents, écrites avec l'un d'eux ;
   - `unresolved` : les appels dont le code ne fixe pas le nom d'event ou les propriétés, en tout ou en partie.
 - **Ce qu'il liste :** les events que le code **définit**. Savoir si un site d'appel envoie vraiment chacun d'eux, c'est le travail de l'audit (`sent` dans l'inventaire).
 
