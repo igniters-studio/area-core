@@ -6,6 +6,12 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 
 ## [Unreleased]
 
+### Added
+
+- **`check --plan-optional`**, for a repo that has no `.area/plan.yaml` on purpose, such as a template the apps
+  are created from: it drops the `no_plan` warning, and only it. With a plan, it changes nothing. Without the
+  option, `check` warns as before.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

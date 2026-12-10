@@ -123,6 +123,8 @@ Codes de sortie :
   - les listes propres à l'app sont celles du plan ;
   - chaque event de l'app y est écrit avec sa question ;
   - chaque mécanique y est déclarée, présente ou absente.
+
+  Sans plan, le contrôle avertit une fois (`no_plan`). Un repo qui n'a pas de plan à dessein, comme un template dont les apps sont créées, passe `--plan-optional` pour retirer cet avertissement, et lui seul ; avec un plan, l'option ne change rien. Passez-la là où le repo est contrôlé, jamais dans un script dont une app hérite.
 - **`check legacy-closure`** prouve par l'historique git que la liste legacy est fermée depuis `adopted_at`. La référence est la liste telle que commitée ce jour-là ou avant. Ensuite :
   - modifier `area_version` ou `adopted_at` est une erreur ;
   - un retrait est un avertissement ;

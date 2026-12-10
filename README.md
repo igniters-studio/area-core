@@ -154,6 +154,8 @@ The catalog is checked against the plan and the registry:
 - Every app event is written in the plan with the question it answers.
 - Every mechanic is declared, present or absent.
 
+Without a plan, the check warns once (`no_plan`). A repo that has no plan on purpose, such as a template the apps are created from, passes `--plan-optional` to drop that warning, and only it; with a plan, the option changes nothing. Pass it where the repo is checked, never in a script an app inherits.
+
 ### `check legacy-closure`
 
 The legacy list closes on `adopted_at`, and its git history proves it.

@@ -54,6 +54,8 @@ Options:
   --sink <call>         catalog: a call that sends an event, name first, properties second (repeatable):
                         an in-house SDK or a function area-core does not follow, e.g. tracker.send
   --check               catalog: compare with the catalog on disk, write nothing
+  --plan-optional       check: a repo with no .area/plan.yaml on purpose (a template): drop the no_plan
+                        warning, and only it. Changes nothing when the plan exists
   --diagnostic <file>   report: the diagnostic to render (default .area/audit/diagnostic.json)
   --lang <en|fr>        report: the language of the page (default en)
   --schema <name>       validate: ${SCHEMA_NAMES.join(', ')}
@@ -122,7 +124,7 @@ function projectedFindings(projected: { path: string; mapping: Mapping } | undef
     .map((f) => ({ ...f, severity: 'warning', code: `proposed_${f.code}`, message: `In ${projected.path}, ${status}: ${f.message}` }));
 }
 
-function check(args: { sub?: string; root: string; catalog?: string; json: boolean }) {
+function check(args: { sub?: string; root: string; catalog?: string; planOptional: boolean; json: boolean }) {
   const which = args.sub ?? 'all';
   if (!['all', 'names', 'plan', 'legacy-closure'].includes(which)) throw new UsageError(`unknown check "${which}": names, plan or legacy-closure`);
   if (which === 'legacy-closure') {
@@ -135,7 +137,10 @@ function check(args: { sub?: string; root: string; catalog?: string; json: boole
     return counts(result.findings).errors ? 1 : 0;
   }
   const project = loadProject(args.root, { catalog: args.catalog });
-  const { named, findings } = runChecks(project, which);
+  const { named, findings: all } = runChecks(project, which);
+  // --plan-optional: a repo meant to have no plan (a template the apps are created from) says so
+  // explicitly; that one warning goes, every other finding stays.
+  const findings = args.planOptional ? all.filter((f) => f.code !== 'no_plan') : all;
   const order = { error: 0, warning: 1, review: 2 };
   findings.sort((a, b) => order[a.severity] - order[b.severity]);
   if (args.json) {
@@ -431,6 +436,7 @@ export async function main(argv: string[]): Promise<number> {
       schema: { type: 'string' },
       sink: { type: 'string', multiple: true },
       check: { type: 'boolean', default: false },
+      'plan-optional': { type: 'boolean', default: false },
       examples: { type: 'boolean', default: false },
       changed: { type: 'boolean', default: false },
       hook: { type: 'boolean', default: false },
@@ -462,7 +468,7 @@ export async function main(argv: string[]): Promise<number> {
     case 'catalog':
       return catalogCommand({ root, out: values.out, sinks: values.sink ?? [], check: values.check, json: values.json });
     case 'check':
-      return check({ sub: rest[0], root, catalog: values.catalog, json: values.json });
+      return check({ sub: rest[0], root, catalog: values.catalog, planOptional: values['plan-optional'], json: values.json });
     case 'score':
       return scoreCommand({ root, catalog: values.catalog, inventory: values.inventory, legacy: values.legacy, out: values.out, json: values.json });
     case 'validate':

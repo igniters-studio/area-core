@@ -58,6 +58,30 @@ test('validate: the schemas of area-core, and AREA’s validator for a legacy li
   assert.equal(cli('validate', join(ROOT, 'package.json')).status, 1);
 });
 
+test('check --plan-optional drops the no_plan warning of a repo without a plan, and nothing else', () => {
+  const here = mkdtempSync(join(tmpdir(), 'area-core-cli-'));
+  copyFileSync(join(RUNLOG, '.area/catalog.json'), join(here, 'event-catalog.json'));
+  const findings = (...args: string[]) => {
+    const run = cli('check', '--root', here, '--catalog', join(here, 'event-catalog.json'), '--json', ...args);
+    return (JSON.parse(run.stdout).findings as { code: string; subject: string }[]).map((f) => `${f.code}:${f.subject}`);
+  };
+  const without = findings();
+  assert.ok(without.includes('no_plan:.area/plan.yaml'), 'without the option, no_plan stays');
+  const optional = findings('--plan-optional');
+  assert.ok(!optional.includes('no_plan:.area/plan.yaml'));
+  assert.deepEqual(optional, without.filter((f) => f !== 'no_plan:.area/plan.yaml'), 'every other finding stays');
+  const text = cli('check', '--root', here, '--catalog', join(here, 'event-catalog.json'), '--plan-optional');
+  assert.doesNotMatch(text.stdout, /no tracking plan/);
+});
+
+test('check --plan-optional changes nothing when the plan exists', () => {
+  const findings = (...args: string[]) => {
+    const run = cli('check', 'plan', '--root', RUNLOG, '--json', ...args);
+    return { status: run.status, findings: JSON.parse(run.stdout).findings };
+  };
+  assert.deepEqual(findings('--plan-optional'), findings());
+});
+
 test('usage errors exit with 2', () => {
   assert.equal(cli('frobnicate').status, 2);
   assert.equal(cli('check', 'everything', '--root', RUNLOG).status, 2);
