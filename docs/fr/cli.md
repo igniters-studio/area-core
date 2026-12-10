@@ -68,6 +68,12 @@ npx area-core check legacy-closure
 
 Chaque constat a une sévérité, le contrôle qui l'a trouvé, un code stable (dans `--json`) et un message qui dit quoi faire.
 
+`--plan-optional` sert à un repo qui n'a pas de `.area/plan.yaml` à dessein, comme un template dont les apps sont créées : il retire l'avertissement `no_plan`, et lui seul. Quand le plan existe, il ne change rien. Passez-le là où le repo est contrôlé, jamais dans un script dont une app hérite : une app sans plan doit garder l'avertissement.
+
+```bash
+npx area-core check --plan-optional --catalog docs/analytics/event-catalog.json
+```
+
 Tant que l'app n'a pas de `.area/legacy.yaml`, `check` lit aussi la liste proposée `.area/legacy.draft.yaml`, avec le validateur d'AREA. Chaque erreur qu'elle contient est un avertissement (`invalid_legacy_draft`), jamais une erreur : un brouillon est une proposition. De même pour une correspondance que l'app ne pourrait pas suivre : `proposed_filled_twice` (il fait remplir un event AREA que l'app envoie déjà, ou un même event deux fois) et `proposed_legacy_not_sent` (une entrée nomme un event absent du catalogue). Il ne change aucun statut, et `check legacy-closure` ne le lit pas. `area-core validate .area/legacy.draft.yaml` le vérifie seul, avec le même validateur.
 
 ### `check names`
@@ -124,7 +130,7 @@ $ npx area-core check plan
 | `mechanic_undeclared` | avertissement | Le plan ne dit pas si l'app a une mécanique. |
 | `mechanic_absent_but_sent` | avertissement | Le plan dit qu'une mécanique est absente, mais ses events sont envoyés. |
 | `app_event_undocumented`, `app_event_not_sent` | avertissement | Un event de l'app n'a pas de question dans le plan, ou le plan liste un event que le catalogue n'a pas. |
-| `area_version_differs`, `no_plan` | avertissement | Le plan suit une autre version d'AREA, ou il n'y a pas de plan. |
+| `area_version_differs`, `no_plan` | avertissement | Le plan suit une autre version d'AREA, ou il n'y a pas de plan (`--plan-optional` retire `no_plan`). |
 
 ### `check legacy-closure`
 

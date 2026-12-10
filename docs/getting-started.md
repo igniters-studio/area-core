@@ -10,7 +10,7 @@ In the app's repo, as a development dependency pinned to an exact version, so ev
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.4.0 …` | `yarn dlx @igniters/area-core@0.4.0 …` | `pnpm dlx @igniters/area-core@0.4.0 …` | `bunx @igniters/area-core@0.4.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.5.0 …` | `yarn dlx @igniters/area-core@0.5.0 …` | `pnpm dlx @igniters/area-core@0.5.0 …` | `bunx @igniters/area-core@0.5.0 …` |
 
 Then check it: `area-core --version` prints `area-core <version> (AREA 0.3.1)`. The examples of these guides write `npx area-core`: use the form of your package manager.
 

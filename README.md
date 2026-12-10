@@ -4,7 +4,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.4.0` · AREA `0.3.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
+`v0.5.0` · AREA `0.3.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
 
 React Native and Expo first. It comes in three parts:
 
@@ -40,7 +40,7 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.4.0 …` | `yarn dlx @igniters/area-core@0.4.0 …` | `pnpm dlx @igniters/area-core@0.4.0 …` | `bunx @igniters/area-core@0.4.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.5.0 …` | `yarn dlx @igniters/area-core@0.5.0 …` | `pnpm dlx @igniters/area-core@0.5.0 …` | `bunx @igniters/area-core@0.5.0 …` |
 
 **In Claude Code**, as a plugin. It brings the skills, the MCP server and an optional warning:
 
@@ -53,7 +53,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **For another agent**:
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes @igniters/area-core@0.4.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.5.0 mcp`, over stdio.
 
 ## The files of an app
 
@@ -154,6 +154,8 @@ The catalog is checked against the plan and the registry:
 - Every app event is written in the plan with the question it answers.
 - Every mechanic is declared, present or absent.
 
+Without a plan, the check warns once (`no_plan`). A repo that has no plan on purpose, such as a template the apps are created from, passes `--plan-optional` to drop that warning, and only it; with a plan, the option changes nothing. Pass it where the repo is checked, never in a script an app inherits.
+
 ### `check legacy-closure`
 
 The legacy list closes on `adopted_at`, and its git history proves it.
@@ -224,7 +226,7 @@ Reasoning stays with the agent: which mechanics a feature has, and what to name 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.4.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.5.0", "mcp"] } } }
 ```
 
 ## Contributing

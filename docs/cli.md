@@ -68,6 +68,12 @@ npx area-core check legacy-closure
 
 Every finding has a severity, the check that found it, a stable code (in `--json`) and a message that says what to do.
 
+`--plan-optional` is for a repo that has no `.area/plan.yaml` on purpose, such as a template the apps are created from: it drops the `no_plan` warning, and only it. When the plan exists, it changes nothing. Pass it where the repo is checked, never in a script an app inherits: an app without a plan must keep the warning.
+
+```bash
+npx area-core check --plan-optional --catalog docs/analytics/event-catalog.json
+```
+
 While the app has no `.area/legacy.yaml`, `check` also reads the proposed list `.area/legacy.draft.yaml` with AREA's validator. Each mistake in it is a warning (`invalid_legacy_draft`), never an error: a draft is a proposal. So is a mapping the app could not follow: `proposed_filled_twice` (it fills an AREA event the app already sends, or one event twice) and `proposed_legacy_not_sent` (an entry names an event the catalog lacks). It changes no status, and `check legacy-closure` does not read it. `area-core validate .area/legacy.draft.yaml` checks it alone, with the same validator.
 
 ### `check names`
@@ -124,7 +130,7 @@ $ npx area-core check plan
 | `mechanic_undeclared` | warning | The plan does not say whether the app has a mechanic. |
 | `mechanic_absent_but_sent` | warning | The plan says a mechanic is absent, but its events are sent. |
 | `app_event_undocumented`, `app_event_not_sent` | warning | An app event has no question in the plan, or the plan lists an event the catalog lacks. |
-| `area_version_differs`, `no_plan` | warning | The plan follows another version of AREA, or there is no plan. |
+| `area_version_differs`, `no_plan` | warning | The plan follows another version of AREA, or there is no plan (`--plan-optional` drops `no_plan`). |
 
 ### `check legacy-closure`
 
