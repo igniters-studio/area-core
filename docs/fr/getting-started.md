@@ -10,7 +10,7 @@ Dans le repo de l'app, en dépendance de développement épinglée sur une versi
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.4.0 …` | `yarn dlx @igniters/area-core@0.4.0 …` | `pnpm dlx @igniters/area-core@0.4.0 …` | `bunx @igniters/area-core@0.4.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.5.0 …` | `yarn dlx @igniters/area-core@0.5.0 …` | `pnpm dlx @igniters/area-core@0.5.0 …` | `bunx @igniters/area-core@0.5.0 …` |
 
 Puis vérifiez-le : `area-core --version` affiche `area-core <version> (AREA 0.3.1)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
 

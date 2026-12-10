@@ -4,7 +4,7 @@
 
 AREA dit quoi tracker et pourquoi. area-core vérifie qu'une app le fait, et dit quels KPI son tracking permet déjà de lire.
 
-`v0.4.0` · AREA `0.3.1` · [Apache 2.0](LICENSE) · [English](README.md) · Français
+`v0.5.0` · AREA `0.3.1` · [Apache 2.0](LICENSE) · [English](README.md) · Français
 
 Pensé d'abord pour React Native et Expo, il a trois parties :
 
@@ -42,7 +42,7 @@ Les guides existent aussi [en anglais](docs/getting-started.md).
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.4.0 …` | `yarn dlx @igniters/area-core@0.4.0 …` | `pnpm dlx @igniters/area-core@0.4.0 …` | `bunx @igniters/area-core@0.4.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.5.0 …` | `yarn dlx @igniters/area-core@0.5.0 …` | `pnpm dlx @igniters/area-core@0.5.0 …` | `bunx @igniters/area-core@0.5.0 …` |
 
 **Dans Claude Code**, en plugin. Il apporte les skills, le serveur MCP et un avertissement facultatif :
 
@@ -55,7 +55,7 @@ L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modi
 
 **Pour un autre agent** :
 - les skills : `npx skills add igniters-studio/area-core` ;
-- le serveur MCP : `npx --yes @igniters/area-core@0.4.0 mcp`, en stdio.
+- le serveur MCP : `npx --yes @igniters/area-core@0.5.0 mcp`, en stdio.
 
 ## Les fichiers d'une app
 

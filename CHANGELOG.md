@@ -6,6 +6,8 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Added
 
 - **`check --plan-optional`**, for a repo that has no `.area/plan.yaml` on purpose, such as a template the apps
@@ -77,7 +79,8 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 - **A read-only MCP server** over the AREA registry.
 - Published on npm as `@igniters/area-core`, with provenance.
 
-[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/igniters-studio/area-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/igniters-studio/area-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/igniters-studio/area-core/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/igniters-studio/area-core/compare/v0.1.0...v0.2.0
