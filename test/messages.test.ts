@@ -95,6 +95,14 @@ test('every text a check or the score writes has its French', () => {
   }
 });
 
+test('a long note is translated without trying the same text twice', () => {
+  // Each "; " doubled the time: this note would have taken hours.
+  const note = Array.from({ length: 40 }, (_, i) => `call ${i} sends before the result`).join('; ');
+  const start = performance.now();
+  assert.equal(toFrench(`fires before outcome at src/a.ts:12: ${note}`), `part avant le résultat (src/a.ts:12)\u00a0: ${note}`);
+  assert.ok(performance.now() - start < 5000);
+});
+
 test('the longest match wins, nested texts are translated, and the texts of others are left alone', () => {
   assert.equal(toFrench(say('about', { subject: 'app_opened', message: say('core_not_sent') })), "app_opened\u00a0: un event du socle que l'app n'envoie pas");
   const outside = (value: string) => say('value_outside', { sent: 'entry_point', value, values: 'icon, link' });

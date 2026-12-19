@@ -278,6 +278,16 @@ const patterns: Pattern[] = Object.values(MESSAGES as Record<string, Message>)
  * the last parameter of the first message would swallow the others, left in English.
  */
 export function toFrench(text: string): string | undefined {
+  return translate(text, new Map());
+}
+
+/** `seen`: the texts already tried. Without it, each "; " of a long note would double the time. */
+function translate(text: string, seen: Map<string, string | undefined>): string | undefined {
+  if (!seen.has(text)) seen.set(text, find(text, (part) => translate(part, seen)));
+  return seen.get(text);
+}
+
+function find(text: string, toFrench: (part: string) => string | undefined): string | undefined {
   for (let i = text.indexOf('; '); i > 0; i = text.indexOf('; ', i + 1)) {
     const first = toFrench(text.slice(0, i));
     const rest = first && toFrench(text.slice(i + 2));
