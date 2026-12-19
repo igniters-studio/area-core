@@ -140,7 +140,8 @@ export interface Inventory {
       analytics_providers: ('firebase' | 'mixpanel' | 'amplitude' | 'posthog' | 'segment' | 'other')[];
     };
   };
-  mechanics: { id: string; present: boolean; evidence?: Location[]; note?: string }[];
+  /** `present: null`: not observed, the score then reads the catalog and the code. */
+  mechanics: { id: string; present: boolean | null; evidence?: Location[]; note?: string }[];
   events: InventoryEvent[];
   screens: { declared: string[]; emitted: string[] };
   sdk_imports?: { package: string; location: Location }[];
@@ -209,12 +210,12 @@ export interface Diagnostic {
   plan_area_version?: string;
   aha_version?: string;
   basis: 'catalog' | 'inventory';
-  unchecked: ('plan' | 'foundations' | 'surfaces' | 'semantics')[];
+  unchecked: ('plan' | 'mechanics' | 'foundations' | 'surfaces' | 'semantics')[];
   inventory?: { version: string; commit: string; branch?: string };
   summary?: string;
   foundations: { id: FoundationId; verdict: 'met' | 'incomplete' | 'missing' | 'unchecked'; findings: string[]; evidence?: Location[] }[];
   score: { mvt: { correct: number; expected: number }; pillars: Record<Pillar, PillarScore> };
-  mechanics: { id: string; pillar?: Pillar; present: boolean; source: 'plan' | 'inventory' | 'inferred' }[];
+  mechanics: { id: string; pillar?: Pillar; present: boolean | null; source: 'plan' | 'inventory' | 'code' | 'inferred'; evidence?: Location[] }[];
   events: {
     event: string;
     app_event: string | null;

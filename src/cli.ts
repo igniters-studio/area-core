@@ -15,13 +15,15 @@ import { checkNames } from './check-names.ts';
 import { checkPlan } from './check-plan.ts';
 import { alignmentFindings } from './alignment.ts';
 import { checkLegacyClosure } from './closure.ts';
+import { groupFindings } from './findings.ts';
 import { inventorySkeleton } from './inventory.ts';
 import { mapCatalog, type Mapping } from './mapping.ts';
+import { say } from './messages.ts';
 import { serve } from './mcp.ts';
 import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, LEGACY_DRAFT_FILE, loadProject, readDocument } from './project.ts';
 import type { Project } from './project.ts';
 import { AREA_VERSION, registry } from './registry.ts';
-import { appNameOf, changedScreensWithoutTracking, scan } from './scan.ts';
+import { appNameOf, at, changedScreensWithoutTracking, scan } from './scan.ts';
 import { renderReport } from './report.ts';
 import type { ReportLang } from './report.ts';
 import { score } from './score.ts';
@@ -78,7 +80,7 @@ function counts(findings: readonly Finding[]) {
 }
 
 function printFindings(findings: readonly Finding[]) {
-  for (const f of findings) console.log(`${ICON[f.severity]} [${f.check}] ${f.message}`);
+  for (const f of groupFindings(findings)) console.log(`${ICON[f.severity]} [${f.check}] ${f.message}${f.names ? `\n${f.names.map((n) => `    ${n}`).join('\n')}` : ''}`);
   const c = counts(findings);
   console.log(`\n${c.errors} error(s), ${c.warnings} warning(s), ${c.review} to review`);
 }
@@ -118,10 +120,10 @@ function projectedFindings(projected: { path: string; mapping: Mapping } | undef
   if (!projected) return [];
   // A list given with --legacy may be the validated one: what today's mapping says already is not said twice.
   const known = new Set(today.findings.map((f) => `${f.code}\0${f.subject}\0${f.message}`));
-  const status = projected.path === LEGACY_DRAFT_FILE ? 'not yet validated' : 'projected';
+  const status = say(projected.path === LEGACY_DRAFT_FILE ? 'status_draft' : 'status_projected');
   return projected.mapping.findings
     .filter((f) => !known.has(`${f.code}\0${f.subject}\0${f.message}`))
-    .map((f) => ({ ...f, severity: 'warning', code: `proposed_${f.code}`, message: `In ${projected.path}, ${status}: ${f.message}` }));
+    .map((f) => ({ ...f, severity: 'warning', code: `proposed_${f.code}`, message: say('proposed', { file: projected.path, status, message: f.message }) }));
 }
 
 function check(args: { sub?: string; root: string; catalog?: string; planOptional: boolean; json: boolean }) {
@@ -172,6 +174,8 @@ function printScore(d: Diagnostic) {
     const name = registry.pillars.pillars.find((x) => x.id === pillar)!.name;
     console.log(`${name.padEnd(11)} ${p.reference_kpi.padEnd(22)} ${VERDICT_LABEL[p.verdict].padEnd(15)} (${p.measurable} measurable, ${p.partial} partial, ${p.not_measurable} not measurable, ${p.not_applicable} n/a)`);
   }
+  const unknown = d.mechanics.filter((m) => m.present === null).map((m) => m.id);
+  if (unknown.length) console.log(`\nMechanics not known: ${unknown.join(', ')}\n  Their events are left out of the score. Say in .area/plan.yaml whether the app has them.`);
   console.log(`\nFoundations: ${d.foundations.map((f) => `${f.id.replace('_', ' ')} ${f.verdict}`).join(' · ')}`);
   const gaps = d.events.filter((e) => !['correct', 'not_applicable'].includes(e.verdict));
   if (gaps.length) {
@@ -207,7 +211,7 @@ function scoreCommand(args: { root: string; catalog?: string; inventory?: string
   const inventory = args.inventory ? readInventory(args.root, args.inventory) : undefined;
   const catalog = project.catalog!;
   const projected = draft && { ...draft, named: checkNames(catalog, project.projected!.legacy).events };
-  const diagnostic = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory, findings, catalog, projected });
+  const diagnostic = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory, signals: scan(args.root, project.plan?.adapter).mechanics, findings, catalog, projected });
   const errors = validateAgainst('diagnostic', diagnostic);
   if (errors.length) throw new Error(`area-core produced an invalid diagnostic (a bug):\n  ${errors.join('\n  ')}`);
   if (args.out) {
@@ -411,6 +415,7 @@ async function scanCommand(args: { root: string; changed: boolean; hook: boolean
   else {
     const s = result.stack;
     console.log(`Stack: ${s.framework}, ${s.navigation}, analytics: ${s.analytics_providers.join(', ') || 'none found'}`);
+    if (result.mechanics.length) console.log(`Mechanics a call proves:\n${result.mechanics.map((m) => `  ${m.id.padEnd(30)} ${at(m.location)}`).join('\n')}`);
     console.log(`Screens: ${result.screens.length}${result.screens.length ? `\n${result.screens.map((x) => `  ${x.route.padEnd(30)} ${x.file}`).join('\n')}` : ''}`);
     if (result.findings.length) {
       console.log('');

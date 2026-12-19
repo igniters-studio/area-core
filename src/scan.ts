@@ -7,6 +7,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import { git, tryGit } from './git.ts';
+import { say } from './messages.ts';
+import type { MechanicSignal } from './mvt.ts';
 import type { Finding, Inventory, Location } from './types.ts';
 
 export const SDK_PACKAGES: Readonly<Record<string, Inventory['app']['stack']['analytics_providers'][number]>> = {
@@ -22,6 +24,20 @@ const IGNORED = /(^|\/)(node_modules|ios|android|dist|build|coverage|\.expo|\.gi
 const TEST = /(__tests__|__mocks__|\.test\.|\.spec\.|\.stories\.)/;
 const IMPORT = /(?:\bfrom\s+|\brequire\(\s*|\bimport\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
 const MANUAL_SCREEN_VIEW = /\blogScreenView\s*\(|['"]screen_view['"]/;
+
+/**
+ * The mechanics a call alone proves: the app asks for a permission, handles a notification, asks
+ * for a store review. The others need someone to read the code (is this share an invitation?), so
+ * the scan never guesses them. `file`: what the file must also mention, when the name is not enough.
+ */
+const MECHANIC_CALLS: readonly { id: string; call: RegExp; file?: RegExp }[] = [
+  { id: 'permissions', call: /\brequest(\w*PermissionsAsync|Permissions?)\s*\(|\buse(Camera|Microphone|MediaLibrary|Foreground|Background)Permissions\s*\(|\bPermissionsAndroid\.request(Multiple)?\s*\(|\brequest(Multiple)?\s*\(\s*\[?\s*PERMISSIONS\./ },
+  {
+    id: 'notifications',
+    call: /\b(scheduleNotificationAsync|getExpoPushTokenAsync|getDevicePushTokenAsync|addNotificationResponseReceivedListener|getLastNotificationResponse(Async)?|useLastNotificationResponse|onNotificationOpenedApp|getInitialNotification)\s*\(/,
+  },
+  { id: 'review_prompt', call: /\b(requestReview|RequestInAppReview)\s*\(/, file: /store-?review|in-?app-?review/i },
+];
 
 /** Interaction added by a change (tested against added lines only). */
 const INTERACTION =
@@ -124,8 +140,24 @@ export function inAdapter(file: string, adapter?: readonly string[]): boolean {
   return /(^|\/)analytics\//.test(file);
 }
 
+/** A location as a message writes it: `file:line`. */
+export const at = ({ file, line }: Location): string => (line ? `${file}:${line}` : file);
+
 function lineOf(text: string, index: number): number {
   return text.slice(0, index).split('\n').length;
+}
+
+/** `function name(`, or a method: `async name(…) {`. */
+const DEFINITION = /\bfunction\s+\w+\s*\(|^\s*(?:(?:public|private|protected|static|async)\s+)*\w+\s*\([^()]*\)\s*(?::[^=]+)?\{\s*$/;
+
+/** The first call of each mechanic in a file. A comment, an import, a string (a translation) or the function's own definition is not one. */
+function mechanicCalls(file: string, text: string): MechanicSignal[] {
+  const lines = text.split('\n');
+  return MECHANIC_CALLS.flatMap(({ id, call, file: mention }) => {
+    if (mention && !mention.test(text)) return [];
+    const index = lines.findIndex((l) => !/^\s*(\/\/|\/?\*|import\b)/.test(l) && call.test(l.replace(/(['"`]).*?\1/g, '').replace(DEFINITION, '')));
+    return index < 0 ? [] : [{ id, location: { file, line: index + 1 } }];
+  });
 }
 
 export interface ScanResult {
@@ -133,6 +165,8 @@ export interface ScanResult {
   readonly screens: Screen[];
   readonly sdkImports: { package: string; location: Location }[];
   readonly manualScreenViews: Location[];
+  /** The mechanics a call proves, one location per file. */
+  readonly mechanics: MechanicSignal[];
   readonly findings: Finding[];
 }
 
@@ -140,9 +174,11 @@ export function scan(root: string, adapter?: readonly string[]): ScanResult {
   const files = codeFiles(root);
   const sdkImports: ScanResult['sdkImports'] = [];
   const manualScreenViews: Location[] = [];
+  const mechanics: MechanicSignal[] = [];
   for (const file of files) {
-    if (inAdapter(file, adapter)) continue;
     const text = readFileSync(join(root, file), 'utf8');
+    mechanics.push(...mechanicCalls(file, text));
+    if (inAdapter(file, adapter)) continue;
     for (const match of text.matchAll(IMPORT)) {
       const spec = match[1]!;
       const pkg = Object.keys(SDK_PACKAGES).find((p) => spec === p || spec.startsWith(`${p}/`));
@@ -157,7 +193,7 @@ export function scan(root: string, adapter?: readonly string[]): ScanResult {
       check: 'scan' as const,
       code: 'sdk_outside_adapter',
       subject: location.file,
-      message: `${location.file}:${location.line} imports ${pkg} outside the analytics adapter: every event should go through one place`,
+      message: say('sdk_outside', { where: at(location), package: pkg }),
       location,
     })),
     ...manualScreenViews.map((location) => ({
@@ -165,11 +201,11 @@ export function scan(root: string, adapter?: readonly string[]): ScanResult {
       check: 'scan' as const,
       code: 'manual_screen_view',
       subject: location.file,
-      message: `${location.file}:${location.line} sends a screen view by hand: screen_view is reserved by the analytics tools, and AREA's screen_viewed is sent from the navigation, in one place`,
+      message: say('manual_screen', { where: at(location) }),
       location,
     })),
   ];
-  return { stack: stackOf(root), screens: screensOf(root, files), sdkImports, manualScreenViews, findings };
+  return { stack: stackOf(root), screens: screensOf(root, files), sdkImports, manualScreenViews, mechanics, findings };
 }
 
 /** Lines each file adds since HEAD (paths from the repository root). null if git fails. */

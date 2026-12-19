@@ -91,6 +91,8 @@ AREA 0.3.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 
 3 error(s), 0 warning(s), 0 to review
 ```
 
+Quand plusieurs noms enfreignent la même règle de vocabulaire, le message est dit une fois, avec les noms en dessous. `--json` garde un constat par nom.
+
 | Statut | Sens |
 | --- | --- |
 | `area` | Un event défini par AREA. |
@@ -207,7 +209,7 @@ Le skill `area-audit` propose une correspondance des events que l'app envoie dé
 
 ```
 $ npx area-core score
-AREA 0.3.1 score · basis: catalog · unchecked: plan, foundations, surfaces, semantics
+AREA 0.3.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
 Minimum Viable Tracking: 1/4 expected events correct
 
@@ -257,9 +259,10 @@ npx area-core scan --changed
 - la stack : Expo ou React Native, Expo Router ou React Navigation, les SDK d'analytics installés ;
 - les écrans que déclare Expo Router, avec leurs routes ;
 - les imports d'un SDK d'analytics hors de l'adaptateur. L'adaptateur est tout dossier nommé `analytics`, ou les chemins que le plan donne dans `adapter`. Chaque event doit passer par un seul endroit ;
-- les vues d'écran envoyées à la main : `screen_view` est réservé par les outils d'analytics, et le `screen_viewed` d'AREA part de la navigation, en un seul endroit.
+- les vues d'écran envoyées à la main : `screen_view` est réservé par les outils d'analytics, et le `screen_viewed` d'AREA part de la navigation, en un seul endroit ;
+- les mécaniques qu'un appel prouve : une autorisation demandée, une notification traitée, un avis demandé sur le store, avec le fichier et la ligne.
 
-`--inventory <file>` écrit le squelette d'un inventaire : les events avec leur statut, les écrans, et les mécaniques du plan. Les champs qui demandent à quelqu'un de lire le code (`sent`, surfaces, sémantique, Fondations) restent vides ou `null`, pour que le skill `area-audit` les remplisse. Ajoutez `--force` pour écraser un fichier existant.
+`--inventory <file>` écrit le squelette d'un inventaire : les events avec leur statut, les écrans, et les mécaniques du plan ou prouvées par un appel. Une mécanique que ni l'un ni l'autre ne montre vaut `null`. Les champs qui demandent à quelqu'un de lire le code (`sent`, surfaces, sémantique, Fondations) restent vides ou `null`, pour que le skill `area-audit` les remplisse. Ajoutez `--force` pour écraser un fichier existant.
 
 `--changed` liste les écrans de la modification non commitée qui ajoutent une interaction (`onPress`, un lien, une navigation) et ne contiennent aucun appel de tracking. Avec `--hook`, il parle le protocole d'un Stop hook de Claude Code : un avertissement au plus, jamais un échec, et rien du tout quand l'option `analytics_guard` du plugin vaut `false`.
 
@@ -279,7 +282,7 @@ Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'
 - **Avec un catalogue extrait :** un bandeau dit qu'`area-core catalog` l'a écrit, et compte ce qu'il n'a pas pu lire.
 - **Comment elle est faite :** CSS en ligne, clair et sombre, sans script ni ressource externe. Chaque texte du diagnostic est échappé.
 - **Ses entrées :** le diagnostic est d'abord validé contre son schéma. L'inventaire (`--inventory`, par défaut `.area/audit/inventory.json` quand il existe) donne les divergences et le nom de l'app.
-- **La langue :** `--lang` fixe les libellés de la page, `en` ou `fr`. Les textes écrits par l'audit sont rendus tels quels.
+- **La langue :** `--lang` fixe la langue de la page, `en` ou `fr` : ses libellés, et chaque raison et constat qu'area-core écrit. Les textes des autres (l'audit, le propriétaire, le validateur d'AREA) sont rendus tels quels.
 
 La page ne se modifie jamais à la main : on change le diagnostic et on la rend de nouveau.
 

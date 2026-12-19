@@ -6,6 +6,30 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 
 ## [Unreleased]
 
+### Added
+
+- **`scan` reports the mechanics a call proves**: a permission asked, a notification handled, a store review
+  asked, with the file and line. `score` and the inventory skeleton use them, so an app that asks for permissions
+  and sends no event about them now has a gap to fix.
+
+### Changed
+
+- **A mechanic nothing shows is not known, no longer absent.** Without a plan, `score` used to say "the app has no
+  … mechanic" of any mechanic with no event in the catalog. It is now `present: null` in the diagnostic and in the
+  inventory skeleton, `mechanics` is listed under `unchecked`, and `score` and the report name the mechanics to
+  settle in the plan. The schemas are `0.4.0`; files of 0.1 to 0.3 stay valid.
+- **`check` and the report say the naming rule once**, followed by the names that break it. `--json` and the
+  diagnostic keep one finding per name.
+
+### Fixed
+
+- **Consent is no longer `met` when nothing was checked.** It is `met` only when the plan says it is not required,
+  or when the gate the app has holds; otherwise it is `unchecked` or judged.
+- **The French report is in French**: the pillar questions, the volumes, the reasons and the findings were still in
+  English. Reports rendered from older diagnostics are translated too.
+- **The report's table of events to fix** keeps each event name on one line, and drops the Surfaces column when no
+  surface was traced.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added

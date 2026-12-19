@@ -9,6 +9,11 @@ For each of AREA's mechanics (onboarding, permissions, notifications, referralâ€
 1. **The plan** (`mechanics.<id>.present`): the owner's decision.
 2. **The audit's inventory**: what the code shows, with evidence.
 3. **The catalog**: the mechanic is inferred present when one of its events is defined.
+4. **The code**: a call proves three of them. The app asks for a permission (`permissions`), handles a notification (`notifications`), or asks for a store review (`review_prompt`). The file and line are recorded as evidence.
+
+When none of them answers, the mechanic is **not known** (`present: null`), which is not the same as absent. Its events stay out of the score, the diagnostic lists `mechanics` under `unchecked`, and `score` names the mechanics to settle in the plan.
+
+`consent` is a special case: it means that regulation requires consent, and no code shows that. Only the plan can say that it is not required.
 
 Each diagnostic records which source answered for each mechanic (`mechanics[].source`).
 
@@ -20,7 +25,7 @@ Each diagnostic records which source answered for each mechanic (`mechanics[].so
 | `analytics_consent_granted` | The `consent` mechanic is present, that is, regulation requires consent. |
 | The events of a mechanic | The mechanic is present, unless the plan skips one of its conditional events with a reason. |
 
-An event that is not expected is `not_applicable`, and leaves the score.
+An event that is not expected is `not_applicable`, and leaves the score. So is the event of a mechanic that is not known; its reason says so.
 
 ## 3. The verdict of each expected event
 
@@ -49,11 +54,13 @@ They come from the audit's inventory. A field left `null` was not observed, and 
 
 Each Foundation is `met`, `incomplete`, `missing`, or `unchecked`. Without an inventory, all four are `unchecked`.
 
+Consent is `met` in two cases only: the plan says it is not required, or the gate the app has holds. When the plan does not say and the app has no gate, it is `unchecked`. A gate the app has is judged even when the plan does not say.
+
 ## 5. The verdict of each KPI
 
 AREA gives every KPI its inputs, its required properties, and sometimes the mechanics it needs. area-core takes a KPI's verdict from the first case that applies:
 
-1. **The mechanics.** If the KPI needs mechanics and the app has none of them, the KPI is `not_applicable`. For a pillar's reference KPI, it is `not_measurable` instead: Advocacy needs a satisfaction question, an NPS or an invitation.
+1. **The mechanics.** If the KPI needs mechanics and the app has none of them, the KPI is `not_applicable`. For a pillar's reference KPI, it is `not_measurable` instead: Advocacy needs a satisfaction question, an NPS or an invitation. When it is not known whether the app has them, the verdict is the same and the reason says so.
 2. **The inputs.** An input that comes from a mechanic the app does not have is an alternative, not a requirement. Advocacy, for example, reads whichever of its three mechanics the app has. If an input the KPI needs is skipped in the plan, the KPI is `not_applicable`.
 3. **`not_measurable`.** An input the KPI needs is `missing`.
 4. **`partial`.** At least one of these holds, and the diagnostic lists each one that does:
@@ -89,7 +96,8 @@ A mapped event is judged like any legacy event. An event mapped to `core_action_
 
 | Listed | Because | Then |
 | --- | --- | --- |
-| `plan` | There is no `.area/plan.yaml`. | The mechanics are inferred, and the core definitions are unknown. |
+| `plan` | There is no `.area/plan.yaml`. | The mechanics come from the other sources of Â§1, and the core definitions are unknown. |
+| `mechanics` | No source says whether the app has some of them. | Their events are left out of the score, which can only be incomplete. |
 | `foundations`, `surfaces`, `semantics` | No inventory was given. | The verdicts above hold only for what the catalog and the plan show. |
 
 Run the `area-audit` skill to check them all.

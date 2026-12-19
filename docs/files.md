@@ -16,7 +16,7 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
     └── report.html      the diagnostic as a page                area-core report
 ```
 
-The schemas of area-core's own files are versioned with the package (`0.3.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 and 0.2 stay valid: what 0.3.0 adds is optional. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
+The schemas of area-core's own files are versioned with the package (`0.4.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 to 0.3 stay valid: what 0.4.0 adds is optional. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
 
 ## `plan.yaml`
 
@@ -129,7 +129,7 @@ Generate the catalog from the code, never by hand. It goes stale with the first 
 The inventory holds facts and no verdicts. `scan --inventory` writes its deterministic part; the `area-audit` skill completes the rest. When a field is `null`, that fact was not observed, and the score reads it as `unchecked`.
 
 - **`app`:** the commit, the branch, and the stack.
-- **`mechanics`:** each one present or absent, with its evidence.
+- **`mechanics`:** each one present or absent, with its evidence, or `null` when nothing shows it.
 - **`events`:** each event the app defines, with:
   - its status (`area`, `legacy`, `app_defined` or `error`) and the AREA event it fills;
   - `sent`;
@@ -154,7 +154,7 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 - `basis` and `unchecked`;
 - the verdict of each Foundation;
 - the score: the Minimum Viable Tracking ratio, and each pillar's reference KPI with its verdict and counts;
-- the mechanics, with the source of each one's presence;
+- the mechanics, present, absent or not known (`null`), with the source of each answer;
 - the verdict of each AREA event;
 - the verdict of each KPI, with its reasons;
 - the app's own events, with their question;

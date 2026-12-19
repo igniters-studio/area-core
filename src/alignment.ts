@@ -10,6 +10,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { say } from './messages.ts';
 import type { Finding } from './types.ts';
 import { VERSION } from './version.ts';
 
@@ -80,23 +81,23 @@ export function alignmentFindings(root: string, env: NodeJS.ProcessEnv = process
   const all = new Set([VERSION, ...plugins, ...(declared ? [declared] : [])]);
   if (all.size === 1) return [];
   const parts = [
-    `this command line is ${VERSION}`,
-    ...plugins.map((v) => `the area-core plugin is ${v}`),
-    ...(declared ? [`package.json pins ${PACKAGE} ${declared}`] : []),
+    say('version_cli', { version: VERSION }),
+    ...plugins.map((v) => say('version_plugin', { version: v })),
+    ...(declared ? [say('version_pin', { package: PACKAGE, version: declared })] : []),
   ];
   const plugin = plugins[0];
   const id = pluginInstalls(root, env, home).find((i) => i.version === plugin)?.id;
   // `claude plugin update` installs the latest version, never a chosen one: the devDependency follows the plugin.
   const fix = plugin
-    ? `either pin the devDependency on the plugin's version (${PACKAGE}@${plugin}), or update the plugin (claude plugin update ${id}) then pin the devDependency on the version it installs. A plugin disabled in Claude Code runs no skill: its version then does not matter`
-    : `run the version the app pins`;
+    ? say('version_fix_plugin', { spec: `${PACKAGE}@${plugin}`, id: id! })
+    : say('version_fix_pin');
   return [
     {
       severity: 'warning',
       check: 'version',
       code: 'versions_differ',
       subject: PACKAGE,
-      message: `area-core versions differ for this app: ${parts.join(', ')}. The plugin's skills follow their own version and run the app's command line: align them, ${fix}.`,
+      message: say('versions_differ', { parts: parts.join(', '), fix }),
     },
   ];
 }

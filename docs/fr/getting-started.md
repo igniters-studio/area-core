@@ -77,6 +77,8 @@ npx area-core score     # what the tracking can measure, pillar by pillar
 - les surfaces : l'event part-il de chaque endroit où l'action se fait ?
 - la sémantique : l'event part-il au bon moment ?
 
+Sans plan, il liste aussi `mechanics` : celles que ni le catalogue ni un appel dans le code ne montrent sont non connues, et leurs events restent hors du score.
+
 L'audit les couvre.
 
 ## 5. Auditer

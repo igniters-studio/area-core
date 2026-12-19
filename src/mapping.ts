@@ -5,6 +5,7 @@
  */
 import type { LegacyList, LegacyProperty } from 'area-framework';
 
+import { say } from './messages.ts';
 import { areaEvent } from './registry.ts';
 import type { Catalog, CatalogEvent, CatalogParam, Finding } from './types.ts';
 
@@ -65,7 +66,7 @@ export function mapCatalog(catalog: Catalog, legacy?: LegacyList): Mapping {
         check: 'legacy',
         code: 'filled_twice',
         subject: area,
-        message: `${area} is sent twice: as "${previous.appEvent}" and as "${event.name}". A legacy event replaces its AREA entry, the app does not send both.`,
+        message: say('filled_twice', { area, first: previous.appEvent, second: event.name }),
       });
       continue;
     }
@@ -79,7 +80,7 @@ export function mapCatalog(catalog: Catalog, legacy?: LegacyList): Mapping {
         check: 'legacy',
         code: 'legacy_not_sent',
         subject: name,
-        message: `"${name}" is in the legacy list but not in the event catalog: the app no longer sends it, or the catalog misses it.`,
+        message: say('legacy_not_sent', { event: name }),
       });
     }
   }

@@ -67,7 +67,7 @@ test('score: a legacy event missing a required property makes its KPIs partial',
 test('score without a plan: mechanics inferred, core definitions unknown', () => {
   const { mapping, named } = runlog();
   const d = score({ mapping, named: named.events });
-  assert.deepEqual(d.unchecked, ['plan', 'foundations', 'surfaces', 'semantics']);
+  assert.deepEqual(d.unchecked, ['plan', 'mechanics', 'foundations', 'surfaces', 'semantics']);
   assert.equal(d.mechanics.find((m) => m.id === 'notifications')!.source, 'inferred');
   assert.equal(verdicts(d, 'kpis').core_usage_rate, 'partial');
   assert.equal(verdicts(d, 'kpis').advocacy_intent_rate, 'not_measurable', 'no satisfaction question, NPS or invitation is sent');
@@ -132,4 +132,54 @@ test('score from an inventory: an event defined but never sent is missing; a wro
   assert.equal(verdicts(d, 'kpis').activation_rate, 'not_measurable');
   const granted = d.events.find((e) => e.event === 'permission_granted')!;
   assert.deepEqual([granted.verdict, granted.surfaces_covered, granted.surfaces_expected], ['wrong', 1, 2]);
+});
+
+test('score: consent is met only when the plan says it is not required, or when a gate holds', () => {
+  const { mapping, named, project } = runlog();
+  const consentOf = (change: (inv: Inventory) => void, plan = false) => {
+    const inv = inventory();
+    inv.mechanics = inv.mechanics.filter((m) => m.id !== 'consent');
+    change(inv);
+    const d = score({ mapping, named: named.events, plan: plan ? project.plan : undefined, inventory: inv });
+    return d.foundations.find((f) => f.id === 'consent')!;
+  };
+  const noGate = (inv: Inventory) => (inv.foundations.consent = { gate: { present: false }, bypasses: [] });
+
+  assert.deepEqual(consentOf(noGate), { id: 'consent', verdict: 'unchecked', findings: ['not observed: whether consent is required'] });
+  assert.deepEqual(consentOf((inv) => (inv.foundations.consent = { gate: { present: null }, bypasses: [] })).findings, ['not observed: whether consent is required', 'not observed: the consent gate']);
+  // The code cannot tell where the app is distributed: an inventory does not settle it either.
+  assert.equal(consentOf((inv) => (noGate(inv), inv.mechanics.push({ id: 'consent', present: false }))).verdict, 'unchecked');
+  assert.equal(consentOf(noGate, true).verdict, 'met', 'the plan declares it not required');
+  assert.equal(consentOf((inv) => (inv.foundations.consent = { gate: { present: true, closed_by_default: true }, bypasses: [] })).verdict, 'met');
+  assert.equal(consentOf((inv) => (inv.foundations.consent = { gate: { present: true, closed_by_default: false }, bypasses: [] })).verdict, 'incomplete');
+});
+
+test('score: a mechanic nothing shows is unknown, never absent', () => {
+  const { mapping, named, project } = runlog();
+  const d = score({ mapping, named: named.events });
+  assert.equal(d.mechanics.find((m) => m.id === 'referral')!.present, null);
+  const invite = d.events.find((e) => e.event === 'invite_shared')!;
+  assert.equal(invite.verdict, 'not_applicable');
+  assert.match(invite.reason!, /^not known whether the app has the invitation or referral mechanic/);
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+
+  const declared = score({ mapping, named: named.events, plan: project.plan });
+  assert.equal(declared.events.find((e) => e.event === 'invite_shared')!.reason, 'the app has no invitation or referral mechanic');
+  assert.ok(!declared.unchecked.includes('mechanics'));
+});
+
+test('score: a mechanic the code shows is expected, so an app that sends nothing for it has a gap', () => {
+  const mapping = mapCatalog(catalogOf({ name: 'app_opened', params: [] }));
+  const signals = [{ id: 'permissions', location: { file: 'src/ask.ts', line: 3 } }];
+  const blind = score({ mapping, named: [] });
+  const d = score({ mapping, named: [], signals });
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+  assert.deepEqual(d.mechanics.find((m) => m.id === 'permissions'), { id: 'permissions', pillar: 'activation', present: true, source: 'code', evidence: [signals[0]!.location] });
+  assert.equal(verdicts(d, 'events').permission_granted, 'missing');
+  assert.match(d.events.find((e) => e.event === 'permission_granted')!.reason!, /seen in the code at src\/ask\.ts:3, not sent/);
+  assert.equal(d.score.mvt.expected, blind.score.mvt.expected + 2);
+  const { project } = runlog();
+  const plan = structuredClone(project.plan!);
+  plan.mechanics.permissions = { present: false };
+  assert.equal(verdicts(score({ mapping, named: [], plan, signals }), 'events').permission_granted, 'not_applicable', 'the plan decides');
 });

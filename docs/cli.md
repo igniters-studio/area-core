@@ -91,6 +91,8 @@ AREA 0.3.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 
 3 error(s), 0 warning(s), 0 to review
 ```
 
+When several names break the same vocabulary rule, the message is said once, with the names below it. `--json` keeps one finding per name.
+
 | Status | Meaning |
 | --- | --- |
 | `area` | An event AREA defines. |
@@ -207,7 +209,7 @@ The `area-audit` skill proposes a mapping of the events the app already sends in
 
 ```
 $ npx area-core score
-AREA 0.3.1 score · basis: catalog · unchecked: plan, foundations, surfaces, semantics
+AREA 0.3.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
 Minimum Viable Tracking: 1/4 expected events correct
 
@@ -257,9 +259,10 @@ npx area-core scan --changed
 - the stack: Expo or React Native, Expo Router or React Navigation, the analytics SDKs installed;
 - the screens Expo Router declares, with their routes;
 - analytics SDK imports outside the adapter. The adapter is any folder named `analytics`, or the paths the plan sets in `adapter`. Every event should go through one place;
-- screen views sent by hand: `screen_view` is reserved by the analytics tools, and AREA's `screen_viewed` is sent from the navigation, in one place.
+- screen views sent by hand: `screen_view` is reserved by the analytics tools, and AREA's `screen_viewed` is sent from the navigation, in one place;
+- the mechanics a call proves: a permission asked, a notification handled, a store review asked, with the file and line.
 
-`--inventory <file>` writes the skeleton of an inventory: the events with their status, the screens, and the mechanics from the plan. Fields that need someone to read the code (`sent`, surfaces, semantics, Foundations) stay empty or `null`, for the `area-audit` skill to fill. Add `--force` to overwrite an existing file.
+`--inventory <file>` writes the skeleton of an inventory: the events with their status, the screens, and the mechanics from the plan or proved by a call. A mechanic that neither shows is `null`. Fields that need someone to read the code (`sent`, surfaces, semantics, Foundations) stay empty or `null`, for the `area-audit` skill to fill. Add `--force` to overwrite an existing file.
 
 `--changed` lists the screens of the uncommitted change that add an interaction (`onPress`, a link, a navigation) and contain no tracking call. With `--hook`, it speaks the protocol of a Claude Code Stop hook: a warning at most, never a failure, silent when the plugin option `analytics_guard` is `false`.
 
@@ -279,7 +282,7 @@ Renders a diagnostic as one self-contained HTML page, to open from disk in any b
 - **With an extracted catalog:** a banner says `area-core catalog` wrote it, and counts what it could not read.
 - **How it is built:** inline CSS, light and dark, no script, no external resource. Every text of the diagnostic is escaped.
 - **Its inputs:** the diagnostic is validated against its schema first. The inventory (`--inventory`, default `.area/audit/inventory.json` when it exists) gives the divergences and the app's name.
-- **The language:** `--lang` sets the page's labels, `en` or `fr`. The texts the audit wrote are shown as written.
+- **The language:** `--lang` sets the language of the page, `en` or `fr`: its labels, and every reason and finding area-core writes. The texts of others (the audit, the owner, AREA's validator) are shown as written.
 
 The page is never edited by hand: change the diagnostic and render it again.
 

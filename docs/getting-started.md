@@ -77,6 +77,8 @@ From the catalog and the plan alone, `score` cannot see three things, and says s
 - the surfaces: is the event sent from every place the action happens?
 - the semantics: does the event fire at the right moment?
 
+Without a plan, it also lists `mechanics`: those that neither the catalog nor a call in the code shows are not known, and their events stay out of the score.
+
 The audit covers them.
 
 ## 5. Audit

@@ -80,7 +80,7 @@ Le plan de tracking contient :
 - les mécaniques présentes ;
 - les listes fermées et les events propres à l'app, chacun avec la question à laquelle il répond.
 
-Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.3.0` aujourd'hui ; les fichiers en 0.1 et 0.2 restent valides.
+Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.4.0` aujourd'hui ; les fichiers de 0.1 à 0.3 restent valides.
 
 ### Le catalogue d'events
 
@@ -136,7 +136,7 @@ Codes de sortie :
   - le verdict AREA de chaque KPI (`measurable`, `partial`, `not_measurable`), avec ses raisons ;
   - le score : la part des events attendus du Minimum Viable Tracking qui sont corrects, et, par pilier, le verdict de son KPI de référence.
 
-  Un event legacy compte comme l'event AREA qu'il remplit. S'il lui manque une propriété requise, les KPI qui en ont besoin passent en `partial`. Sans inventaire d'audit, le diagnostic dit ce qu'il n'a pas pu contrôler (`unchecked`). Le score est entièrement public : il n'a pas de partie cachée.
+  Un event legacy compte comme l'event AREA qu'il remplit. S'il lui manque une propriété requise, les KPI qui en ont besoin passent en `partial`. Sans inventaire d'audit, le diagnostic dit ce qu'il n'a pas pu contrôler (`unchecked`). Sans plan, il y ajoute les mécaniques que rien ne montre : elles sont non connues, jamais comptées comme absentes. Le score est entièrement public : il n'a pas de partie cachée.
 
   Tant que l'app n'a pas de `.area/legacy.yaml`, `score` lit la liste proposée par l'audit, `.area/legacy.draft.yaml`, et ajoute une projection : le score et les verdicts des piliers qu'aurait l'app avec elle, les KPI qu'elle change, et les events AREA qui manquent même avec elle. `--legacy <fichier>` projette une autre liste. Les verdicts d'aujourd'hui restent tels quels ; la page d'`area-core report` montre les deux.
 - **`scan`** lit le code sans l'interpréter. Il trouve :

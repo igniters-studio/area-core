@@ -9,6 +9,11 @@ Pour chaque mécanique d'AREA (onboarding, autorisations, notifications, parrain
 1. **Le plan** (`mechanics.<id>.present`) : la décision du propriétaire de l'app.
 2. **L'inventaire de l'audit** : ce que montre le code, avec des preuves.
 3. **Le catalogue** : la mécanique est déduite présente quand l'un de ses events est défini.
+4. **Le code** : un appel en prouve trois. L'app demande une autorisation (`permissions`), traite une notification (`notifications`) ou demande un avis sur le store (`review_prompt`). Le fichier et la ligne sont enregistrés comme preuve.
+
+Quand aucune ne répond, la mécanique est **non connue** (`present: null`), ce qui ne veut pas dire absente. Ses events restent hors du score, le diagnostic liste `mechanics` sous `unchecked`, et `score` nomme les mécaniques à trancher dans le plan.
+
+`consent` est un cas à part : il veut dire que la réglementation exige un consentement, et aucun code ne le montre. Seul le plan peut dire qu'il n'est pas requis.
 
 Chaque diagnostic enregistre quelle source a répondu pour chaque mécanique (`mechanics[].source`).
 
@@ -20,7 +25,7 @@ Chaque diagnostic enregistre quelle source a répondu pour chaque mécanique (`m
 | `analytics_consent_granted` | La mécanique `consent` est présente, c'est-à-dire que la réglementation exige un consentement. |
 | Les events d'une mécanique | La mécanique est présente, sauf si le plan écarte l'un de ses events à condition, avec sa raison. |
 
-Un event qui n'est pas attendu est `not_applicable`, et sort du score.
+Un event qui n'est pas attendu est `not_applicable`, et sort du score. L'event d'une mécanique non connue aussi ; sa raison le dit.
 
 ## 3. Le verdict de chaque event attendu
 
@@ -48,6 +53,8 @@ Elles viennent de l'inventaire de l'audit. Un champ laissé à `null` n'a pas é
 | Données de test | Ni environnement séparé, ni détection à l'exécution. | Pas de propriété `environment` ni de projet séparé ; l'environnement est fixé à la compilation, donc une build TestFlight envoie comme la production ; l'équipe n'est pas marquée avec `is_internal`. |
 
 Chaque Fondation est `met`, `incomplete`, `missing` ou `unchecked`. Sans inventaire, les quatre sont `unchecked`.
+
+Le consentement n'est `met` que dans deux cas : le plan dit qu'il n'est pas requis, ou le verrou de l'app tient. Quand le plan ne le dit pas et que l'app n'a pas de verrou, il est `unchecked`. Un verrou que l'app a est jugé même si le plan ne dit rien.
 
 ## 5. Le verdict de chaque KPI
 
@@ -89,7 +96,8 @@ Un event mappé est jugé comme tout event legacy. Un event mappé vers `core_ac
 
 | Listé | Parce que | Alors |
 | --- | --- | --- |
-| `plan` | Il n'y a pas de `.area/plan.yaml`. | Les mécaniques sont déduites, et les définitions de l'action cœur et du moment aha sont inconnues. |
+| `plan` | Il n'y a pas de `.area/plan.yaml`. | Les mécaniques viennent des autres sources du §1, et les définitions de l'action cœur et du moment aha sont inconnues. |
+| `mechanics` | Aucune source ne dit si l'app a certaines d'entre elles. | Leurs events restent hors du score, qui ne peut être qu'incomplet. |
 | `foundations`, `surfaces`, `semantics` | Aucun inventaire n'a été donné. | Les verdicts ci-dessus ne valent que pour ce que montrent le catalogue et le plan. |
 
 Lancez le skill `area-audit` pour tous les contrôler.
