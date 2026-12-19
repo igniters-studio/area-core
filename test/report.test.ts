@@ -5,9 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { checkNames } from '../src/check-names.ts';
+import { groupFindings } from '../src/findings.ts';
 import { escapeHtml, renderReport } from '../src/report.ts';
 import type { Diagnostic } from '../src/types.ts';
-import { ROOT, RUNLOG } from './helpers.ts';
+import { catalogOf, ROOT, RUNLOG } from './helpers.ts';
 
 const example = (): Diagnostic => JSON.parse(readFileSync(join(ROOT, 'schemas/examples/diagnostic.json'), 'utf8'));
 
@@ -16,7 +18,7 @@ test('the page has every section, in order', () => {
   const sections = [...html.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
   assert.deepEqual(sections, ['Pillars', 'Minimum Viable Tracking', 'Foundations', 'Your events against AREA', 'Events to fix', 'KPIs not fully measurable', 'Action plan', 'Your questions', 'Findings', 'Notes of the audit', "The app&#39;s own events"]);
   assert.match(html, /<title>Tracking audit · Runlog<\/title>/);
-  for (const kpi of ['activation_rate', 'core_retention', 'core_usage_rate', 'advocacy_intent_rate']) assert.ok(html.includes(kpi), kpi);
+  for (const kpi of ['activation_rate', 'core_retention', 'core_usage_rate', 'recommendation_rate']) assert.ok(html.includes(kpi), kpi);
   assert.equal((html.match(/<details class="item"/g) ?? []).length, example().action_plan!.length);
 });
 
@@ -67,7 +69,7 @@ test('with a projection: today and with the proposed mapping, side by side', () 
   assert.match(html, /Proposed mapping: the verdicts &quot;with the proposed mapping&quot; are those the legacy list \.area\/legacy\.proposed\.yaml would give/);
   const advocacy = html.slice(html.indexOf('<h3>Advocacy</h3>'), html.indexOf('</div></div>', html.indexOf('<h3>Advocacy</h3>')));
   assert.match(advocacy, /today<\/span> <span class="badge bad">not measurable<\/span> → <span class="small">with the proposed mapping<\/span> <span class="badge mid">partial<\/span>/);
-  assert.match(html, /with the proposed mapping: 4 of 9 expected events correct/);
+  assert.match(html, /with the proposed mapping: 4 of 10 expected events correct/);
   const kpis = html.slice(html.indexOf('<h2>KPIs not fully measurable</h2>'), html.indexOf('<h2>Action plan</h2>'));
   assert.ok(kpis.includes('<th>with the proposed mapping</th>'));
 });
@@ -82,8 +84,8 @@ test('without a projection: one verdict per pillar, no mapping column', () => {
 
 test('your events against AREA: grouped by status, then what is still missing', () => {
   const html = renderReport(example());
-  const section = html.slice(html.indexOf('<h2>Your events against AREA</h2>'), html.indexOf('<h2>Events to fix</h2>'));
-  const order = [...section.matchAll(/<td><code>([^<]+)<\/code>/g)].map((m) => m[1]);
+  const section = html.slice(html.indexOf('<h2>Your events against AREA</h2>'), html.indexOf('<h2>Events to fix</h2>')).replaceAll('<wbr>', '');
+  const order = [...section.matchAll(/<td class="name"><code>([^<]+)<\/code>/g)].map((m) => m[1]);
   assert.deepEqual(order.slice(-2), ['paywall_shown', 'streak_lost'], "the app's own events come last, by name");
   assert.ok(order.indexOf('ShareTapped') < order.indexOf('paywall_shown'), 'a proposed event comes before the app\'s own');
   const statuses = [...section.matchAll(/<span class="badge (\w+)">([^<]+)<\/span>/g)].map((m) => m[2]);
@@ -98,4 +100,35 @@ test('the banner of an extracted catalog says what it could not read', () => {
   const html = renderReport(example(), { lang: 'fr' });
   assert.ok(html.includes("Le catalogue d&#39;events a été extrait du code par area-core 0.4.0\u00a0: 1 appel(s) non résolu(s), 1 event(s) défini(s) dans du code que rien n&#39;appelle, 2 propriété(s) sans type visible."));
   assert.ok(html.includes('<h2>Vos events face à AREA</h2>'));
+});
+
+test('names that break the same rule make one entry, with the vocabulary said once', () => {
+  const { findings } = checkNames(catalogOf({ name: 'run_saved', params: [] }, { name: 'ShareTapped', params: [] }, { name: 'shoe_removed', params: [] }));
+  const groups = groupFindings(findings);
+  assert.equal(findings.length, 4, 'one finding per name in --json and the diagnostic');
+  assert.deepEqual(groups.map((g) => [g.code, g.names]), [['object_verb', ['run_saved', 'ShareTapped', 'shoe_removed']], ['pattern', undefined]]);
+  assert.deepEqual(groupFindings(findings.slice(0, 1)), findings.slice(0, 1), 'a single name keeps its own message');
+  for (const lang of ['en', 'fr'] as const) {
+    const html = renderReport({ ...example(), findings }, { lang });
+    assert.equal((html.match(/started, completed, failed/g) ?? []).length, 1);
+    assert.ok(html.includes('<code>run_saved</code>, <code>ShareTapped</code>, <code>shoe_removed</code>'));
+  }
+});
+
+test('events to fix: names on one line, and no Surfaces column when none was traced', () => {
+  const d = example();
+  const section = (html: string) => html.slice(html.indexOf('<h2>Events to fix</h2>'), html.indexOf('<h2>KPIs not fully measurable</h2>'));
+  assert.ok(section(renderReport(d)).includes('<th>Surfaces</th>'));
+  for (const x of d.events) delete x.surfaces_expected;
+  const html = renderReport(d);
+  assert.ok(!section(html).includes('<th>Surfaces</th>'));
+  assert.match(html, /td\.name\{white-space:nowrap\}/);
+  assert.ok(section(html).includes('<td class="name"><code>satisfaction_<wbr>prompt_<wbr>answered</code>'));
+});
+
+test('the mechanics nothing shows are listed as not known', () => {
+  const d = example();
+  assert.doesNotMatch(renderReport(d), /Mechanics not known/);
+  d.mechanics.find((m) => m.id === 'referral')!.present = null;
+  assert.match(renderReport(d), /Mechanics not known: <code>referral<\/code>\. Their events are left out of the score/);
 });

@@ -4,7 +4,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.5.0` · AREA `0.3.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
+`v0.5.0` · AREA `0.4.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
 
 React Native and Expo first. It comes in three parts:
 
@@ -80,7 +80,7 @@ The tracking plan (`.area/plan.yaml`) holds:
 - the app's own closed lists;
 - the app's own events, each with the question it answers.
 
-The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.3.0` today; files of 0.1 and 0.2 stay valid.
+The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.4.0` today; files of 0.1 to 0.3 stay valid.
 
 ### The event catalog
 
@@ -195,7 +195,7 @@ A legacy event counts as the AREA event it fills. When it lacks a required prope
 
 While the app has no `.area/legacy.yaml`, `score` reads the audit's proposed list, `.area/legacy.draft.yaml`, and adds a projection: the score and the pillar verdicts the app would get with it, the KPIs it changes, and the AREA events still missing even with it. `--legacy <file>` projects another list. Today's verdicts stay as they are; the page of `area-core report` shows both.
 
-From the catalog and the plan alone, the diagnostic says what it could not check in `unchecked`: the Foundations, the surfaces, the semantics. The `area-audit` skill reads the code to fill them in. It then adds the summary, the action plan and the answers to the owner's questions.
+From the catalog and the plan alone, the diagnostic says what it could not check in `unchecked`: the Foundations, the surfaces, the semantics. Without a plan, it adds the mechanics that nothing shows: they are not known, never counted as absent. The `area-audit` skill reads the code to fill them in. It then adds the summary, the action plan and the answers to the owner's questions.
 
 The whole score is public: there is no hidden part.
 

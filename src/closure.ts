@@ -13,10 +13,10 @@ import type { LegacyList, LegacyProperty } from 'area-framework';
 import { parse } from 'yaml';
 
 import { tryGit } from './git.ts';
+import { say } from './messages.ts';
 import type { Finding } from './types.ts';
 
-const RENAME_RULE =
-  'AREA allows an addition after adopted_at only as the old name of an entry it renamed; it does not publish its renames as data yet, so check this one by hand';
+const rule = say('rename_rule');
 
 function finding(severity: Finding['severity'], code: string, subject: string, message: string): Finding {
   return { severity, check: 'legacy_closure', code, subject, message };
@@ -34,55 +34,55 @@ function values(p: LegacyProperty): Record<string, string> {
 export function compareLegacy(before: LegacyList, now: LegacyList, adoptedAt: string): Finding[] {
   const findings: Finding[] = [];
   if (before.area_version !== now.area_version) {
-    findings.push(finding('error', 'area_version_changed', 'area_version', `area_version changed from ${before.area_version} to ${now.area_version}: it records the version of adoption and never changes`));
+    findings.push(finding('error', 'area_version_changed', 'area_version', say('closure_area_version', { before: before.area_version, now: now.area_version })));
   }
   if (before.adopted_at !== now.adopted_at) {
-    findings.push(finding('error', 'adopted_at_changed', 'adopted_at', `adopted_at changed from ${before.adopted_at} to ${now.adopted_at}: the list closed on ${before.adopted_at}`));
+    findings.push(finding('error', 'adopted_at_changed', 'adopted_at', say('closure_adopted_at', { before: before.adopted_at, now: now.adopted_at, before2: before.adopted_at })));
   }
   const old = before.events ?? {};
   const cur = now.events ?? {};
   for (const [name, entry] of Object.entries(cur)) {
     const was = old[name];
     if (!was) {
-      findings.push(finding('review', 'event_added', name, `${name} was added after ${adoptedAt}. ${RENAME_RULE}.`));
+      findings.push(finding('review', 'event_added', name, say('closure_added', { subject: name, date: adoptedAt, rule })));
       continue;
     }
     if (was.as !== entry.as) {
-      findings.push(finding('review', 'event_target_changed', name, `${name} now fills ${entry.as} instead of ${was.as}. ${RENAME_RULE}.`));
+      findings.push(finding('review', 'event_target_changed', name, say('closure_target', { subject: name, now: entry.as, before: was.as, rule })));
     }
     const oldProps = was.properties ?? {};
     for (const [prop, mapped] of Object.entries(entry.properties ?? {})) {
       const previous = oldProps[prop];
       if (!previous) {
-        findings.push(finding('review', 'property_added', `${name}.${prop}`, `${name}.${prop} was added after ${adoptedAt}. ${RENAME_RULE}.`));
+        findings.push(finding('review', 'property_added', `${name}.${prop}`, say('closure_added', { subject: `${name}.${prop}`, date: adoptedAt, rule })));
         continue;
       }
       if (propertyAs(previous) !== propertyAs(mapped)) {
-        findings.push(finding('review', 'property_target_changed', `${name}.${prop}`, `${name}.${prop} now fills ${propertyAs(mapped)} instead of ${propertyAs(previous)}. ${RENAME_RULE}.`));
+        findings.push(finding('review', 'property_target_changed', `${name}.${prop}`, say('closure_target', { subject: `${name}.${prop}`, now: propertyAs(mapped), before: propertyAs(previous), rule })));
       }
       const oldValues = values(previous);
       for (const [value, as] of Object.entries(values(mapped))) {
         if (!(value in oldValues)) {
-          findings.push(finding('review', 'value_added', `${name}.${prop}.${value}`, `value "${value}" of ${name}.${prop} was added after ${adoptedAt}. ${RENAME_RULE}.`));
+          findings.push(finding('review', 'value_added', `${name}.${prop}.${value}`, say('closure_value_added', { value, subject: `${name}.${prop}`, date: adoptedAt, rule })));
         } else if (oldValues[value] !== as) {
-          findings.push(finding('review', 'value_target_changed', `${name}.${prop}.${value}`, `value "${value}" of ${name}.${prop} now maps to "${as}" instead of "${oldValues[value]}". ${RENAME_RULE}.`));
+          findings.push(finding('review', 'value_target_changed', `${name}.${prop}.${value}`, say('closure_value_target', { value, subject: `${name}.${prop}`, now: as, before: oldValues[value]!, rule })));
         }
       }
       for (const value of Object.keys(oldValues)) {
         if (!(value in values(mapped))) {
-          findings.push(finding('warning', 'value_removed', `${name}.${prop}.${value}`, `value "${value}" of ${name}.${prop} was removed from the list`));
+          findings.push(finding('warning', 'value_removed', `${name}.${prop}.${value}`, say('closure_value_removed', { value, subject: `${name}.${prop}` })));
         }
       }
     }
     for (const prop of Object.keys(oldProps)) {
       if (!(prop in (entry.properties ?? {}))) {
-        findings.push(finding('warning', 'property_removed', `${name}.${prop}`, `${name}.${prop} was removed from the list`));
+        findings.push(finding('warning', 'property_removed', `${name}.${prop}`, say('closure_property_removed', { subject: `${name}.${prop}` })));
       }
     }
   }
   for (const name of Object.keys(old)) {
     if (!(name in cur)) {
-      findings.push(finding('warning', 'event_removed', name, `${name} was removed from the list: the app no longer sends it, or now sends its AREA name`));
+      findings.push(finding('warning', 'event_removed', name, say('closure_event_removed', { event: name })));
     }
   }
   return findings;
@@ -101,15 +101,15 @@ export function checkLegacyClosure(root: string, file: string = LEGACY_FILE, tod
   try {
     now = parse(readFileSync(join(root, file), 'utf8')) as LegacyList;
   } catch (error) {
-    return { findings: [finding('error', 'unreadable_file', file, `${file} cannot be parsed: ${(error as Error).message.split('\n')[0]}`)] };
+    return { findings: [finding('error', 'unreadable_file', file, say('unparsed', { file, error: (error as Error).message.split('\n')[0]! }))] };
   }
 
   if (tryGit(root, ['rev-parse', '--show-toplevel']) === undefined) {
-    return { findings: [finding('error', 'no_history', file, `${root} is not a git repository: the closure of ${file} cannot be proven`)] };
+    return { findings: [finding('error', 'no_history', file, say('closure_no_git', { root, file }))] };
   }
   if (tryGit(root, ['rev-parse', '--is-shallow-repository'])?.trim() === 'true') {
     return {
-      findings: [finding('error', 'shallow_history', file, `the clone is shallow: the history of ${file} is incomplete. Fetch the whole history (in CI, actions/checkout with fetch-depth: 0).`)],
+      findings: [finding('error', 'shallow_history', file, say('closure_shallow', { file }))],
     };
   }
 
@@ -120,8 +120,8 @@ export function checkLegacyClosure(root: string, file: string = LEGACY_FILE, tod
     return {
       findings: [
         closed
-          ? finding('error', 'not_committed', file, `${file} closed on ${now.adopted_at} and is not in the history: commit it`)
-          : finding('warning', 'not_committed', file, `${file} is not committed yet: commit it before it closes on ${now.adopted_at}`),
+          ? finding('error', 'not_committed', file, say('closure_uncommitted', { file, date: now.adopted_at }))
+          : finding('warning', 'not_committed', file, say('closure_to_commit', { file, date: now.adopted_at })),
       ],
     };
   }
@@ -136,7 +136,7 @@ export function checkLegacyClosure(root: string, file: string = LEGACY_FILE, tod
   let reference = commits.find((c) => c.date <= adoptedAt);
   if (!reference) {
     reference = first;
-    findings.push(finding('review', 'committed_after_adoption', file, `${file} was first committed on ${first.date}, after it closed on ${adoptedAt}: that first commit is the reference`));
+    findings.push(finding('review', 'committed_after_adoption', file, say('closure_late', { file, date: first.date, adopted: adoptedAt })));
   }
   const before = parse(tryGit(root, ['show', `${reference.commit}:./${file}`]) ?? '') as LegacyList;
   findings.push(...compareLegacy(before, now, adoptedAt));

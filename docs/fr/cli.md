@@ -82,7 +82,7 @@ Donne à chaque event du catalogue son statut, puis contrôle les noms :
 
 ```
 $ npx area-core check names
-AREA 0.3.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
+AREA 0.4.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
 
 ✘ [names] paywall_shown: boolean "premium" does not start with is_ or has_
 ✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
@@ -90,6 +90,8 @@ AREA 0.3.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 
 
 3 error(s), 0 warning(s), 0 to review
 ```
+
+Quand plusieurs noms enfreignent la même règle de vocabulaire, le message est dit une fois, avec les noms en dessous. `--json` garde un constat par nom.
 
 | Statut | Sens |
 | --- | --- |
@@ -112,6 +114,7 @@ Contrôle le catalogue par rapport au plan et au registre d'AREA :
 ```
 $ npx area-core check plan
 ✘ [plan] satisfaction_prompt_answered is not sent: required by the satisfaction_prompt mechanic
+✘ [plan] invite_shared is not sent: required by the referral mechanic
 ✘ [plan] permission_denied: required property permission_type is missing
 ✘ [plan] notification_opened: notification_type sends "weekly_digest", outside AREA's list (reminder, re_engagement, …)
 ! [plan] ShareTapped is the app's own event, and the plan writes no question it answers
@@ -129,6 +132,7 @@ $ npx area-core check plan
 | `closed_list_undocumented`, `closed_list_differs` | avertissement | Une liste propre à l'app (`feature_name`, `screen_name`…) manque dans le plan, ou diffère de celle du code. |
 | `mechanic_undeclared` | avertissement | Le plan ne dit pas si l'app a une mécanique. |
 | `mechanic_absent_but_sent` | avertissement | Le plan dit qu'une mécanique est absente, mais ses events sont envoyés. |
+| `app_sharing_absent` | avertissement | Le plan dit que l'app ne permet pas de la partager. AREA l'attend de toutes les apps, donc `invite_shared` compte comme manquant dans le score. |
 | `app_event_undocumented`, `app_event_not_sent` | avertissement | Un event de l'app n'a pas de question dans le plan, ou le plan liste un event que le catalogue n'a pas. |
 | `area_version_differs`, `no_plan` | avertissement | Le plan suit une autre version d'AREA, ou il n'y a pas de plan (`--plan-optional` retire `no_plan`). |
 
@@ -175,14 +179,14 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 
 ```
 $ npx area-core score --inventory .area/audit/inventory.json
-AREA 0.3.1 score · basis: inventory
+AREA 0.4.1 score · basis: inventory
 
-Minimum Viable Tracking: 4/9 expected events correct
+Minimum Viable Tracking: 4/10 expected events correct
 
 Activation  activation_rate        partial         (0 measurable, 4 partial, 0 not measurable, 1 n/a)
 Retention   core_retention         partial         (0 measurable, 4 partial, 0 not measurable, 0 n/a)
 Engagement  core_usage_rate        partial         (0 measurable, 3 partial, 0 not measurable, 2 n/a)
-Advocacy    advocacy_intent_rate   not measurable  (0 measurable, 0 partial, 2 not measurable, 10 n/a)
+Advocacy    recommendation_rate    not measurable  (0 measurable, 0 partial, 3 not measurable, 9 n/a)
 
 Foundations: identity met · common properties incomplete · consent met · test data incomplete
 
@@ -207,14 +211,14 @@ Le skill `area-audit` propose une correspondance des events que l'app envoie dé
 
 ```
 $ npx area-core score
-AREA 0.3.1 score · basis: catalog · unchecked: plan, foundations, surfaces, semantics
+AREA 0.4.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
 Minimum Viable Tracking: 1/4 expected events correct
 
 Activation  activation_rate        not measurable  (0 measurable, 0 partial, 2 not measurable, 3 n/a)
 Retention   core_retention         not measurable  (0 measurable, 2 partial, 2 not measurable, 0 n/a)
 Engagement  core_usage_rate        not measurable  (0 measurable, 0 partial, 4 not measurable, 1 n/a)
-Advocacy    advocacy_intent_rate   not measurable  (0 measurable, 0 partial, 1 not measurable, 11 n/a)
+Advocacy    recommendation_rate    not measurable  (0 measurable, 0 partial, 1 not measurable, 11 n/a)
 …
 
 With .area/legacy.draft.yaml, not yet validated:
@@ -257,9 +261,10 @@ npx area-core scan --changed
 - la stack : Expo ou React Native, Expo Router ou React Navigation, les SDK d'analytics installés ;
 - les écrans que déclare Expo Router, avec leurs routes ;
 - les imports d'un SDK d'analytics hors de l'adaptateur. L'adaptateur est tout dossier nommé `analytics`, ou les chemins que le plan donne dans `adapter`. Chaque event doit passer par un seul endroit ;
-- les vues d'écran envoyées à la main : `screen_view` est réservé par les outils d'analytics, et le `screen_viewed` d'AREA part de la navigation, en un seul endroit.
+- les vues d'écran envoyées à la main : `screen_view` est réservé par les outils d'analytics, et le `screen_viewed` d'AREA part de la navigation, en un seul endroit ;
+- les mécaniques qu'un appel prouve : une autorisation demandée, une notification traitée, un avis demandé sur le store, avec le fichier et la ligne.
 
-`--inventory <file>` écrit le squelette d'un inventaire : les events avec leur statut, les écrans, et les mécaniques du plan. Les champs qui demandent à quelqu'un de lire le code (`sent`, surfaces, sémantique, Fondations) restent vides ou `null`, pour que le skill `area-audit` les remplisse. Ajoutez `--force` pour écraser un fichier existant.
+`--inventory <file>` écrit le squelette d'un inventaire : les events avec leur statut, les écrans, et les mécaniques du plan ou prouvées par un appel. Une mécanique que ni l'un ni l'autre ne montre vaut `null`. Les champs qui demandent à quelqu'un de lire le code (`sent`, surfaces, sémantique, Fondations) restent vides ou `null`, pour que le skill `area-audit` les remplisse. Ajoutez `--force` pour écraser un fichier existant.
 
 `--changed` liste les écrans de la modification non commitée qui ajoutent une interaction (`onPress`, un lien, une navigation) et ne contiennent aucun appel de tracking. Avec `--hook`, il parle le protocole d'un Stop hook de Claude Code : un avertissement au plus, jamais un échec, et rien du tout quand l'option `analytics_guard` du plugin vaut `false`.
 
@@ -279,7 +284,7 @@ Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'
 - **Avec un catalogue extrait :** un bandeau dit qu'`area-core catalog` l'a écrit, et compte ce qu'il n'a pas pu lire.
 - **Comment elle est faite :** CSS en ligne, clair et sombre, sans script ni ressource externe. Chaque texte du diagnostic est échappé.
 - **Ses entrées :** le diagnostic est d'abord validé contre son schéma. L'inventaire (`--inventory`, par défaut `.area/audit/inventory.json` quand il existe) donne les divergences et le nom de l'app.
-- **La langue :** `--lang` fixe les libellés de la page, `en` ou `fr`. Les textes écrits par l'audit sont rendus tels quels.
+- **La langue :** `--lang` fixe la langue de la page, `en` ou `fr` : ses libellés, et chaque raison et constat qu'area-core écrit. Les textes des autres (l'audit, le propriétaire, le validateur d'AREA) sont rendus tels quels.
 
 La page ne se modifie jamais à la main : on change le diagnostic et on la rend de nouveau.
 

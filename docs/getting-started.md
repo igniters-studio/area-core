@@ -12,7 +12,7 @@ In the app's repo, as a development dependency pinned to an exact version, so ev
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
 | Run once, without adding it | `npx --yes @igniters/area-core@0.5.0 …` | `yarn dlx @igniters/area-core@0.5.0 …` | `pnpm dlx @igniters/area-core@0.5.0 …` | `bunx @igniters/area-core@0.5.0 …` |
 
-Then check it: `area-core --version` prints `area-core <version> (AREA 0.3.1)`. The examples of these guides write `npx area-core`: use the form of your package manager.
+Then check it: `area-core --version` prints `area-core <version> (AREA 0.4.1)`. The examples of these guides write `npx area-core`: use the form of your package manager.
 
 In Claude Code, add the plugin too. It does not depend on the app's package manager: it calls the command line through `npx`, which comes with Node. It brings the three skills, the MCP server and the optional warning on changed screens:
 
@@ -76,6 +76,8 @@ From the catalog and the plan alone, `score` cannot see three things, and says s
 - the Foundations: identity, common properties, consent, test data;
 - the surfaces: is the event sent from every place the action happens?
 - the semantics: does the event fire at the right moment?
+
+Without a plan, it also lists `mechanics`: those that neither the catalog nor a call in the code shows are not known, and their events stay out of the score.
 
 The audit covers them.
 

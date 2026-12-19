@@ -7,7 +7,7 @@ every mechanic of the registry, present or not, with a `note` that gives the evi
 This page says how to decide, in a React Native / Expo codebase, and what goes wrong. It does not
 list events' properties or closed lists: read them in the registry (`get_framework` section
 `mechanics`, then `candidate_events` with the present mechanics). The mechanics below are AREA
-0.3.1's; if the registry lists another one, the registry wins and this page is out of date.
+0.4.1's; if the registry lists another one, the registry wins and this page is out of date.
 
 ## How to decide
 
@@ -21,12 +21,15 @@ list events' properties or closed lists: read them in the registry (`get_framewo
   distributed: ask. A divergence between the answer and the code goes in the report.
 - **Skips are for conditions, not for convenience.** Only an event whose registry entry has a
   `condition` can be skipped, and only when that condition does not hold for this app. In AREA
-  0.3.1 those are the onboarding steps and the two referral steps (code, link); the registry says
+  0.4.1 those are the onboarding steps and the two referral steps (code, link); the registry says
   which. An unwanted event of a present mechanic is not skipped: the mechanic is present, so it
   is required.
-- **The pillars all stay.** Advocacy is measurable only with a satisfaction question, an NPS or an
-  invitation. An app with none of the three gets "not measurable" for Advocacy: a product finding
-  to report, never an event to invent.
+- **The pillars all stay.** Advocacy is measurable only when the app lets users share it
+  (`referral`). A satisfaction question, an NPS or content sharing are not enough. AREA expects
+  this one in every app: without it, Advocacy is "not measurable" and `invite_shared` counts as
+  missing in Minimum Viable Tracking. What is missing is the feature: report it with what is enough
+  (a "Share the app" button that sends the link to the store page), never invent the event, and
+  never declare the mechanic present to save the point.
 
 ## Traps that apply to every mechanic
 
@@ -149,8 +152,8 @@ list events' properties or closed lists: read them in the registry (`get_framewo
 
 - **Present when** the app asks users whether they like it, in its own UI or through a survey SDK.
 - **Plan:** `satisfaction_prompt_answered` when the user answers, with the answer and the moment
-  the app chose (`trigger_context`). How often the question is asked moves the Advocacy KPI:
-  record any change in `setup_changes`.
+  the app chose (`trigger_context`). How often the question is asked moves
+  `declared_satisfaction`: record any change in `setup_changes`.
 - **Traps:** firing when the question is shown makes the KPI partial. The review prompt is never
   conditioned on a positive answer: Google Play forbids asking any question before or during it. A free-text
   comment is never sent.
@@ -172,18 +175,22 @@ list events' properties or closed lists: read them in the registry (`get_framewo
   show nothing); such a button should open the store page, which is not this mechanic. Never
   conditioned on a satisfaction answer.
 
-## referral — Invitation or referral (Advocacy)
+## referral — App sharing, invitation or referral (Advocacy)
 
-- **Present when** users can invite others: share an invitation, a referral code, a referral link.
-- **Signals:** an invite screen, a share call with the app's link, a referral code field, a
-  deferred-link or attribution SDK.
+- **Present when** users can share the app itself: a "Share the app" button, an invitation, a
+  referral code, a referral link. Expected in every app: the reference KPI of Advocacy,
+  `recommendation_rate`, counts it. When it is absent, say so to the owner and propose the button.
+- **Signals:** a share call with the app's link or its store page, an invite screen, a referral
+  code field, a deferred-link or attribution SDK.
 - **Conditional:** `referral_code_applied` requires a referral code or link;
   `referral_link_opened` requires referral links (which must survive the install, through a
-  deferred link). An invitation without either skips both, with why. `invite_shared` is always
+  deferred link). A "Share the app" button or an invitation without either skips both, with why. `invite_shared` is always
   required when the mechanic is present.
 - **Traps:** `invite_shared` fires when the share starts (share sheet opened, link copied), and
-  counts as an intent even if abandoned. Attaching a code may happen on the server: plan where it
-  is sent from. Sharing the app's link is an invitation, not a content share.
+  counts even if abandoned. Attaching a code may happen on the server: plan where it is sent
+  from. Inviting someone to a shared space or a challenge is `invite_shared` only when the link
+  also invites them to install the app; otherwise it is a feature (`feature_used`). Moving the
+  place where the app offers the share moves the KPI: record it in `setup_changes`.
 
 ## content_sharing — Content sharing (Advocacy)
 
@@ -194,8 +201,10 @@ list events' properties or closed lists: read them in the registry (`get_framewo
 - **Plan:** `content_shared` when the share starts, with the means (share sheet, link copied,
   in-app). Platforms do not all say whether a share went through: the start is what is measured
   everywhere.
-- **Traps:** sharing the app itself is `invite_shared`. Firing on the share result rather than the
-  start breaks the comparison between platforms.
+- **Traps:** sharing the app itself is `invite_shared`, and content whose link carries a referral
+  code stays `content_shared`, never both. Exporting one's own data (a backup, an account export)
+  is not a share. Firing on the share result rather than the start breaks the comparison between
+  platforms.
 
 ## co_creation — Co-creation (Advocacy)
 

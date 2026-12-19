@@ -12,7 +12,7 @@ Dans le repo de l'app, en dépendance de développement épinglée sur une versi
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
 | Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.5.0 …` | `yarn dlx @igniters/area-core@0.5.0 …` | `pnpm dlx @igniters/area-core@0.5.0 …` | `bunx @igniters/area-core@0.5.0 …` |
 
-Puis vérifiez-le : `area-core --version` affiche `area-core <version> (AREA 0.3.1)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
+Puis vérifiez-le : `area-core --version` affiche `area-core <version> (AREA 0.4.1)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
 
 Dans Claude Code, ajoutez aussi le plugin. Il ne dépend pas du gestionnaire de paquets de l'app : il appelle la ligne de commande par `npx`, livré avec Node. Il apporte les trois skills, le serveur MCP et l'avertissement facultatif sur les écrans modifiés :
 
@@ -76,6 +76,8 @@ npx area-core score     # what the tracking can measure, pillar by pillar
 - les Fondations : identité, propriétés communes, consentement, données de test ;
 - les surfaces : l'event part-il de chaque endroit où l'action se fait ?
 - la sémantique : l'event part-il au bon moment ?
+
+Sans plan, il liste aussi `mechanics` : celles que ni le catalogue ni un appel dans le code ne montrent sont non connues, et leurs events restent hors du score.
 
 L'audit les couvre.
 

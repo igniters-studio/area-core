@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { changedScreensWithoutTracking, inAdapter, routeOf, scan } from '../src/scan.ts';
-import { commitAt, RUNLOG, tempRepo } from './helpers.ts';
+import type { Diagnostic, Inventory } from '../src/types.ts';
+import { commitAt, ROOT, RUNLOG, tempRepo } from './helpers.ts';
 
 test('routes: groups dropped, index folded, layouts and API routes left out', () => {
   assert.equal(routeOf('src/app/(tabs)/index.tsx', 'src/app'), '/');
@@ -45,6 +47,68 @@ test('scan --changed: a changed screen that adds interaction without tracking', 
   writeFileSync(join(dir, 'app/new.tsx'), 'export default function N() { return <Button onPress={go} />; }\n');
   writeFileSync(join(dir, 'app/_layout.tsx'), 'export default function L() { return <Link href="/" />; }\n');
   assert.deepEqual(changedScreensWithoutTracking(dir).sort(), ['app/index.tsx', 'app/new.tsx']);
+});
+
+test('scan: the mechanics a call proves, not those a comment, an import, a definition, a translation or a status read names', () => {
+  const dir = tempRepo();
+  mkdirSync(join(dir, 'src/analytics'), { recursive: true });
+  writeFileSync(join(dir, 'src/ask.ts'), "import { requestPermissionsAsync } from 'expo-camera';\n// requestPermissionsAsync() later\nexport const ask = () => requestPermissionsAsync();\n");
+  writeFileSync(join(dir, 'src/status.ts'), "export const read = () => Notifications.getPermissionsAsync();\n");
+  writeFileSync(join(dir, 'src/analytics/push.ts'), 'export const on = () => Notifications.addNotificationResponseReceivedListener(track);\n');
+  writeFileSync(join(dir, 'src/review.ts'), "import * as StoreReview from 'expo-store-review';\nexport const rate = () => StoreReview.requestReview();\n");
+  writeFileSync(join(dir, 'src/code-review.ts'), 'export const go = () => requestReview(pullRequest);\n');
+  writeFileSync(join(dir, 'src/fr.ts'), "export const fr = {\n  requestPermission: 'Autoriser',\n  label: t('health.requestPermission'),\n};\n");
+  writeFileSync(join(dir, 'src/types.ts'), 'export async function requestPermissions(): Promise<boolean> {\n  return false;\n}\nclass Port {\n  async requestPermission(): Promise<void> {\n  }\n}\nconst later = async () => fetchThem();\n');
+  writeFileSync(join(dir, 'src/wrapped.ts'), 'export async function requestPermissions() {\n  return Notifications.requestPermissionsAsync();\n}\n');
+  assert.deepEqual(scan(dir).mechanics, [
+    { id: 'notifications', location: { file: 'src/analytics/push.ts', line: 1 } },
+    { id: 'permissions', location: { file: 'src/ask.ts', line: 3 } },
+    { id: 'review_prompt', location: { file: 'src/review.ts', line: 2 } },
+    { id: 'permissions', location: { file: 'src/wrapped.ts', line: 2 } },
+  ]);
+});
+
+test('scan: a permission of the app itself is not a system permission, a library one is', () => {
+  const dir = tempRepo();
+  mkdirSync(join(dir, 'src'));
+  writeFileSync(join(dir, 'src/api.ts'), "import { api } from './permissions';\nexport const invite = () => api.requestPermission({ role: 'admin' });\n");
+  writeFileSync(join(dir, 'src/old.ts'), '/*\n The old flow called requestCameraPermissionsAsync() here.\n*/\nexport const a = 1; /* requestReview() */\n');
+  writeFileSync(join(dir, 'src/push.ts'), "import messaging from '@react-native-firebase/messaging';\nconst types = 'image/*';\nexport const ask = () => messaging().requestPermission(); /* once */\n");
+  writeFileSync(join(dir, 'src/health.ts'), "import { requestPermission } from 'react-native-health-connect';\nexport const ask = () => requestPermission([{ accessType: 'read', recordType: 'Steps' }]);\n");
+  writeFileSync(join(dir, 'src/wrapper.ts'), "import { request, PERMISSIONS } from 'react-native-permissions';\nexport const ask = () => request(PERMISSIONS.IOS.CAMERA);\n");
+  assert.deepEqual(scan(dir).mechanics, [
+    { id: 'permissions', location: { file: 'src/health.ts', line: 2 } },
+    { id: 'permissions', location: { file: 'src/push.ts', line: 3 } },
+    { id: 'permissions', location: { file: 'src/wrapper.ts', line: 2 } },
+  ]);
+});
+
+test('scan --inventory, then score: a guess stays a guess, and consent is not met', () => {
+  const dir = tempRepo();
+  const cli = (...args: string[]) => {
+    const run = spawnSync(process.execPath, [join(ROOT, 'src/cli.ts'), ...args, '--root', dir], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
+  };
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { expo: '1', 'mixpanel-react-native': '1' } }));
+  mkdirSync(join(dir, 'src'));
+  writeFileSync(
+    join(dir, 'src/App.tsx'),
+    "import { Mixpanel } from 'mixpanel-react-native';\nimport * as Notifications from 'expo-notifications';\nconst mixpanel = new Mixpanel('token', false);\nmixpanel.init();\nmixpanel.track('screen_viewed', { screen_name: 'home' });\nNotifications.requestPermissionsAsync();\n",
+  );
+  cli('catalog');
+  const file = join(dir, '.area/audit/inventory.json');
+  cli('scan', '--inventory', file);
+  const inventory = JSON.parse(readFileSync(file, 'utf8')) as Inventory;
+  const presence = Object.fromEntries(inventory.mechanics.map((m) => [m.id, m.present]));
+  assert.deepEqual([presence.permissions, presence.navigation, presence.referral], [true, null, null]);
+
+  const d = JSON.parse(cli('score', '--inventory', file, '--json')) as Diagnostic;
+  const source = Object.fromEntries(d.mechanics.map((m) => [m.id, [m.present, m.source]]));
+  assert.deepEqual([source.permissions, source.navigation, source.referral], [[true, 'inventory'], [true, 'inferred'], [null, 'inferred']]);
+  assert.equal(d.foundations.find((f) => f.id === 'consent')!.verdict, 'unchecked');
+  assert.equal(d.events.find((e) => e.event === 'permission_denied')!.verdict, 'missing');
+  assert.match(cli('score', '--inventory', file), /Mechanics not known: consent, onboarding, /);
 });
 
 test('screens on one URL keep their groups', () => {

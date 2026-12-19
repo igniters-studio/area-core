@@ -6,6 +6,42 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 
 ## [Unreleased]
 
+### Added
+
+- **`scan` reports the mechanics a call proves**: a permission asked, a notification handled, a store review
+  asked, with the file and line. `score` and the inventory skeleton use them, so an app that asks for permissions
+  and sends no event about them now has a gap to fix.
+- **The recommendation window in the plan**, `windows.recommendation_days`: the days an activated user has, from
+  their first aha moment, to share the app (30 by default).
+
+### Changed
+
+- **AREA 0.4.1**: the reference KPI of Advocacy is the recommendation rate (`recommendation_rate`), which counts
+  the users who share the app (`invite_shared`). It replaces `advocacy_intent_rate`: an app that only has a
+  satisfaction question or an NPS goes from measurable to not measurable until it lets users share it.
+  `content_share_rate` replaces `share_rate`, and `app_share_rate` replaces `referral_rate`.
+- **An app that does not let users share it loses a point** of Minimum Viable Tracking, since AREA expects it of
+  every app: `invite_shared` is `missing` when the plan or the audit says the app cannot do it, and stays out of the
+  score when that is not known. Its Advocacy is not measurable. The reason says what is enough: a "Share the app"
+  button that sends the link to the store page. `check plan` gives a warning (`app_sharing_absent`) and does not fail.
+- **The skills follow AREA 0.4.1**: `area-plan` proposes the "Share the app" button when the app has none, and the
+  three skills tell sharing the app, sharing content and exporting one's own data apart.
+- **A mechanic nothing shows is not known, no longer absent.** Without a plan, `score` used to say "the app has no
+  … mechanic" of any mechanic with no event in the catalog. It is now `present: null` in the diagnostic and in the
+  inventory skeleton, `mechanics` is listed under `unchecked`, and `score` and the report name the mechanics to
+  settle in the plan. The schemas are `0.4.0`; files of 0.1 to 0.3 stay valid.
+- **`check` and the report say the naming rule once**, followed by the names that break it. `--json` and the
+  diagnostic keep one finding per name.
+
+### Fixed
+
+- **Consent is no longer `met` when nothing was checked.** It is `met` only when the plan says it is not required,
+  or when the gate the app has holds; otherwise it is `unchecked` or judged.
+- **The French report is in French**: the pillar questions, the volumes, the reasons and the findings were still in
+  English. Reports rendered from older diagnostics are translated too.
+- **The report's table of events to fix** keeps each event name on one line, and drops the Surfaces column when no
+  surface was traced.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added

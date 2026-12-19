@@ -1,7 +1,7 @@
 ---
 name: area-audit
 description: >
-  Audits the analytics tracking of a React Native / Expo app against the AREA Framework 0.3.1 and
+  Audits the analytics tracking of a React Native / Expo app against the AREA Framework 0.4.1 and
   writes .area/audit/inventory.json and .area/audit/diagnostic.json, rendered as .area/audit/report.html: the
   verdict of each pillar's reference KPI, today and with the proposed mapping of the app's existing
   events (.area/legacy.draft.yaml), the Foundations (identity, common properties, consent,
@@ -15,7 +15,7 @@ description: >
 
 # area-audit
 
-Audit an app's tracking against **AREA 0.3.1** and say, for each pillar, whether its reference KPI
+Audit an app's tracking against **AREA 0.4.1** and say, for each pillar, whether its reference KPI
 can be read. The deterministic part comes from `area-core`; this skill does what a program cannot:
 read the code to find where each action really happens, and whether the event tells the truth.
 
@@ -47,7 +47,7 @@ owner must read goes into `diagnostic.json`.
   `check_name`, `candidate_events`) or from `node_modules/area-framework/dist/registry.json`.
 - **Rename an event the app already sends.** An existing event that plays an AREA role keeps its
   name; the legacy list says which role it plays, and the draft proposes it.
-- **Treat the paywall, trials or purchases as AREA.** AREA 0.3.1 has no such pillar or event. An
+- **Treat the paywall, trials or purchases as AREA.** AREA 0.4.1 has no such pillar or event. An
   app that tracks them does so with its own events, each with the question it answers.
 
 ## Running area-core
@@ -118,8 +118,8 @@ npx area-core check
 
 - `scan` prints the stack, the screens the router declares, the analytics SDK imports outside the
   adapter and the screen views sent by hand, and writes the inventory skeleton: events with their
-  status, screens, mechanics copied from the plan (inferred from the catalog's events when there
-  is no plan: check each one in step 2), `sent` and the Foundations at `null`.
+  status, screens, mechanics copied from the plan or proved by a call (`null` for the others:
+  settle each one in step 2), `sent` and the Foundations at `null`.
 - `check` runs `names` (status of each event: `area`, `legacy`, `app_defined`, `error`), `plan`
   (core and mechanic events sent, required properties, closed lists, app events documented, every
   mechanic declared) and `legacy-closure` (the legacy list's git history since `adopted_at`: an
@@ -175,7 +175,7 @@ Write `.area/legacy.draft.yaml`, in AREA's legacy format:
 - **Properties and values too.** Each app property and value that has an AREA equivalent is
   mapped to it. A required AREA property the event does not send is not invented: the score marks
   the event `incomplete`, and `area-fix` adds the property.
-- **At most one event fills `core_action_completed`.** AREA 0.3.1 has one core action per app. Pick
+- **At most one event fills `core_action_completed`.** AREA 0.4.1 has one core action per app. Pick
   it with AREA's test: does a user who only does this action come back for the app's value? An
   action done once or rarely is not a core action. The other candidates are mapped to their real
   role (a step toward the aha moment, `feature_used`) or stay the app's own events. One app event

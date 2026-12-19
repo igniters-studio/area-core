@@ -1,7 +1,7 @@
 /**
  * The deterministic part of an inventory, written by `scan --inventory`: the stack, the events of
- * the catalog with their status, the screens, the SDK imports and the mechanics the plan declares.
- * What needs reading the code (surfaces, semantics, Foundations) stays empty or null, for the
+ * the catalog with their status, the screens, the SDK imports, and the mechanics the plan declares
+ * or a call proves. What needs reading the code (surfaces, semantics, Foundations) stays empty or null, for the
  * area-audit skill to fill.
  */
 import type { NamedEvent } from './check-names.ts';
@@ -44,11 +44,12 @@ export function inventorySkeleton(project: Project, named: readonly NamedEvent[]
       commit,
       stack: scanned.stack,
     },
-    mechanics: mechanicStates(mapping, plan).map((s) => ({
+    // Neither an event in the catalog nor its absence is an observation: null, never a guess written as a fact.
+    mechanics: mechanicStates(mapping, plan, undefined, scanned.mechanics).map((s) => ({
       id: s.id,
-      present: s.present,
-      evidence: [],
-      ...(s.source === 'inferred' ? { note: s.present ? 'inferred from the catalog: its events are defined, not yet checked as sent' : 'none of its events is in the catalog; not declared in the plan' } : {}),
+      present: s.source === 'inferred' ? null : s.present,
+      evidence: [...(s.evidence ?? [])],
+      ...(s.source === 'inferred' ? { note: s.present ? 'its events are in the catalog, not yet checked as sent' : 'not declared in the plan, no event in the catalog, no call the scan knows' } : {}),
     })),
     // An extracted catalog says where each event is sent from, and which ones no code reaches.
     events: named.map((e) => ({

@@ -16,7 +16,7 @@ Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'
     └── report.html      the diagnostic as a page                area-core report
 ```
 
-Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.3.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. Les fichiers écrits avec les schémas 0.1 et 0.2 restent valides : ce qu'ajoute la 0.3.0 est facultatif. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
+Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.4.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. Les fichiers écrits avec les schémas 0.1 à 0.3 restent valides : ce qu'ajoute la 0.4.0 est facultatif. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
 
 ## `plan.yaml`
 
@@ -30,11 +30,11 @@ Les schémas des fichiers propres à area-core sont versionnés avec le package 
 | `goals` | L'objectif business de chaque pilier, écrit pour l'app. |
 | `core_action` | Sa description et la liste fermée des `core_action_type`. Requis. |
 | `aha_moment` | Sa description, son `aha_version` et l'historique des définitions précédentes. Requis. |
-| `windows` | La fenêtre d'activation en jours, la période de l'usage cœur et celle de l'Advocacy, les points de lecture de la rétention, le seuil des utilisateurs intensifs. |
+| `windows` | La fenêtre d'activation et celle de recommandation (`recommendation_days`, 30 par défaut), en jours, la période de l'usage cœur et celle de l'Advocacy, les points de lecture de la rétention, le seuil des utilisateurs intensifs. |
 | `mechanics` | Chaque mécanique d'AREA, `present: true` ou `false`. `skip` nomme un event à condition qui ne s'applique pas, avec la raison : `onboarding_step_completed` pour un onboarding en une seule étape, par exemple. Requis. |
 | `closed_lists` | Les listes propres à l'app pour les propriétés dont AREA laisse les valeurs à l'app : `feature_name`, `screen_name`, `step_name`, `content_type`, `user_plan`. |
 | `app_events` | Les events propres à l'app, chacun avec la `question` à laquelle il répond et, en option, son `kpi`. |
-| `setup_changes` | Les changements de dispositif datés qui touchent un KPI, comme la fréquence de la question de satisfaction. |
+| `setup_changes` | Les changements de dispositif datés qui touchent un KPI, comme l'endroit où l'app propose de la partager, ou la fréquence de la question de satisfaction. |
 
 ## `context.yaml`
 
@@ -51,7 +51,7 @@ Les schémas des fichiers propres à area-core sont versionnés avec le package 
 C'est le [format d'AREA](https://github.com/igniters-studio/area-framework/blob/main/spec/fr/mvt.md), écrit une fois quand une app existante adopte AREA :
 
 ```yaml
-area_version: 0.3.1      # the version of AREA at adoption
+area_version: 0.4.1      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends
@@ -81,7 +81,7 @@ La liste legacy que propose le skill `area-audit`, avant que le propriétaire de
 
 ```yaml
 # Proposed by the area-audit skill: not the app's list until the owner validates it (area-plan).
-area_version: 0.3.1
+area_version: 0.4.1
 adopted_at: 2026-12-04            # the day of the proposal
 events:
   # The core action: saving a run. Sent after the insert succeeds, src/features/workouts/save.ts:42.
@@ -129,7 +129,7 @@ Générez le catalogue à partir du code, jamais à la main : sinon, il est pé
 L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit la partie déterministe ; le skill `area-audit` complète le reste. Quand un champ vaut `null`, ce fait n'a pas été observé, et le score le lit comme `unchecked`.
 
 - **`app` :** le commit, la branche et la stack.
-- **`mechanics` :** chacune présente ou absente, avec sa preuve.
+- **`mechanics` :** chacune présente ou absente, avec sa preuve, ou `null` quand rien ne la montre.
 - **`events` :** chaque event que l'app définit, avec :
   - son statut (`area`, `legacy`, `app_defined` ou `error`) et l'event AREA qu'il remplit ;
   - `sent` ;
@@ -154,7 +154,7 @@ L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit l
 - `basis` et `unchecked` ;
 - le verdict de chaque Fondation ;
 - le score : le ratio du Minimum Viable Tracking, et le KPI de référence de chaque pilier avec son verdict et ses décomptes ;
-- les mécaniques, avec la source de la présence de chacune ;
+- les mécaniques, présentes, absentes ou non connues (`null`), avec la source de chaque réponse ;
 - le verdict de chaque event AREA ;
 - le verdict de chaque KPI, avec ses raisons ;
 - les events propres à l'app, avec leur question ;

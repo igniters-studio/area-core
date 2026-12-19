@@ -64,6 +64,7 @@
       "description": "The windows and thresholds chosen. Changing one starts a new series.",
       "properties": {
         "activation_days": { "type": "integer", "minimum": 1 },
+        "recommendation_days": { "type": "integer", "minimum": 1, "description": "The days an activated user has, from their first aha moment, to share the app: the window of recommendation_rate. Default: 30." },
         "core_usage": { "enum": ["day", "week", "month"] },
         "advocacy": { "enum": ["month", "quarter"] },
         "retention_read_at": { "type": "array", "items": { "type": "string" } },

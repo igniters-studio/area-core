@@ -10,6 +10,7 @@ import { LEGACY_FILE, validateLegacy } from 'area-framework';
 import type { LegacyList } from 'area-framework';
 import { parse } from 'yaml';
 
+import { say } from './messages.ts';
 import { registry } from './registry.ts';
 import { validateAgainst } from './schemas.ts';
 import type { SchemaName } from './schemas.ts';
@@ -100,7 +101,7 @@ export function loadProject(root: string, options: LoadOptions = {}): Project {
   if (projectedFile) {
     const path = relative(root, resolve(root, projectedFile)) || projectedFile;
     if (options.legacy && !existsSync(resolve(root, projectedFile))) {
-      findings.push({ severity: 'error', check: 'legacy', code: 'unreadable_file', subject: path, message: `${path} does not exist` });
+      findings.push({ severity: 'error', check: 'legacy', code: 'unreadable_file', subject: path, message: say('not_found', { file: path }) });
     }
     // A draft is a proposal, not yet the app's: a broken one warns, and the score has no projection.
     const list = loadLegacy(root, path, findings, 'invalid_legacy_draft', options.legacy ? 'error' : 'warning');

@@ -106,12 +106,12 @@ the report.
    | Verdict or reason | Work |
    | --- | --- |
    | `missing` | Implement the event from the code that executes the action, on every surface |
+   | `invite_shared` `missing`, or Advocacy `not_measurable`, because the app does not let users share it | The feature is missing, not only its event. Propose a "Share the app" button that sends the link to the store page; build it only if the owner agrees, with `invite_shared` sent when the share starts. Never send the event without the button |
    | `incomplete` | Add the missing required properties, with values from the closed list |
    | `coverage_gap` | Find the surfaces that run the action and do not send; send from the executor they share, or from each surface that has its own executor |
    | `wrong` | The event fires on something other than the outcome (a tap, a screen shown, a dismiss, a non-user path): move it to the outcome. If its meaning is wrong, the AREA event replaces it ([conventions](#legacy-and-names)) |
    | A Foundation `incomplete` or `missing` | Fix it in the adapter: identity, common properties, consent gate, environment. [references/adapter.md](references/adapter.md) |
    | A KPI `not_measurable` because the core action or the aha moment is not defined | A product decision, not code: ask the owner, then record it in the plan (the `area-plan` skill) |
-   | Advocacy `not_measurable`: no satisfaction question, NPS or invitation | A product finding. Say so; build one only if the owner asks |
 
 3. **Re-read the surfaces yourself.** The audit's inventory lists the surfaces it found, but the
    code may have moved. Search for the code that executes the action, not for the event name.
@@ -126,14 +126,14 @@ the report.
 2. **Find the mechanics.** Read `get_framework` (section `mechanics`) and decide which mechanics
    the feature has: onboarding, permissions, notifications, incoming links, a satisfaction
    question, sharing, referral, a feature beyond the core action, and so on. Also decide:
-   - Is it the core action, or a new type of it? AREA 0.3.1 has one core action per app: a new
+   - Is it the core action, or a new type of it? AREA 0.4.1 has one core action per app: a new
      type only if it brings the same value as the others. Then it sends `core_action_completed`
      (or the legacy event that fills it) with a `core_action_type` the plan lists, never an event
      of its own. Otherwise it is a feature (`feature_used`) or a step toward the aha moment.
    - Does it move the aha moment? Changing the definition is the owner's call, and takes a new
      `aha_version`. Never change it on your own.
-   - Does it change a setup a KPI depends on (how often the satisfaction question is asked, when
-     the review prompt is triggered)? That is a `setup_changes` entry.
+   - Does it change a setup a KPI depends on (where the app offers to share it, how often the
+     satisfaction question is asked, when the review prompt is triggered)? That is a `setup_changes` entry.
 3. **List the required events.** Call `candidate_events` with those mechanic ids, with
    `include_core: false` unless the feature touches the core action or the aha moment. Without the
    MCP server, filter `registry.json`: the events whose `mechanic` is one of the ids. For each

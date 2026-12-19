@@ -39,8 +39,8 @@ each event, count the call sites of its tracking function or helper (all of them
   `semantic_issues` entry for this;
 - not checked: leave `null`.
 
-A mechanic inferred from the catalog alone (the skeleton's note says so) is not present until a
-call site, or the code that executes it, proves it.
+A mechanic whose events are only defined in the catalog (the skeleton leaves it `null`, and its
+note says so) is not present until a call site, or the code that executes it, proves it.
 
 ## 2. `surfaces`: found through the action, never through the event name
 
@@ -99,7 +99,8 @@ Places to look, by mechanic:
 | notifications | the response listener **and** the "last response" read at cold start: an app opened from a notification while killed only goes through the second one |
 | deep_links | the link listener **and** the initial URL at cold start; with Expo Router, the `+native-intent` file or the root layout |
 | review_prompt | every call to the store review API |
-| content_sharing, referral | every share sheet call, link copy and in-app share |
+| referral | every place that shares the app itself: its link or store page, an invitation, a referral link (share sheet, link copy, in-app share) |
+| content_sharing | every share sheet call, link copy and in-app share of content; an export of the user's own data is not one |
 | onboarding | the first and the last step, and every way out of it (skip, back, deep link into the app) |
 | satisfaction_prompt, nps | the answer handler, not the display |
 
@@ -123,10 +124,15 @@ damaging one first.
 
 ## 4. `mechanics`: present or absent, with evidence
 
-The skeleton copies the plan, or infers presence from the events sent when there is no plan.
+The skeleton copies the plan. Without one, it sets `present: true` where a call proves the mechanic
+(a permission asked, a notification handled, a store review asked), and `null` everywhere else.
 Replace each entry with what the code shows: `present`, and
 `evidence` (the locations that prove it: the API call, the screen, the native target). Absent
 with an empty `evidence` when a full search found nothing: write in `note` what you searched for.
+Leave `null` a mechanic you did not search for: the score then says it is not known, instead of
+absent. Search for `referral` in every audit: AREA expects every app to let users share it, so
+`present: false` costs the app a point (`invite_shared` is `missing`), and `null` hides it. `consent` means that regulation requires consent, which no code shows: without a plan that
+says so, leave it `null` unless the app has a gate, and ask the owner.
 The list of mechanics and their ids comes from the registry (`get_framework`, section mechanics).
 
 When the code and the plan disagree, keep the code's truth here **and** add a divergence (§ 6).
@@ -134,7 +140,7 @@ The score still follows the plan, so the report must say which events the plan l
 
 ## 5. `foundations`
 
-The rules are those of AREA 0.3.1's Foundations page (`spec/foundations.md`); below is what to
+The rules are those of AREA 0.4.1's Foundations page (`spec/foundations.md`); below is what to
 observe for each field. Each one is `true`, `false`, or `null` when not observed.
 
 ### Identity
@@ -224,7 +230,7 @@ skill, which turns it into `.area/legacy.yaml`. The audit never renames an event
    granted". Then find, in the code you read in step 2, the app event that fires on that outcome.
    `session_began` can play `app_opened`; `plan_started` is not `onboarding_started` because the
    names look alike.
-3. **One core action.** AREA 0.3.1 has one core action per app. It can have several types if they
+3. **One core action.** AREA 0.4.1 has one core action per app. It can have several types if they
    bring the same value: they go in one event, told apart by `core_action_type`. Test each
    candidate: does a user who only does this action come back for the app's value? If not, it is a
    step toward the aha moment, or a feature (`feature_used`). An action done once or rarely (adding
@@ -259,7 +265,7 @@ skill, which turns it into `.area/legacy.yaml`. The audit never renames an event
 ```yaml
 # .area/legacy.draft.yaml: proposed by the area-audit skill. Not the app's list until the owner
 # validates it with the area-plan skill, which writes .area/legacy.yaml and deletes this file.
-area_version: 0.3.1
+area_version: 0.4.1
 adopted_at: 2026-12-04            # the day of the proposal; area-plan sets the adoption date
 events:
   # The app comes to the foreground: cold start and AppState 'active', src/app/_layout.tsx:18.

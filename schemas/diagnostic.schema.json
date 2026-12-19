@@ -68,6 +68,7 @@
       "items": {
         "enum": [
           "plan",
+          "mechanics",
           "foundations",
           "surfaces",
           "semantics"
@@ -215,15 +216,27 @@
             "$ref": "#/definitions/pillar"
           },
           "present": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "null: not known. Its events are left out of the score, and mechanics is listed in unchecked."
           },
           "source": {
             "enum": [
               "plan",
               "inventory",
+              "code",
               "inferred"
             ],
-            "description": "Where presence comes from: the plan, the audit's inventory, or inferred from the events sent."
+            "description": "Where presence comes from: the plan, the audit's inventory, a call read in the code, or inferred from the events of the catalog."
+          },
+          "evidence": {
+            "type": "array",
+            "description": "Where the code shows it, for inventory and code.",
+            "items": {
+              "$ref": "#/definitions/location"
+            }
           }
         }
       }
