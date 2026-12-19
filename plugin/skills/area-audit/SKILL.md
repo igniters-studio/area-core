@@ -118,8 +118,8 @@ npx area-core check
 
 - `scan` prints the stack, the screens the router declares, the analytics SDK imports outside the
   adapter and the screen views sent by hand, and writes the inventory skeleton: events with their
-  status, screens, mechanics copied from the plan (inferred from the catalog's events when there
-  is no plan: check each one in step 2), `sent` and the Foundations at `null`.
+  status, screens, mechanics copied from the plan or proved by a call (`null` for the others:
+  settle each one in step 2), `sent` and the Foundations at `null`.
 - `check` runs `names` (status of each event: `area`, `legacy`, `app_defined`, `error`), `plan`
   (core and mechanic events sent, required properties, closed lists, app events documented, every
   mechanic declared) and `legacy-closure` (the legacy list's git history since `adopted_at`: an
