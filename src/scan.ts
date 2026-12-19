@@ -25,13 +25,18 @@ const TEST = /(__tests__|__mocks__|\.test\.|\.spec\.|\.stories\.)/;
 const IMPORT = /(?:\bfrom\s+|\brequire\(\s*|\bimport\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
 const MANUAL_SCREEN_VIEW = /\blogScreenView\s*\(|['"]screen_view['"]/;
 
+/** An import of a library that asks for a system permission, never a file of the app. */
+const PERMISSION_LIBRARY = /\b(?:from|require\(|import\()\s*['"](?![.~]|@\/)[^'"]*(?:permission|notif|messaging|onesignal|health|camera|location|contacts|calendar|tracking|bluetooth|speech|voice)/i;
+
 /**
  * The mechanics a call alone proves: the app asks for a permission, handles a notification, asks
  * for a store review. The others need someone to read the code (is this share an invitation?), so
- * the scan never guesses them. `file`: what the file must also mention, when the name is not enough.
+ * the scan never guesses them. `file`: what the file must also mention, when the name is not enough:
+ * an app can have a `requestPermission` of its own, for a role or a shared folder.
  */
 const MECHANIC_CALLS: readonly { id: string; call: RegExp; file?: RegExp }[] = [
-  { id: 'permissions', call: /\brequest(\w*PermissionsAsync|Permissions?)\s*\(|\buse(Camera|Microphone|MediaLibrary|Foreground|Background)Permissions\s*\(|\bPermissionsAndroid\.request(Multiple)?\s*\(|\brequest(Multiple)?\s*\(\s*\[?\s*PERMISSIONS\./ },
+  { id: 'permissions', call: /\brequest\w*PermissionsAsync\s*\(|\buse(Camera|Microphone|MediaLibrary|Foreground|Background)Permissions\s*\(|\bPermissionsAndroid\.request(Multiple)?\s*\(|\brequest(Multiple)?\s*\(\s*\[?\s*PERMISSIONS\./ },
+  { id: 'permissions', call: /\brequestPermissions?\s*\(/, file: PERMISSION_LIBRARY },
   {
     id: 'notifications',
     call: /\b(scheduleNotificationAsync|getExpoPushTokenAsync|getDevicePushTokenAsync|addNotificationResponseReceivedListener|getLastNotificationResponse(Async)?|useLastNotificationResponse|onNotificationOpenedApp|getInitialNotification)\s*\(/,
@@ -150,14 +155,18 @@ function lineOf(text: string, index: number): number {
 /** `function name(`, or a method: `async name(…) {`. */
 const DEFINITION = /\bfunction\s+\w+\s*\(|^\s*(?:(?:public|private|protected|static|async)\s+)*\w+\s*\([^()]*\)\s*(?::[^=]+)?\{\s*$/;
 
+/** A string, or a comment. A string comes first, so that `'image/*'` opens no comment. */
+const STRING_OR_COMMENT = /(['"`])(?:\\.|(?!\1)[^\\\n])*\1|\/\/.*|\/\*[\s\S]*?\*\//g;
+
 /** The first call of each mechanic in a file. A comment, an import, a string (a translation) or the function's own definition is not one. */
 function mechanicCalls(file: string, text: string): MechanicSignal[] {
-  const lines = text.split('\n');
-  return MECHANIC_CALLS.flatMap(({ id, call, file: mention }) => {
+  const lines = text.replace(STRING_OR_COMMENT, (m) => m.replace(/[^\n]/g, '')).split('\n');
+  const signals = MECHANIC_CALLS.flatMap(({ id, call, file: mention }) => {
     if (mention && !mention.test(text)) return [];
-    const index = lines.findIndex((l) => !/^\s*(\/\/|\/?\*|import\b)/.test(l) && call.test(l.replace(/(['"`]).*?\1/g, '').replace(DEFINITION, '')));
+    const index = lines.findIndex((l) => !/^\s*import\b/.test(l) && call.test(l.replace(DEFINITION, '')));
     return index < 0 ? [] : [{ id, location: { file, line: index + 1 } }];
   });
+  return signals.filter((s, i) => signals.findIndex((x) => x.id === s.id) === i);
 }
 
 export interface ScanResult {

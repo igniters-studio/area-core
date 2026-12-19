@@ -68,6 +68,21 @@ test('scan: the mechanics a call proves, not those a comment, an import, a defin
   ]);
 });
 
+test('scan: a permission of the app itself is not a system permission, a library one is', () => {
+  const dir = tempRepo();
+  mkdirSync(join(dir, 'src'));
+  writeFileSync(join(dir, 'src/api.ts'), "import { api } from './permissions';\nexport const invite = () => api.requestPermission({ role: 'admin' });\n");
+  writeFileSync(join(dir, 'src/old.ts'), '/*\n The old flow called requestCameraPermissionsAsync() here.\n*/\nexport const a = 1; /* requestReview() */\n');
+  writeFileSync(join(dir, 'src/push.ts'), "import messaging from '@react-native-firebase/messaging';\nconst types = 'image/*';\nexport const ask = () => messaging().requestPermission(); /* once */\n");
+  writeFileSync(join(dir, 'src/health.ts'), "import { requestPermission } from 'react-native-health-connect';\nexport const ask = () => requestPermission([{ accessType: 'read', recordType: 'Steps' }]);\n");
+  writeFileSync(join(dir, 'src/wrapper.ts'), "import { request, PERMISSIONS } from 'react-native-permissions';\nexport const ask = () => request(PERMISSIONS.IOS.CAMERA);\n");
+  assert.deepEqual(scan(dir).mechanics, [
+    { id: 'permissions', location: { file: 'src/health.ts', line: 2 } },
+    { id: 'permissions', location: { file: 'src/push.ts', line: 3 } },
+    { id: 'permissions', location: { file: 'src/wrapper.ts', line: 2 } },
+  ]);
+});
+
 test('scan --inventory, then score: a guess stays a guess, and consent is not met', () => {
   const dir = tempRepo();
   const cli = (...args: string[]) => {
