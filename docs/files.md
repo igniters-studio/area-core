@@ -51,7 +51,7 @@ The schemas of area-core's own files are versioned with the package (`0.4.0` tod
 This is [AREA's format](https://github.com/igniters-studio/area-framework/blob/main/spec/mvt.md#adopting-area-in-an-existing-app), written once when an existing app adopts AREA:
 
 ```yaml
-area_version: 0.4.0      # the version of AREA at adoption
+area_version: 0.4.1      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends
@@ -81,7 +81,7 @@ The legacy list the `area-audit` skill proposes, before the owner validates it. 
 
 ```yaml
 # Proposed by the area-audit skill: not the app's list until the owner validates it (area-plan).
-area_version: 0.4.0
+area_version: 0.4.1
 adopted_at: 2026-12-04            # the day of the proposal
 events:
   # The core action: saving a run. Sent after the insert succeeds, src/features/workouts/save.ts:42.

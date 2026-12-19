@@ -70,7 +70,7 @@ For each event:
 | An outcome AREA does not define, compliant name (`check_name`) | Not in the list: an own event in the plan's `app_events`, with its question |
 | An outcome AREA does not define, non-compliant name | Not in the list, and `check names` reports it as an error. Ask the owner: rename it (its history stops) or remove it if it answers no question |
 | Two events play the same AREA role | The validator accepts one app event per AREA event ("already filled by"). Map the one that covers the role best; the owner decides what the other becomes (replaced, or an own event), and the report says which part of the role it leaves uncovered |
-| Several events look like the core action | AREA 0.3.1 has one core action per app. Test each: does a user who only does this action come back for the app's value? An action done once or rarely is not one. Map the one that passes to `core_action_completed`; the others take their real role, a step toward the aha moment or `feature_used`, or stay own events. Types that bring the same value go in one event with `core_action_type`, never one event per type |
+| Several events look like the core action | AREA 0.4.1 has one core action per app. Test each: does a user who only does this action come back for the app's value? An action done once or rarely is not one. Map the one that passes to `core_action_completed`; the others take their real role, a step toward the aha moment or `feature_used`, or stay own events. Types that bring the same value go in one event with `core_action_type`, never one event per type |
 
 A mapped event is a mapping of names, not a verdict of conformity: whether it is sent from every
 surface is proven later by the `area-audit` skill. Never write that a mapped event is "compliant".
@@ -91,7 +91,7 @@ Only the properties whose name differs from AREA's are listed:
 
 ### 4. The header
 
-- `area_version: 0.3.1`, the version the app follows at adoption.
+- `area_version: 0.4.1`, the version the app follows at adoption.
 - `adopted_at`: the day the list closes, as `YYYY-MM-DD`: the day the owner validates it. In a
   draft, it is the day of the proposal; replace it. Write the adoption in the plan's
   `setup_changes` too: cohort KPIs are read only on users who entered from that date.
@@ -116,7 +116,7 @@ shallow clone it fails.
 
 ```yaml
 # .area/legacy.yaml — the events this app already sent when it adopted AREA. Written once.
-area_version: 0.3.1          # the AREA version followed at adoption
+area_version: 0.4.1          # the AREA version followed at adoption
 adopted_at: 2026-12-01       # the day the list closes; every new event follows AREA from then on
 events:
   workout_saved:                     # the name the app already sends

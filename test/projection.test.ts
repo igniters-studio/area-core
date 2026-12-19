@@ -13,7 +13,7 @@ import { ROOT } from './helpers.ts';
 const LEGACY_APP = fileURLToPath(new URL('./fixtures/legacy-app/', import.meta.url));
 const cli = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'src/cli.ts'), ...args], { encoding: 'utf8' });
 
-const DRAFT = `area_version: 0.4.0
+const DRAFT = `area_version: 0.4.1
 adopted_at: 2026-12-04
 events:
   # The core action: a runner adds a shoe to log its runs.

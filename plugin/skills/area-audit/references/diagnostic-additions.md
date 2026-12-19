@@ -22,7 +22,7 @@ With a projection, say what the proposed mapping would change, and what it leave
 
 > Runlog can read Activation, Retention and Engagement only partially: the quick-log widget does
 > not send workout_saved, and TestFlight builds send as production. Advocacy cannot be read: the
-> satisfaction question sends nothing.
+> "Share the app" button sends ShareTapped, which is not yet mapped to invite_shared.
 
 ## `action_plan`
 
@@ -34,7 +34,7 @@ Ordered fixes. Each item fixes one cause, which may repair several events or KPI
    first when consent is required (data that should not exist), then identity, test data, common
    properties.
 2. **What moves a reference KPI**: the events whose gap appears in the `reasons` of
-   `activation_rate`, `core_retention`, `core_usage_rate` or `advocacy_intent_rate` (read the
+   `activation_rate`, `core_retention`, `core_usage_rate` or `recommendation_rate` (read the
    reference KPI of each pillar from `score.pillars`). Within this group, the fix that repairs the
    most reference KPIs comes first.
 3. **The rest**: the other KPIs, the naming errors, the documentation items.

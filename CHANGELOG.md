@@ -16,7 +16,7 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 
 ### Changed
 
-- **AREA 0.4.0**: the reference KPI of Advocacy is the recommendation rate (`recommendation_rate`), which counts
+- **AREA 0.4.1**: the reference KPI of Advocacy is the recommendation rate (`recommendation_rate`), which counts
   the users who share the app (`invite_shared`). It replaces `advocacy_intent_rate`: an app that only has a
   satisfaction question or an NPS goes from measurable to not measurable until it lets users share it.
   `content_share_rate` replaces `share_rate`, and `app_share_rate` replaces `referral_rate`.
@@ -24,7 +24,7 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
   every app: `invite_shared` is `missing` when the plan or the audit says the app cannot do it, and stays out of the
   score when that is not known. Its Advocacy is not measurable. The reason says what is enough: a "Share the app"
   button that sends the link to the store page. `check plan` gives a warning (`app_sharing_absent`) and does not fail.
-- **The skills follow AREA 0.4.0**: `area-plan` proposes the "Share the app" button when the app has none, and the
+- **The skills follow AREA 0.4.1**: `area-plan` proposes the "Share the app" button when the app has none, and the
   three skills tell sharing the app, sharing content and exporting one's own data apart.
 - **A mechanic nothing shows is not known, no longer absent.** Without a plan, `score` used to say "the app has no
   … mechanic" of any mechanic with no event in the catalog. It is now `present: null` in the diagnostic and in the

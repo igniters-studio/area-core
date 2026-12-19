@@ -191,7 +191,7 @@ function kpiVerdict(
   }
 
   // An input from a mechanic the app does not have is an alternative, not a requirement. No KPI of
-  // AREA 0.4.0 has one: each KPI needs a single mechanic at most.
+  // AREA 0.4.1 has one: each KPI needs a single mechanic at most.
   const needed = kpi.inputs.filter((name) => {
     const mechanic = areaEvent(name)?.mechanic;
     return !mechanic || present.has(mechanic);

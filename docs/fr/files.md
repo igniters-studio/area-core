@@ -51,7 +51,7 @@ Les schémas des fichiers propres à area-core sont versionnés avec le package 
 C'est le [format d'AREA](https://github.com/igniters-studio/area-framework/blob/main/spec/fr/mvt.md), écrit une fois quand une app existante adopte AREA :
 
 ```yaml
-area_version: 0.4.0      # the version of AREA at adoption
+area_version: 0.4.1      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends
@@ -81,7 +81,7 @@ La liste legacy que propose le skill `area-audit`, avant que le propriétaire de
 
 ```yaml
 # Proposed by the area-audit skill: not the app's list until the owner validates it (area-plan).
-area_version: 0.4.0
+area_version: 0.4.1
 adopted_at: 2026-12-04            # the day of the proposal
 events:
   # The core action: saving a run. Sent after the insert succeeds, src/features/workouts/save.ts:42.

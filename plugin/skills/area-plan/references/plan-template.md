@@ -14,8 +14,8 @@ value in a real plan.
 
 ```yaml
 # The tracking plan: what the app tracks, and why. Read by `area-core check` and `area-core score`.
-version: 0.3.0                # the version of area-core's plan schema, not of the app
-area_version: 0.3.1           # the AREA version the app follows: the one `area-core --version` names
+version: 0.4.0                # the version of area-core's plan schema, not of the app
+area_version: 0.4.1           # the AREA version the app follows: the one `area-core --version` names
 catalog: .area/catalog.json   # the event catalog the code generates; omit when it is this default path
 adapter:                      # the only paths allowed to import the analytics SDK
   - src/features/analytics    # default when omitted: any folder named analytics
@@ -29,7 +29,7 @@ goals:
   advocacy: Turn happy gardeners into invitations to their friends.
 
 # The action that delivers the app's value, the one the user repeats because they get something
-# out of it. An outcome, never navigation. ONE core action per app (AREA 0.3.1). Test: does a user
+# out of it. An outcome, never navigation. ONE core action per app (AREA 0.4.1). Test: does a user
 # who only does this action come back for the app's value? If not, it is a step toward the aha
 # moment, or a feature (feature_used). An action done once or rarely is not a core action.
 # Several kinds count as types only if they bring the same value; they stay ONE event
@@ -53,16 +53,21 @@ aha_moment:
 # Windows and thresholds. Changing one starts a new series, never compared with the previous one:
 # record the change in setup_changes.
 #
-#   frequency (context.yaml) | activation_days | core_usage | advocacy | retention_read_at
-#   daily                    | 1 to 7          | week (day) | month    | [d1, d7, d30]
-#   weekly                   | 7               | week       | month    | [d1, d7, d30]
-#   occasional               | 14 to 30        | month      | quarter  | [week_1, week_4, month_3]
+#   frequency (context.yaml) | activation_days | recommendation_days | core_usage | advocacy | retention_read_at
+#   daily                    | 1 to 7          | 30                  | week (day) | month    | [d1, d7, d30]
+#   weekly                   | 7               | 30                  | week       | month    | [d1, d7, d30]
+#   occasional               | 14 to 30        | more than 30        | month      | quarter  | [week_1, week_4, month_3]
 #
-# AREA's defaults are a 7-day activation window, the week for core usage, the month for advocacy,
-# and D1/D7/D30. An app used less than weekly reads retention by window (the user counts if they come
+# recommendation_days is the time an activated user has, from their first aha moment, to share the
+# app (recommendation_rate). advocacy is the period of the other sharing KPIs (app_share_rate,
+# content_share_rate).
+#
+# AREA's defaults are a 7-day activation window, a 30-day recommendation window, the week for core
+# usage, the month for advocacy, and D1/D7/D30. An app used less than weekly reads retention by window (the user counts if they come
 # back at least once in it), not day by day.
 windows:
   activation_days: 7
+  recommendation_days: 30
   core_usage: week
   advocacy: month
   retention_read_at: [d1, d7, d30]
@@ -70,7 +75,7 @@ windows:
   # period, e.g. "3 days a week". Never before.
 
 # Every mechanic of the registry, present or not (get_framework, section mechanics). The list
-# below is AREA 0.3.1's; if the registry lists another one, the registry wins.
+# below is AREA 0.4.1's; if the registry lists another one, the registry wins.
 # - present: true makes the mechanic's events required.
 # - note: the evidence (a file, an owner's answer). Write one for every absent mechanic too.
 # - skip: only a CONDITIONAL event of a present mechanic whose condition does not hold, with why.
@@ -108,10 +113,10 @@ mechanics:
     note: expo-store-review after the third logged harvest.
   referral:
     present: true
-    note: Invite a friend from the profile; no referral code or link.
+    note: A "Share the app" button in the profile, with the store link; no referral code or link.
     skip:
       referral_link_opened: The app has no referral links.
-      referral_code_applied: The app has no referral code or link.
+      referral_code_applied: The app has no referral code.
   content_sharing:
     present: true
     note: Share a harvest photo from the task detail.
@@ -161,7 +166,7 @@ setup_changes:
 
 ```yaml
 # What the code cannot show, distilled from .area/sources/ and the owner's answers.
-version: 0.3.0
+version: 0.4.0
 app:
   name: Seedling
   platform: both              # ios | android | both, from app.json / app.config and the native folders

@@ -62,7 +62,7 @@ Consent is `met` in two cases only: the plan says it is not required, or the gat
 AREA gives every KPI its inputs, its required properties, and sometimes the mechanics it needs. area-core takes a KPI's verdict from the first case that applies:
 
 1. **The mechanics.** If the KPI needs mechanics and the app has none of them, the KPI is `not_applicable`. For a pillar's reference KPI, it is `not_measurable` instead: Advocacy needs the app to let users share it (the `referral` mechanic). AREA expects that in every app, and the reason says what is enough: a "Share the app" button that sends the link to the store page. When it is not known whether the app has them, the verdict is the same and the reason says so.
-2. **The inputs.** An input that comes from a mechanic the app does not have is an alternative, not a requirement. No KPI of AREA 0.4.0 has one. If an input the KPI needs is skipped in the plan, the KPI is `not_applicable`.
+2. **The inputs.** An input that comes from a mechanic the app does not have is an alternative, not a requirement. No KPI of AREA 0.4.1 has one. If an input the KPI needs is skipped in the plan, the KPI is `not_applicable`.
 3. **`not_measurable`.** An input the KPI needs is `missing`.
 4. **`partial`.** At least one of these holds, and the diagnostic lists each one that does:
    - there is no plan, so the aha moment or the core action is not written down;

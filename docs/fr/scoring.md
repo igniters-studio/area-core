@@ -62,7 +62,7 @@ Le consentement n'est `met` que dans deux cas : le plan dit qu'il n'est pas req
 AREA donne à chaque KPI ses entrées, ses propriétés requises, et parfois les mécaniques dont il a besoin. area-core tire le verdict d'un KPI du premier cas qui s'applique :
 
 1. **Les mécaniques.** Si le KPI a besoin de mécaniques et que l'app n'en a aucune, le KPI est `not_applicable`. Pour le KPI de référence d'un pilier, il est plutôt `not_measurable` : l'Advocacy demande que l'app permette de la partager (la mécanique `referral`). AREA l'attend dans toutes les apps, et la raison dit ce qui suffit : un bouton « Partager l'app » qui envoie le lien de la fiche du store.
-2. **Les entrées.** Une entrée qui vient d'une mécanique que l'app n'a pas est une alternative, pas une exigence. Aucun KPI d'AREA 0.4.0 n'en a. Si une entrée dont le KPI a besoin est écartée dans le plan, le KPI est `not_applicable`.
+2. **Les entrées.** Une entrée qui vient d'une mécanique que l'app n'a pas est une alternative, pas une exigence. Aucun KPI d'AREA 0.4.1 n'en a. Si une entrée dont le KPI a besoin est écartée dans le plan, le KPI est `not_applicable`.
 3. **`not_measurable`.** Une entrée dont le KPI a besoin est `missing`.
 4. **`partial`.** Au moins une de ces conditions est vraie, et le diagnostic liste chacune de celles qui le sont :
    - il n'y a pas de plan, donc le moment aha ou l'action cœur n'est écrit nulle part ;

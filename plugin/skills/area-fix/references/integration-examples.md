@@ -421,7 +421,7 @@ export function onNpsAnswer(score: number, trigger_context: TriggerContext): voi
 ```
 
 Sent from the answer handler. The question shown and ignored sends nothing. A change in how often
-or when the question is asked goes in the plan's `setup_changes`: it moves the Advocacy KPI.
+or when the question is asked goes in the plan's `setup_changes`: it moves `declared_satisfaction`.
 
 ## Review prompt
 
@@ -455,6 +455,12 @@ export async function shareRun(run: Run): Promise<void> {
   await Share.share({ message: runSummary(run), url: runUrl(run) });
 }
 
+/** The "Share the app" button AREA expects in every app: the link to the store page is enough. */
+export async function shareApp(): Promise<void> {
+  track('invite_shared', { share_method: 'share_sheet' });
+  await Share.share({ message: STORE_URL });
+}
+
 export async function copyInviteLink(link: string): Promise<void> {
   await Clipboard.setStringAsync(link);
   track('invite_shared', { share_method: 'link_copied' });
@@ -467,7 +473,9 @@ export async function shareInvite(link: string): Promise<void> {
 ```
 
 `content_type` comes from the plan's `closed_lists.content_type`. Opening the invite screen sends
-nothing.
+nothing, and neither does exporting one's own data. One share sends one event: content whose link
+carries a referral code stays `content_shared`. An invitation to a shared space or a challenge sends
+`invite_shared` when its link also invites the person to install the app, `feature_used` otherwise.
 
 ## Referral
 
