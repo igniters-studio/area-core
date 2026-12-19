@@ -1,11 +1,11 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "generated_at": "2026-12-02T09:05:00.000Z",
   "tool": {
     "name": "area-core",
     "version": "0.2.0"
   },
-  "area_version": "0.3.1",
+  "area_version": "0.4.0",
   "aha_version": "second-run-7d",
   "basis": "inventory",
   "unchecked": [],
@@ -68,7 +68,7 @@
   "score": {
     "mvt": {
       "correct": 4,
-      "expected": 9
+      "expected": 10
     },
     "pillars": {
       "activation": {
@@ -96,12 +96,12 @@
         "not_applicable": 2
       },
       "advocacy": {
-        "reference_kpi": "advocacy_intent_rate",
+        "reference_kpi": "recommendation_rate",
         "verdict": "not_measurable",
         "measurable": 0,
         "partial": 0,
-        "not_measurable": 2,
-        "not_applicable": 10
+        "not_measurable": 3,
+        "not_applicable": 9
       }
     }
   },
@@ -168,7 +168,7 @@
     {
       "id": "referral",
       "pillar": "advocacy",
-      "present": false,
+      "present": true,
       "source": "plan"
     },
     {
@@ -345,8 +345,8 @@
       "layer": "mechanic",
       "pillar": "advocacy",
       "mechanic": "referral",
-      "verdict": "not_applicable",
-      "reason": "the app has no invitation or referral mechanic"
+      "verdict": "missing",
+      "reason": "required by the referral mechanic, not sent"
     },
     {
       "event": "referral_link_opened",
@@ -355,7 +355,7 @@
       "pillar": "advocacy",
       "mechanic": "referral",
       "verdict": "not_applicable",
-      "reason": "the app has no invitation or referral mechanic"
+      "reason": "skipped in the plan: The app has no referral links."
     },
     {
       "event": "referral_code_applied",
@@ -364,7 +364,7 @@
       "pillar": "advocacy",
       "mechanic": "referral",
       "verdict": "not_applicable",
-      "reason": "the app has no invitation or referral mechanic"
+      "reason": "skipped in the plan: The app has no referral code."
     },
     {
       "event": "content_shared",
@@ -543,14 +543,23 @@
       ]
     },
     {
-      "id": "advocacy_intent_rate",
+      "id": "recommendation_rate",
       "pillar": "advocacy",
       "reference": true,
       "verdict": "not_measurable",
       "reasons": [
-        "satisfaction_prompt_answered is not sent"
+        "invite_shared is not sent"
       ],
-      "volume": "Number of users who expressed an intent in the period."
+      "volume": "Number of activated users of the cohort who started sharing the app in the window."
+    },
+    {
+      "id": "app_share_rate",
+      "pillar": "advocacy",
+      "reference": false,
+      "verdict": "not_measurable",
+      "reasons": [
+        "invite_shared is not sent"
+      ]
     },
     {
       "id": "declared_satisfaction",
@@ -571,7 +580,7 @@
       ]
     },
     {
-      "id": "share_rate",
+      "id": "content_share_rate",
       "pillar": "advocacy",
       "reference": false,
       "verdict": "not_applicable",
@@ -607,21 +616,13 @@
       ]
     },
     {
-      "id": "referral_rate",
-      "pillar": "advocacy",
-      "reference": false,
-      "verdict": "not_applicable",
-      "reasons": [
-        "the app has none of these mechanics: referral"
-      ]
-    },
-    {
       "id": "referral_link_conversion",
       "pillar": "advocacy",
       "reference": false,
       "verdict": "not_applicable",
       "reasons": [
-        "the app has none of these mechanics: referral"
+        "referral_link_opened: skipped in the plan: The app has no referral links.",
+        "referral_code_applied: skipped in the plan: The app has no referral code."
       ]
     },
     {
@@ -630,7 +631,7 @@
       "reference": false,
       "verdict": "not_applicable",
       "reasons": [
-        "the app has none of these mechanics: referral"
+        "referral_code_applied: skipped in the plan: The app has no referral code."
       ]
     },
     {
@@ -639,7 +640,7 @@
       "reference": false,
       "verdict": "not_applicable",
       "reasons": [
-        "the app has none of these mechanics: referral"
+        "referral_code_applied: skipped in the plan: The app has no referral code."
       ]
     },
     {
@@ -733,7 +734,7 @@
     "score": {
       "mvt": {
         "correct": 4,
-        "expected": 9
+        "expected": 10
       },
       "pillars": {
         "activation": {
@@ -761,20 +762,27 @@
           "not_applicable": 2
         },
         "advocacy": {
-          "reference_kpi": "advocacy_intent_rate",
+          "reference_kpi": "recommendation_rate",
           "verdict": "partial",
           "measurable": 0,
-          "partial": 1,
+          "partial": 2,
           "not_measurable": 1,
-          "not_applicable": 10
+          "not_applicable": 9
         }
       }
     },
     "kpis": [
       {
-        "id": "advocacy_intent_rate",
+        "id": "recommendation_rate",
         "pillar": "advocacy",
         "reference": true,
+        "verdict": "not_measurable",
+        "projected": "partial"
+      },
+      {
+        "id": "app_share_rate",
+        "pillar": "advocacy",
+        "reference": false,
         "verdict": "not_measurable",
         "projected": "partial"
       }
@@ -815,6 +823,13 @@
     {
       "severity": "error",
       "check": "plan",
+      "code": "event_missing",
+      "subject": "invite_shared",
+      "message": "invite_shared is not sent: required by the referral mechanic"
+    },
+    {
+      "severity": "error",
+      "check": "plan",
       "code": "required_property_missing",
       "subject": "permission_denied.permission_type",
       "message": "permission_denied: required property permission_type is missing"
@@ -834,7 +849,7 @@
       "message": "ShareTapped is the app's own event, and the plan writes no question it answers"
     }
   ],
-  "summary": "Runlog can read Retention, Activation and Engagement only partially: the quick-log widget does not send workout_saved, and TestFlight builds send as production. Advocacy cannot be read: the satisfaction question sends nothing.",
+  "summary": "Runlog can read Retention, Activation and Engagement only partially: the quick-log widget does not send workout_saved, and TestFlight builds send as production. Advocacy cannot be read: the \"Share the app\" button sends ShareTapped, not yet mapped to invite_shared.",
   "action_plan": [
     {
       "id": "A1",
@@ -869,13 +884,27 @@
     {
       "id": "A3",
       "rank": 3,
+      "title": "Map ShareTapped to invite_shared",
+      "kind": "document",
+      "events": [
+        "invite_shared"
+      ],
+      "kpis": [
+        "recommendation_rate",
+        "app_share_rate"
+      ],
+      "problem": "The \"Share the app\" button sends ShareTapped, a name AREA does not know, so no share of the app is counted.",
+      "fix": "Validate the proposed mapping of ShareTapped to invite_shared with area-plan, then send share_method with it."
+    },
+    {
+      "id": "A4",
+      "rank": 4,
       "title": "Send satisfaction_prompt_answered",
       "kind": "implement",
       "events": [
         "satisfaction_prompt_answered"
       ],
       "kpis": [
-        "advocacy_intent_rate",
         "declared_satisfaction"
       ],
       "fix": "Send it when the runner answers, with satisfaction_answer and trigger_context."

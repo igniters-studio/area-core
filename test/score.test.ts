@@ -26,7 +26,7 @@ test('score from the catalog and the plan: events, KPIs and pillars', () => {
   assert.equal(events.satisfaction_prompt_answered, 'missing');
   assert.equal(events.onboarding_step_completed, 'not_applicable');
   assert.equal(events.screen_viewed, 'not_applicable');
-  assert.deepEqual(d.score.mvt, { correct: 6, expected: 9 });
+  assert.deepEqual(d.score.mvt, { correct: 6, expected: 10 });
   const legacy = d.events.find((e) => e.event === 'core_action_completed')!;
   assert.equal(legacy.app_event, 'workout_saved');
   assert.equal(legacy.status, 'legacy');
@@ -35,7 +35,9 @@ test('score from the catalog and the plan: events, KPIs and pillars', () => {
   assert.equal(kpis.core_usage_rate, 'measurable', 'a legacy event counts as its AREA entry');
   assert.equal(kpis.permission_acceptance_rate, 'partial');
   assert.equal(kpis.onboarding_step_dropoff, 'not_applicable', 'its input is skipped in the plan');
-  assert.equal(kpis.advocacy_intent_rate, 'not_measurable');
+  assert.equal(events.invite_shared, 'missing', 'the plan says the app lets users share it');
+  assert.equal(events.referral_link_opened, 'not_applicable', 'skipped in the plan');
+  assert.equal(kpis.recommendation_rate, 'not_measurable');
   assert.equal(kpis.nps, 'not_applicable');
   assert.deepEqual(
     Object.fromEntries(Object.entries(d.score.pillars).map(([p, s]) => [p, s.verdict])),
@@ -49,7 +51,7 @@ test('score from the catalog and the plan: events, KPIs and pillars', () => {
 });
 
 test('score: a legacy event missing a required property makes its KPIs partial', () => {
-  const legacy = { area_version: '0.3.1', adopted_at: '2026-11-01', events: { session_began: { as: 'app_opened' } } };
+  const legacy = { area_version: '0.4.0', adopted_at: '2026-11-01', events: { session_began: { as: 'app_opened' } } };
   const catalog = catalogOf(
     { name: 'session_began', params: [{ name: 'entry_point', type: 'string', required: true, enum: ['icon'] }] },
     { name: 'aha_moment_reached', params: [{ name: 'aha_version', type: 'string', required: true }] },
@@ -70,8 +72,56 @@ test('score without a plan: mechanics inferred, core definitions unknown', () =>
   assert.deepEqual(d.unchecked, ['plan', 'mechanics', 'foundations', 'surfaces', 'semantics']);
   assert.equal(d.mechanics.find((m) => m.id === 'notifications')!.source, 'inferred');
   assert.equal(verdicts(d, 'kpis').core_usage_rate, 'partial');
-  assert.equal(verdicts(d, 'kpis').advocacy_intent_rate, 'not_measurable', 'no satisfaction question, NPS or invitation is sent');
+  assert.equal(verdicts(d, 'kpis').recommendation_rate, 'not_measurable', 'no share of the app is sent');
   assert.deepEqual(validateAgainst('diagnostic', d), []);
+});
+
+/** Runlog's plan, its satisfaction question sent, with or without a way to share the app. */
+function sharing(present: boolean, ...sent: string[]) {
+  const { catalog, project } = runlog();
+  const plan = structuredClone(project.plan!);
+  if (!present) plan.mechanics.referral = { present: false };
+  const param = (name: string) => ({ name, type: 'string' as const, required: true });
+  const params: Record<string, string[]> = {
+    satisfaction_prompt_answered: ['satisfaction_answer', 'trigger_context'],
+    invite_shared: ['share_method'],
+    content_shared: ['content_type', 'share_method'],
+  };
+  const events = [...catalog.events, ...sent.map((name) => ({ name, params: params[name]!.map(param) }))];
+  if (sent.includes('content_shared')) plan.mechanics.content_sharing = { present: true };
+  return score({ mapping: mapCatalog(catalogOf(...events), project.legacy), named: [], plan });
+}
+
+test('score: Advocacy is measurable once the app lets users share it and sends invite_shared', () => {
+  const d = sharing(true, 'invite_shared');
+  assert.equal(d.score.pillars.advocacy.reference_kpi, 'recommendation_rate');
+  assert.equal(d.score.pillars.advocacy.verdict, 'measurable', 'no satisfaction answer is needed');
+  assert.equal(verdicts(d, 'kpis').app_share_rate, 'measurable');
+});
+
+test('score: a satisfaction question and content sharing do not make Advocacy measurable', () => {
+  const d = sharing(false, 'satisfaction_prompt_answered', 'content_shared');
+  assert.equal(verdicts(d, 'kpis').declared_satisfaction, 'measurable');
+  assert.equal(verdicts(d, 'kpis').content_share_rate, 'measurable');
+  assert.equal(d.score.pillars.advocacy.verdict, 'not_measurable');
+});
+
+test('score: an app that does not let users share it loses no point, and Advocacy says what to add', () => {
+  const without = sharing(false);
+  assert.equal(verdicts(without, 'events').invite_shared, 'not_applicable');
+  assert.deepEqual(without.score.mvt, { correct: 6, expected: 9 });
+  assert.deepEqual(sharing(true).score.mvt, { correct: 6, expected: 10 }, 'a share the app has and does not send is a gap');
+  const reference = without.kpis.find((k) => k.id === 'recommendation_rate')!;
+  assert.equal(reference.verdict, 'not_measurable');
+  assert.match(reference.reasons[0]!, /^the app does not let users share it .*"Share the app" button/);
+  const other = without.kpis.find((k) => k.id === 'app_share_rate')!;
+  assert.deepEqual([other.verdict, other.reasons], ['not_applicable', ['the app has none of these mechanics: referral']], 'only the reference KPI says it');
+});
+
+test('plan: the recommendation window, in days', () => {
+  const plan = structuredClone(runlog().project.plan!);
+  assert.deepEqual(validateAgainst('plan', { ...plan, windows: { ...plan.windows, recommendation_days: 45 } }), []);
+  assert.equal(validateAgainst('plan', { ...plan, windows: { recommendation_days: 0 } }).length, 1);
 });
 
 test('score from an inventory: Foundations, surfaces and semantics', () => {
@@ -160,11 +210,14 @@ test('score: a mechanic nothing shows is unknown, never absent', () => {
   assert.equal(d.mechanics.find((m) => m.id === 'referral')!.present, null);
   const invite = d.events.find((e) => e.event === 'invite_shared')!;
   assert.equal(invite.verdict, 'not_applicable');
-  assert.match(invite.reason!, /^not known whether the app has the invitation or referral mechanic/);
+  assert.match(invite.reason!, /^not known whether the app has the app sharing, invitation or referral mechanic/);
   assert.deepEqual(validateAgainst('diagnostic', d), []);
 
+  const unsettled = d.kpis.find((k) => k.id === 'recommendation_rate')!;
+  assert.deepEqual([unsettled.verdict, unsettled.reasons], ['not_measurable', ['not known whether the app has one of these mechanics: referral']], 'it does not claim the app lacks it');
+
   const declared = score({ mapping, named: named.events, plan: project.plan });
-  assert.equal(declared.events.find((e) => e.event === 'invite_shared')!.reason, 'the app has no invitation or referral mechanic');
+  assert.equal(declared.events.find((e) => e.event === 'nps_answered')!.reason, 'the app has no nps mechanic');
   assert.ok(!declared.unchecked.includes('mechanics'));
 });
 

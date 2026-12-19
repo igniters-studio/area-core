@@ -23,7 +23,7 @@ test('score writes a valid diagnostic and exits 0', () => {
   const out = join(mkdtempSync(join(tmpdir(), 'area-core-cli-')), 'diagnostic.json');
   const run = cli('score', '--root', RUNLOG, '--inventory', join(ROOT, 'schemas/examples/inventory.json'), '--out', out);
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /Minimum Viable Tracking: 4\/9/);
+  assert.match(run.stdout, /Minimum Viable Tracking: 4\/10/);
   assert.deepEqual(validateAgainst('diagnostic', JSON.parse(readFileSync(out, 'utf8'))), []);
 });
 
@@ -101,5 +101,5 @@ test('scan --changed --hook never fails and stays silent outside a change', () =
 });
 
 test('--version names area-core and AREA', () => {
-  assert.match(cli('--version').stdout, /^area-core \d+\.\d+\.\d+ \(AREA 0\.3\.1\)/);
+  assert.match(cli('--version').stdout, /^area-core \d+\.\d+\.\d+ \(AREA 0\.4\.0\)/);
 });

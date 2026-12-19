@@ -30,11 +30,11 @@ The schemas of area-core's own files are versioned with the package (`0.4.0` tod
 | `goals` | The business goal of each pillar, written for the app. |
 | `core_action` | Its description and the closed list of `core_action_type`. Required. |
 | `aha_moment` | Its description, its `aha_version` and the history of earlier definitions. Required. |
-| `windows` | The activation window in days, the period of core usage and of advocacy, the retention reading points, the power user threshold. |
+| `windows` | The activation window and the recommendation window (`recommendation_days`, 30 by default), in days, the period of core usage and of advocacy, the retention reading points, the power user threshold. |
 | `mechanics` | Each of AREA's mechanics, `present: true` or `false`. `skip` names a conditional event that does not apply, with why: `onboarding_step_completed` for a one-step onboarding, for example. Required. |
 | `closed_lists` | The app's own lists for AREA's app-defined properties: `feature_name`, `screen_name`, `step_name`, `content_type`, `user_plan`. |
 | `app_events` | The app's own events, each with the `question` it answers and, optionally, its `kpi`. |
-| `setup_changes` | Dated changes that affect a KPI, such as how often the satisfaction question is asked. |
+| `setup_changes` | Dated changes that affect a KPI, such as where the app offers to share it, or how often the satisfaction question is asked. |
 
 ## `context.yaml`
 
@@ -51,7 +51,7 @@ The schemas of area-core's own files are versioned with the package (`0.4.0` tod
 This is [AREA's format](https://github.com/igniters-studio/area-framework/blob/main/spec/mvt.md#adopting-area-in-an-existing-app), written once when an existing app adopts AREA:
 
 ```yaml
-area_version: 0.3.1      # the version of AREA at adoption
+area_version: 0.4.0      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends
@@ -81,7 +81,7 @@ The legacy list the `area-audit` skill proposes, before the owner validates it. 
 
 ```yaml
 # Proposed by the area-audit skill: not the app's list until the owner validates it (area-plan).
-area_version: 0.3.1
+area_version: 0.4.0
 adopted_at: 2026-12-04            # the day of the proposal
 events:
   # The core action: saving a run. Sent after the insert succeeds, src/features/workouts/save.ts:42.

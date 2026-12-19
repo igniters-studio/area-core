@@ -1,6 +1,6 @@
 # Example: the tracking plan of Runlog, a fictional running app (also the fixture of the tests).
-version: 0.3.0
-area_version: 0.3.1
+version: 0.4.0
+area_version: 0.4.0
 catalog: .area/catalog.json
 goals:
   activation: Bring new runners to their first logged run in their first week.
@@ -13,6 +13,7 @@ aha_moment:
   aha_version: second-run-7d
 windows:
   activation_days: 7
+  recommendation_days: 30
   core_usage: week
 mechanics:
   consent: { present: false, note: Distributed outside regions that require consent. }
@@ -28,7 +29,11 @@ mechanics:
   satisfaction_prompt: { present: true }
   nps: { present: false }
   review_prompt: { present: false }
-  referral: { present: false }
+  referral:
+    present: true
+    skip:
+      referral_link_opened: The app has no referral links.
+      referral_code_applied: The app has no referral code.
   content_sharing: { present: false }
   co_creation: { present: false }
   rewards: { present: false }

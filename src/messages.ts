@@ -14,7 +14,8 @@ interface Message {
 }
 
 export const MESSAGES = {
-  // AREA's own texts, from the registry (English only there). The French is the spec's.
+  // AREA's own texts, from the registry (English only there). The French is the spec's. Texts of
+  // earlier versions stay, so that reports of older diagnostics are translated too.
   question_activation: { en: 'Do new users reach the moment where the app proves its value?', fr: "Les nouveaux utilisateurs atteignent-ils le moment où l'app prouve sa valeur ?" },
   question_retention: { en: 'Do they come back to do what the app is for?', fr: "Reviennent-ils faire ce pour quoi l'app existe ?" },
   question_engagement: { en: 'When they are here, do they use the app for its core purpose?', fr: "Quand ils sont là, utilisent-ils l'app pour ce qu'elle sait faire de mieux ?" },
@@ -23,6 +24,7 @@ export const MESSAGES = {
   volume_retention: { en: 'Number of retained users at each reading point.', fr: "Le nombre d'utilisateurs retenus à chaque point de lecture." },
   volume_engagement: { en: 'Number of users who completed the core action in the period.', fr: "Le nombre d'utilisateurs qui ont réalisé l'action cœur dans la période." },
   volume_advocacy: { en: 'Number of users who expressed an intent in the period.', fr: "Le nombre d'utilisateurs qui ont exprimé une intention dans la période." },
+  volume_recommendation: { en: 'Number of activated users of the cohort who started sharing the app in the window.', fr: "Le nombre d'utilisateurs activés de la cohorte qui ont commencé à partager l'app dans la fenêtre." },
   condition_steps: { en: 'The onboarding has several steps.', fr: "L'onboarding a plusieurs étapes." },
   condition_links: { en: 'The app has referral links.', fr: "L'app a des liens de parrainage." },
   condition_code: { en: 'The app has a referral code or link.', fr: "L'app a un code ou un lien de parrainage." },
@@ -37,6 +39,7 @@ export const MESSAGES = {
   mechanic_nps: { en: 'nps', fr: 'NPS' },
   mechanic_review: { en: 'review prompt', fr: 'demande de note' },
   mechanic_referral: { en: 'invitation or referral', fr: 'invitation ou parrainage' },
+  mechanic_app_sharing: { en: 'app sharing, invitation or referral', fr: "partage de l'app, invitation ou parrainage" },
   mechanic_sharing: { en: 'content sharing', fr: 'partage de contenu' },
   mechanic_co_creation: { en: 'co-creation', fr: 'co-création' },
   mechanic_rewards: { en: 'rewards', fr: 'récompenses' },
@@ -102,6 +105,10 @@ export const MESSAGES = {
 
   // KPIs (score).
   kpi_no_mechanic: { en: 'the app has none of these mechanics: {mechanics}', fr: "l'app n'a aucune de ces mécaniques : {mechanics}" },
+  kpi_no_app_sharing: {
+    en: 'the app does not let users share it (no {mechanics} mechanic). AREA expects it in every app: a "Share the app" button that sends the link to the store page is enough',
+    fr: "l'app ne permet pas de la partager (pas de mécanique {mechanics}). AREA l'attend dans toutes les apps : un bouton « Partager l'app » qui envoie le lien de la fiche du store suffit",
+  },
   kpi_unknown_mechanic: { en: 'not known whether the app has one of these mechanics: {mechanics}', fr: "on ne sait pas si l'app a une de ces mécaniques : {mechanics}" },
   kpi_not_sent: { en: '{event} is not sent', fr: "{event} n'est pas envoyé" },
   kpi_no_aha: { en: 'no plan: the aha moment and its aha_version are not written down', fr: "pas de plan : l'aha moment et son aha_version ne sont écrits nulle part" },

@@ -39,7 +39,7 @@ L'app remplit un event AREA soit sous son nom AREA, soit par un event legacy. Un
 | `coverage_gap` | L'audit a trouvé des surfaces de l'action qui ne l'envoient pas. Les chemins que l'utilisateur ne déclenche pas, comme une synchronisation en arrière-plan, sont laissés de côté. | un manque |
 | `correct` | Aucun des cas ci-dessus. | correct |
 
-Le **Minimum Viable Tracking** est le nombre d'events attendus `correct` sur l'ensemble des events attendus.
+Le **Minimum Viable Tracking** est le nombre d'events attendus `correct` sur l'ensemble des events attendus. Une app qui ne permet pas de la partager n'y perd aucun point : une feature absente n'est pas un trou de tracking, donc `invite_shared` est `not_applicable`. C'est son Advocacy qui le dit (§5).
 
 ## 4. Les Fondations
 
@@ -60,8 +60,8 @@ Le consentement n'est `met` que dans deux cas : le plan dit qu'il n'est pas req
 
 AREA donne à chaque KPI ses entrées, ses propriétés requises, et parfois les mécaniques dont il a besoin. area-core tire le verdict d'un KPI du premier cas qui s'applique :
 
-1. **Les mécaniques.** Si le KPI a besoin de mécaniques et que l'app n'en a aucune, le KPI est `not_applicable`. Pour le KPI de référence d'un pilier, il est plutôt `not_measurable` : l'Advocacy demande une question de satisfaction, un NPS ou une invitation.
-2. **Les entrées.** Une entrée qui vient d'une mécanique que l'app n'a pas est une alternative, pas une exigence. L'Advocacy, par exemple, lit celles de ses trois mécaniques que l'app contient. Si une entrée dont le KPI a besoin est écartée dans le plan, le KPI est `not_applicable`.
+1. **Les mécaniques.** Si le KPI a besoin de mécaniques et que l'app n'en a aucune, le KPI est `not_applicable`. Pour le KPI de référence d'un pilier, il est plutôt `not_measurable` : l'Advocacy demande que l'app permette de la partager (la mécanique `referral`). AREA l'attend dans toutes les apps, et la raison dit ce qui suffit : un bouton « Partager l'app » qui envoie le lien de la fiche du store.
+2. **Les entrées.** Une entrée qui vient d'une mécanique que l'app n'a pas est une alternative, pas une exigence. Aucun KPI d'AREA 0.4.0 n'en a. Si une entrée dont le KPI a besoin est écartée dans le plan, le KPI est `not_applicable`.
 3. **`not_measurable`.** Une entrée dont le KPI a besoin est `missing`.
 4. **`partial`.** Au moins une de ces conditions est vraie, et le diagnostic liste chacune de celles qui le sont :
    - il n'y a pas de plan, donc le moment aha ou l'action cœur n'est écrit nulle part ;
@@ -76,7 +76,7 @@ Chaque KPI indique aussi le **volume** avec lequel il se lit, comme le demande A
 
 Chaque pilier reçoit deux choses :
 
-- le verdict de son **KPI de référence** : `activation_rate`, `core_retention`, `core_usage_rate` ou `advocacy_intent_rate` ;
+- le verdict de son **KPI de référence** : `activation_rate`, `core_retention`, `core_usage_rate` ou `recommendation_rate` ;
 - le nombre de ses KPI mesurables, partiels, non mesurables et non applicables.
 
 Aucun nombre unique ne fusionne les piliers. Un pilier qui ne peut pas être lu n'est pas compensé par un autre.

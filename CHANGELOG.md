@@ -11,9 +11,20 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
 - **`scan` reports the mechanics a call proves**: a permission asked, a notification handled, a store review
   asked, with the file and line. `score` and the inventory skeleton use them, so an app that asks for permissions
   and sends no event about them now has a gap to fix.
+- **The recommendation window in the plan**, `windows.recommendation_days`: the days an activated user has, from
+  their first aha moment, to share the app (30 by default).
 
 ### Changed
 
+- **AREA 0.4.0**: the reference KPI of Advocacy is the recommendation rate (`recommendation_rate`), which counts
+  the users who share the app (`invite_shared`). It replaces `advocacy_intent_rate`: an app that only has a
+  satisfaction question or an NPS goes from measurable to not measurable until it lets users share it.
+  `content_share_rate` replaces `share_rate`, and `app_share_rate` replaces `referral_rate`.
+- **An app that does not let users share it** loses no point of Minimum Viable Tracking: a feature the app lacks is
+  not a tracking gap. Its Advocacy is not measurable, and the reason says what is enough: a "Share the app" button
+  that sends the link to the store page.
+- **The skills follow AREA 0.4.0**: `area-plan` proposes the "Share the app" button when the app has none, and the
+  three skills tell sharing the app, sharing content and exporting one's own data apart.
 - **A mechanic nothing shows is not known, no longer absent.** Without a plan, `score` used to say "the app has no
   … mechanic" of any mechanic with no event in the catalog. It is now `present: null` in the diagnostic and in the
   inventory skeleton, `mechanics` is listed under `unchecked`, and `score` and the report name the mechanics to

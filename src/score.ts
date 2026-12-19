@@ -180,12 +180,15 @@ function kpiVerdict(
   const any = kpi.requires_mechanics?.any_of;
   if (any && !any.some((m) => present.has(m))) {
     const unknown = states.some((s) => any.includes(s.id) && s.present === null);
-    const reason = say(unknown ? 'kpi_unknown_mechanic' : 'kpi_no_mechanic', { mechanics: any.join(', ') });
+    // AREA expects every app to let users share it. A feature the app lacks is not a tracking gap:
+    // invite_shared stays out of the score, and the reason says what to add.
+    const absent = kpi.reference && any.includes('referral') ? 'kpi_no_app_sharing' : 'kpi_no_mechanic';
+    const reason = say(unknown ? 'kpi_unknown_mechanic' : absent, { mechanics: any.join(', ') });
     return { verdict: kpi.reference ? 'not_measurable' : 'not_applicable', reasons: [reason] };
   }
 
-  // An input from a mechanic the app does not have is an alternative, not a requirement
-  // (advocacy_intent_rate reads a satisfaction question, an NPS or an invitation).
+  // An input from a mechanic the app does not have is an alternative, not a requirement. No KPI of
+  // AREA 0.4.0 has one: each KPI needs a single mechanic at most.
   const needed = kpi.inputs.filter((name) => {
     const mechanic = areaEvent(name)?.mechanic;
     return !mechanic || present.has(mechanic);

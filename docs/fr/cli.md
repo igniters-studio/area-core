@@ -82,7 +82,7 @@ Donne à chaque event du catalogue son statut, puis contrôle les noms :
 
 ```
 $ npx area-core check names
-AREA 0.3.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
+AREA 0.4.0 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
 
 ✘ [names] paywall_shown: boolean "premium" does not start with is_ or has_
 ✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
@@ -114,6 +114,7 @@ Contrôle le catalogue par rapport au plan et au registre d'AREA :
 ```
 $ npx area-core check plan
 ✘ [plan] satisfaction_prompt_answered is not sent: required by the satisfaction_prompt mechanic
+✘ [plan] invite_shared is not sent: required by the referral mechanic
 ✘ [plan] permission_denied: required property permission_type is missing
 ✘ [plan] notification_opened: notification_type sends "weekly_digest", outside AREA's list (reminder, re_engagement, …)
 ! [plan] ShareTapped is the app's own event, and the plan writes no question it answers
@@ -177,14 +178,14 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 
 ```
 $ npx area-core score --inventory .area/audit/inventory.json
-AREA 0.3.1 score · basis: inventory
+AREA 0.4.0 score · basis: inventory
 
-Minimum Viable Tracking: 4/9 expected events correct
+Minimum Viable Tracking: 4/10 expected events correct
 
 Activation  activation_rate        partial         (0 measurable, 4 partial, 0 not measurable, 1 n/a)
 Retention   core_retention         partial         (0 measurable, 4 partial, 0 not measurable, 0 n/a)
 Engagement  core_usage_rate        partial         (0 measurable, 3 partial, 0 not measurable, 2 n/a)
-Advocacy    advocacy_intent_rate   not measurable  (0 measurable, 0 partial, 2 not measurable, 10 n/a)
+Advocacy    recommendation_rate    not measurable  (0 measurable, 0 partial, 3 not measurable, 9 n/a)
 
 Foundations: identity met · common properties incomplete · consent met · test data incomplete
 
@@ -209,14 +210,14 @@ Le skill `area-audit` propose une correspondance des events que l'app envoie dé
 
 ```
 $ npx area-core score
-AREA 0.3.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
+AREA 0.4.0 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
 Minimum Viable Tracking: 1/4 expected events correct
 
 Activation  activation_rate        not measurable  (0 measurable, 0 partial, 2 not measurable, 3 n/a)
 Retention   core_retention         not measurable  (0 measurable, 2 partial, 2 not measurable, 0 n/a)
 Engagement  core_usage_rate        not measurable  (0 measurable, 0 partial, 4 not measurable, 1 n/a)
-Advocacy    advocacy_intent_rate   not measurable  (0 measurable, 0 partial, 1 not measurable, 11 n/a)
+Advocacy    recommendation_rate    not measurable  (0 measurable, 0 partial, 1 not measurable, 11 n/a)
 …
 
 With .area/legacy.draft.yaml, not yet validated:

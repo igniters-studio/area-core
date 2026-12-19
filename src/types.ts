@@ -75,6 +75,7 @@ export interface Plan {
   };
   windows?: {
     activation_days?: number;
+    recommendation_days?: number;
     core_usage?: 'day' | 'week' | 'month';
     advocacy?: 'month' | 'quarter';
     retention_read_at?: string[];

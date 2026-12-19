@@ -18,7 +18,7 @@ test('the page has every section, in order', () => {
   const sections = [...html.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
   assert.deepEqual(sections, ['Pillars', 'Minimum Viable Tracking', 'Foundations', 'Your events against AREA', 'Events to fix', 'KPIs not fully measurable', 'Action plan', 'Your questions', 'Findings', 'Notes of the audit', "The app&#39;s own events"]);
   assert.match(html, /<title>Tracking audit · Runlog<\/title>/);
-  for (const kpi of ['activation_rate', 'core_retention', 'core_usage_rate', 'advocacy_intent_rate']) assert.ok(html.includes(kpi), kpi);
+  for (const kpi of ['activation_rate', 'core_retention', 'core_usage_rate', 'recommendation_rate']) assert.ok(html.includes(kpi), kpi);
   assert.equal((html.match(/<details class="item"/g) ?? []).length, example().action_plan!.length);
 });
 
@@ -69,7 +69,7 @@ test('with a projection: today and with the proposed mapping, side by side', () 
   assert.match(html, /Proposed mapping: the verdicts &quot;with the proposed mapping&quot; are those the legacy list \.area\/legacy\.proposed\.yaml would give/);
   const advocacy = html.slice(html.indexOf('<h3>Advocacy</h3>'), html.indexOf('</div></div>', html.indexOf('<h3>Advocacy</h3>')));
   assert.match(advocacy, /today<\/span> <span class="badge bad">not measurable<\/span> → <span class="small">with the proposed mapping<\/span> <span class="badge mid">partial<\/span>/);
-  assert.match(html, /with the proposed mapping: 4 of 9 expected events correct/);
+  assert.match(html, /with the proposed mapping: 4 of 10 expected events correct/);
   const kpis = html.slice(html.indexOf('<h2>KPIs not fully measurable</h2>'), html.indexOf('<h2>Action plan</h2>'));
   assert.ok(kpis.includes('<th>with the proposed mapping</th>'));
 });

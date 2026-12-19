@@ -39,7 +39,7 @@ The app fills an AREA event either under its AREA name or through a legacy event
 | `coverage_gap` | The audit found surfaces of the action that do not send it. Paths the user does not trigger, such as a background sync, are left out. | a gap |
 | `correct` | None of the above. | correct |
 
-**Minimum Viable Tracking** is the number of `correct` expected events out of all expected events.
+**Minimum Viable Tracking** is the number of `correct` expected events out of all expected events. An app that does not let users share it loses no point here: a feature the app lacks is not a tracking gap, so `invite_shared` is `not_applicable`. Its Advocacy says so instead (§5).
 
 ## 4. The Foundations
 
@@ -60,8 +60,8 @@ Consent is `met` in two cases only: the plan says it is not required, or the gat
 
 AREA gives every KPI its inputs, its required properties, and sometimes the mechanics it needs. area-core takes a KPI's verdict from the first case that applies:
 
-1. **The mechanics.** If the KPI needs mechanics and the app has none of them, the KPI is `not_applicable`. For a pillar's reference KPI, it is `not_measurable` instead: Advocacy needs a satisfaction question, an NPS or an invitation. When it is not known whether the app has them, the verdict is the same and the reason says so.
-2. **The inputs.** An input that comes from a mechanic the app does not have is an alternative, not a requirement. Advocacy, for example, reads whichever of its three mechanics the app has. If an input the KPI needs is skipped in the plan, the KPI is `not_applicable`.
+1. **The mechanics.** If the KPI needs mechanics and the app has none of them, the KPI is `not_applicable`. For a pillar's reference KPI, it is `not_measurable` instead: Advocacy needs the app to let users share it (the `referral` mechanic). AREA expects that in every app, and the reason says what is enough: a "Share the app" button that sends the link to the store page. When it is not known whether the app has them, the verdict is the same and the reason says so.
+2. **The inputs.** An input that comes from a mechanic the app does not have is an alternative, not a requirement. No KPI of AREA 0.4.0 has one. If an input the KPI needs is skipped in the plan, the KPI is `not_applicable`.
 3. **`not_measurable`.** An input the KPI needs is `missing`.
 4. **`partial`.** At least one of these holds, and the diagnostic lists each one that does:
    - there is no plan, so the aha moment or the core action is not written down;
@@ -76,7 +76,7 @@ Each KPI also states the **volume** it is read with, as AREA asks: a rate never 
 
 Each pillar gets two things:
 
-- the verdict of its **reference KPI**: `activation_rate`, `core_retention`, `core_usage_rate` or `advocacy_intent_rate`;
+- the verdict of its **reference KPI**: `activation_rate`, `core_retention`, `core_usage_rate` or `recommendation_rate`;
 - how many of its KPIs are measurable, partial, not measurable and not applicable.
 
 There is no single number that merges the pillars. A pillar that cannot be read is not compensated by another.
