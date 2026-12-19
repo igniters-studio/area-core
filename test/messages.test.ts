@@ -102,8 +102,8 @@ test('the longest match wins, nested texts are translated, and the texts of othe
   assert.equal(toFrench(`app_opened: ${outside('siri')}; ${outside('push')}`), `app_opened\u00a0: ${french('siri')}\u00a0; ${french('push')}`);
   assert.equal(toFrench('Foundations: common properties incomplete'), 'Fondation «\u00a0propriétés communes\u00a0» incomplète');
   assert.equal(
-    toFrench(say('kpi_no_app_sharing', { mechanics: 'referral' })),
-    "l'app ne permet pas de la partager (pas de mécanique referral). AREA l'attend dans toutes les apps\u00a0: un bouton «\u00a0Partager l'app\u00a0» qui envoie le lien de la fiche du store suffit",
+    toFrench(`invite_shared: ${say('no_app_sharing')}`),
+    "invite_shared\u00a0: l'app ne permet pas de la partager, ce qu'AREA attend de toutes les apps\u00a0: un bouton «\u00a0Partager l'app\u00a0» qui envoie le lien de la fiche du store suffit",
   );
   assert.equal(toFrench('skipped in the plan: The onboarding is a single screen.'), 'écarté dans le plan\u00a0: The onboarding is a single screen.');
   assert.equal(toFrench('Surfaces not traced: the widget, the share extension'), undefined);

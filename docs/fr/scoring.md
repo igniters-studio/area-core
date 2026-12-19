@@ -23,7 +23,8 @@ Chaque diagnostic enregistre quelle source a répondu pour chaque mécanique (`m
 | --- | --- |
 | Le socle : `app_opened`, `aha_moment_reached`, `core_action_completed` | Toujours. |
 | `analytics_consent_granted` | La mécanique `consent` est présente, c'est-à-dire que la réglementation exige un consentement. |
-| Les events d'une mécanique | La mécanique est présente, sauf si le plan écarte l'un de ses events à condition, avec sa raison. |
+| `invite_shared` | L'app permet de la partager, ou on sait qu'elle ne le permet pas : AREA l'attend de toutes les apps. |
+| Les autres events d'une mécanique | La mécanique est présente, sauf si le plan écarte l'un de ses events à condition, avec sa raison. |
 
 Un event qui n'est pas attendu est `not_applicable`, et sort du score. L'event d'une mécanique non connue aussi ; sa raison le dit.
 
@@ -33,13 +34,13 @@ L'app remplit un event AREA soit sous son nom AREA, soit par un event legacy. Un
 
 | Verdict | Quand | Compte comme |
 | --- | --- | --- |
-| `missing` | Aucun event ne le remplit, ou l'inventaire dit qu'aucun code ne l'envoie (`sent: false`). | un manque |
+| `missing` | Aucun event ne le remplit, ou l'inventaire dit qu'aucun code ne l'envoie (`sent: false`). C'est aussi le cas d'`invite_shared` quand le plan ou l'inventaire dit que l'app ne permet pas de la partager. | un manque |
 | `wrong` | Une valeur hors de la liste fermée d'AREA, une propriété du mauvais type, ou un problème sémantique relevé par l'audit (il part avant le résultat, une annulation envoyée à la simple fermeture, un doublon…). | un manque |
 | `incomplete` | Une propriété requise manque. | un manque |
 | `coverage_gap` | L'audit a trouvé des surfaces de l'action qui ne l'envoient pas. Les chemins que l'utilisateur ne déclenche pas, comme une synchronisation en arrière-plan, sont laissés de côté. | un manque |
 | `correct` | Aucun des cas ci-dessus. | correct |
 
-Le **Minimum Viable Tracking** est le nombre d'events attendus `correct` sur l'ensemble des events attendus. Une app qui ne permet pas de la partager n'y perd aucun point : une feature absente n'est pas un trou de tracking, donc `invite_shared` est `not_applicable`. C'est son Advocacy qui le dit (§5).
+Le **Minimum Viable Tracking** est le nombre d'events attendus `correct` sur l'ensemble des events attendus. Une app qui ne permet pas de la partager perd un point : `invite_shared` est `missing`, et la raison dit que c'est la feature elle-même qu'il faut ajouter. C'est la seule mécanique qui compte quand elle est absente. Quand on ne sait pas si l'app l'a, `invite_shared` reste hors du score, comme les events de toute mécanique non connue.
 
 ## 4. Les Fondations
 

@@ -50,6 +50,10 @@ export const MESSAGES = {
 
   // Events (score).
   mechanic_absent: { en: 'the app has no {mechanic} mechanic', fr: "l'app n'a pas la mécanique « {mechanic|try} »" },
+  no_app_sharing: {
+    en: 'the app does not let users share it, which AREA expects of every app: a "Share the app" button that sends the link to the store page is enough',
+    fr: "l'app ne permet pas de la partager, ce qu'AREA attend de toutes les apps : un bouton « Partager l'app » qui envoie le lien de la fiche du store suffit",
+  },
   mechanic_unknown: {
     en: 'not known whether the app has the {mechanic} mechanic: the plan does not say, and neither the events nor the code show it',
     fr: "on ne sait pas si l'app a la mécanique « {mechanic|try} » : le plan ne le dit pas, et ni les events ni le code ne la montrent",
@@ -105,10 +109,6 @@ export const MESSAGES = {
 
   // KPIs (score).
   kpi_no_mechanic: { en: 'the app has none of these mechanics: {mechanics}', fr: "l'app n'a aucune de ces mécaniques : {mechanics}" },
-  kpi_no_app_sharing: {
-    en: 'the app does not let users share it (no {mechanics} mechanic). AREA expects it in every app: a "Share the app" button that sends the link to the store page is enough',
-    fr: "l'app ne permet pas de la partager (pas de mécanique {mechanics}). AREA l'attend dans toutes les apps : un bouton « Partager l'app » qui envoie le lien de la fiche du store suffit",
-  },
   kpi_unknown_mechanic: { en: 'not known whether the app has one of these mechanics: {mechanics}', fr: "on ne sait pas si l'app a une de ces mécaniques : {mechanics}" },
   kpi_not_sent: { en: '{event} is not sent', fr: "{event} n'est pas envoyé" },
   kpi_no_aha: { en: 'no plan: the aha moment and its aha_version are not written down', fr: "pas de plan : l'aha moment et son aha_version ne sont écrits nulle part" },

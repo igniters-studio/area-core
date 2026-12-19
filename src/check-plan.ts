@@ -109,7 +109,10 @@ export function checkPlan(mapping: Mapping, named: readonly NamedEvent[], plan?:
 
   for (const x of expectations(states)) {
     const fill = mapping.fills.get(x.event.name);
-    if (x.expected && !fill) {
+    // The plan already says the app cannot share itself: a product gap to see, not code that
+    // departs from the plan, so it does not fail the check.
+    if (x.expected && x.absent && !fill) add('warning', 'app_sharing_absent', x.event.name, say('no_app_sharing'));
+    if (x.expected && !x.absent && !fill) {
       const event = x.event.name;
       const why = x.event.layer === 'core' ? say('why_core') : say('why_mechanic', { id: x.event.mechanic! });
       const { condition } = x.event;

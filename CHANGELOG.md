@@ -20,9 +20,10 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
   the users who share the app (`invite_shared`). It replaces `advocacy_intent_rate`: an app that only has a
   satisfaction question or an NPS goes from measurable to not measurable until it lets users share it.
   `content_share_rate` replaces `share_rate`, and `app_share_rate` replaces `referral_rate`.
-- **An app that does not let users share it** loses no point of Minimum Viable Tracking: a feature the app lacks is
-  not a tracking gap. Its Advocacy is not measurable, and the reason says what is enough: a "Share the app" button
-  that sends the link to the store page.
+- **An app that does not let users share it loses a point** of Minimum Viable Tracking, since AREA expects it of
+  every app: `invite_shared` is `missing` when the plan or the audit says the app cannot do it, and stays out of the
+  score when that is not known. Its Advocacy is not measurable. The reason says what is enough: a "Share the app"
+  button that sends the link to the store page. `check plan` gives a warning (`app_sharing_absent`) and does not fail.
 - **The skills follow AREA 0.4.0**: `area-plan` proposes the "Share the app" button when the app has none, and the
   three skills tell sharing the app, sharing content and exporting one's own data apart.
 - **A mechanic nothing shows is not known, no longer absent.** Without a plan, `score` used to say "the app has no

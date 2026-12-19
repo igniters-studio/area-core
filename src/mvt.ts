@@ -2,6 +2,8 @@
  * Minimum Viable Tracking: which mechanics the app has, and so which AREA events it must send.
  * The core always; `analytics_consent_granted` when consent is required; the events of each present
  * mechanic, except an event whose condition does not hold (skipped in the plan, with why).
+ * Sharing the app is the one mechanic AREA expects in every app: an app known not to have it still
+ * owes `invite_shared`, so it misses that event.
  *
  * A mechanic nothing shows is unknown (`present: null`), never absent: only the plan or the audit
  * can say the app does not have it.
@@ -22,6 +24,12 @@ export interface MechanicState {
   /** Where the code shows it, from the inventory or the scan. */
   readonly evidence?: readonly Location[];
 }
+
+/**
+ * The mechanic AREA expects in every app. The registry says so in the mechanic's description only,
+ * not as data.
+ */
+const EXPECTED_MECHANIC = 'referral';
 
 /** A call that runs a mechanic, read in the code by `scan`. */
 export interface MechanicSignal {
@@ -54,7 +62,7 @@ export interface Expectation {
   readonly layer: AreaEvent['layer'];
   readonly pillar?: Pillar;
   readonly expected: boolean;
-  /** Why it is not expected. */
+  /** Why it is not expected, or for an expected event, that its mechanic is absent. */
   readonly reason?: string;
   /** Its mechanic is declared or observed absent (false when it is only unknown). */
   readonly absent?: boolean;
@@ -69,7 +77,10 @@ export function expectations(states: readonly MechanicState[]): Expectation[] {
     if (!event.mechanic) return { ...base, expected: true };
     const state = byId.get(event.mechanic);
     const mechanic = (areaMechanic(event.mechanic)?.name ?? event.mechanic).toLowerCase();
-    if (state?.present === false) return { ...base, expected: false, absent: true, reason: say('mechanic_absent', { mechanic }) };
+    if (state?.present === false) {
+      const expected = event.mechanic === EXPECTED_MECHANIC && !event.condition;
+      return { ...base, expected, absent: true, reason: say('mechanic_absent', { mechanic }) };
+    }
     if (!state?.present) return { ...base, expected: false, reason: event.mechanic === 'consent' ? say('consent_unknown') : say('mechanic_unknown', { mechanic }) };
     const skipped = state.skip[event.name];
     if (skipped) return { ...base, expected: false, reason: say('skipped', { why: skipped }) };

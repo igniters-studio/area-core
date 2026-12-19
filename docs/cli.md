@@ -132,6 +132,7 @@ $ npx area-core check plan
 | `closed_list_undocumented`, `closed_list_differs` | warning | An app-defined list (`feature_name`, `screen_name`…) is missing from the plan, or differs from the code's. |
 | `mechanic_undeclared` | warning | The plan does not say whether the app has a mechanic. |
 | `mechanic_absent_but_sent` | warning | The plan says a mechanic is absent, but its events are sent. |
+| `app_sharing_absent` | warning | The plan says the app does not let users share it. AREA expects it of every app, so `invite_shared` counts as missing in the score. |
 | `app_event_undocumented`, `app_event_not_sent` | warning | An app event has no question in the plan, or the plan lists an event the catalog lacks. |
 | `area_version_differs`, `no_plan` | warning | The plan follows another version of AREA, or there is no plan (`--plan-optional` drops `no_plan`). |
 

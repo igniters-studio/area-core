@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { checkPlan } from '../src/check-plan.ts';
 import { mapCatalog } from '../src/mapping.ts';
 import { validateAgainst } from '../src/schemas.ts';
 import { score } from '../src/score.ts';
@@ -106,16 +107,48 @@ test('score: a satisfaction question and content sharing do not make Advocacy me
   assert.equal(d.score.pillars.advocacy.verdict, 'not_measurable');
 });
 
-test('score: an app that does not let users share it loses no point, and Advocacy says what to add', () => {
+test('score: an app known not to let users share it misses invite_shared, and only that event', () => {
   const without = sharing(false);
-  assert.equal(verdicts(without, 'events').invite_shared, 'not_applicable');
-  assert.deepEqual(without.score.mvt, { correct: 6, expected: 9 });
-  assert.deepEqual(sharing(true).score.mvt, { correct: 6, expected: 10 }, 'a share the app has and does not send is a gap');
+  const events = verdicts(without, 'events');
+  assert.deepEqual(without.score.mvt, { correct: 6, expected: 10 });
+  assert.deepEqual([events.invite_shared, events.referral_link_opened, events.referral_code_applied], ['missing', 'not_applicable', 'not_applicable']);
+  assert.equal(events.content_shared, 'not_applicable', 'the other absent mechanics stay out of the score');
+  const reason = without.events.find((e) => e.event === 'invite_shared')!.reason!;
+  assert.match(reason, /^the app does not let users share it, .*"Share the app" button/, 'the feature is missing, not only its event');
   const reference = without.kpis.find((k) => k.id === 'recommendation_rate')!;
-  assert.equal(reference.verdict, 'not_measurable');
-  assert.match(reference.reasons[0]!, /^the app does not let users share it .*"Share the app" button/);
-  const other = without.kpis.find((k) => k.id === 'app_share_rate')!;
-  assert.deepEqual([other.verdict, other.reasons], ['not_applicable', ['the app has none of these mechanics: referral']], 'only the reference KPI says it');
+  assert.deepEqual([reference.verdict, reference.reasons], ['not_measurable', [reason]]);
+  assert.equal(verdicts(without, 'kpis').app_share_rate, 'not_applicable');
+  assert.deepEqual(validateAgainst('diagnostic', without), []);
+
+  // The button exists: its event is a gap until it is sent.
+  const silent = sharing(true);
+  assert.deepEqual(silent.score.mvt, { correct: 6, expected: 10 });
+  assert.equal(silent.events.find((e) => e.event === 'invite_shared')!.reason, 'required by the referral mechanic, not sent');
+  assert.deepEqual(sharing(true, 'invite_shared').score.mvt, { correct: 7, expected: 10 });
+  // The plan says the app cannot share itself: an event defined all the same earns nothing.
+  assert.deepEqual(sharing(false, 'invite_shared').score.mvt, { correct: 6, expected: 10 });
+});
+
+test('score: an inventory settles that the app does not let users share it; not known stays out', () => {
+  const { mapping, named } = runlog();
+  const inviteWith = (present: boolean | null) => {
+    const inv = inventory();
+    inv.mechanics.find((m) => m.id === 'referral')!.present = present;
+    const d = score({ mapping, named: named.events, inventory: inv });
+    return [verdicts(d, 'events').invite_shared, d.score.mvt.expected];
+  };
+  const [unknown, expected] = inviteWith(null);
+  assert.equal(unknown, 'not_applicable');
+  assert.deepEqual(inviteWith(false), ['missing', (expected as number) + 1]);
+});
+
+test('check plan: an app the plan says cannot be shared gives a warning, never an error', () => {
+  const { mapping, named, project } = runlog();
+  const plan = structuredClone(project.plan!);
+  const about = (p: typeof plan) => checkPlan(mapping, named.events, p).filter((f) => f.subject === 'invite_shared').map((f) => [f.severity, f.code]);
+  assert.deepEqual(about(plan), [['error', 'event_missing']]);
+  plan.mechanics.referral = { present: false };
+  assert.deepEqual(about(plan), [['warning', 'app_sharing_absent']]);
 });
 
 test('plan: the recommendation window, in days', () => {

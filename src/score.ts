@@ -54,6 +54,9 @@ function eventVerdict(x: Expectation, input: ScoreInput): EventEntry {
     verdict: 'correct',
   };
   if (!x.expected) return { ...base, verdict: 'not_applicable', reason: x.reason ?? say('not_expected') };
+  // The plan or the audit says the app cannot do it: an event defined all the same proves nothing,
+  // and `check plan` reports the contradiction.
+  if (x.absent) return { ...base, verdict: 'missing', reason: say('no_app_sharing') };
   if (!fill) {
     const mechanic = event.mechanic ?? '';
     const reason = event.layer === 'core' ? say('core_not_sent') : x.seen ? say('mechanic_not_sent_seen', { mechanic, where: at(x.seen) }) : say('mechanic_not_sent', { mechanic });
@@ -180,10 +183,10 @@ function kpiVerdict(
   const any = kpi.requires_mechanics?.any_of;
   if (any && !any.some((m) => present.has(m))) {
     const unknown = states.some((s) => any.includes(s.id) && s.present === null);
-    // AREA expects every app to let users share it. A feature the app lacks is not a tracking gap:
-    // invite_shared stays out of the score, and the reason says what to add.
-    const absent = kpi.reference && any.includes('referral') ? 'kpi_no_app_sharing' : 'kpi_no_mechanic';
-    const reason = say(unknown ? 'kpi_unknown_mechanic' : absent, { mechanics: any.join(', ') });
+    const mechanics = any.join(', ');
+    // AREA expects every app to let users share it: the reason says what to add.
+    const absent = kpi.reference && any.includes('referral') ? say('no_app_sharing') : say('kpi_no_mechanic', { mechanics });
+    const reason = unknown ? say('kpi_unknown_mechanic', { mechanics }) : absent;
     return { verdict: kpi.reference ? 'not_measurable' : 'not_applicable', reasons: [reason] };
   }
 

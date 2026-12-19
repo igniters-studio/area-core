@@ -23,7 +23,8 @@ Each diagnostic records which source answered for each mechanic (`mechanics[].so
 | --- | --- |
 | The core: `app_opened`, `aha_moment_reached`, `core_action_completed` | Always. |
 | `analytics_consent_granted` | The `consent` mechanic is present, that is, regulation requires consent. |
-| The events of a mechanic | The mechanic is present, unless the plan skips one of its conditional events with a reason. |
+| `invite_shared` | The app lets users share it, or is known not to: AREA expects that of every app. |
+| The other events of a mechanic | The mechanic is present, unless the plan skips one of its conditional events with a reason. |
 
 An event that is not expected is `not_applicable`, and leaves the score. So is the event of a mechanic that is not known; its reason says so.
 
@@ -33,13 +34,13 @@ The app fills an AREA event either under its AREA name or through a legacy event
 
 | Verdict | When | Counts as |
 | --- | --- | --- |
-| `missing` | No event fills it, or the inventory says no code sends it (`sent: false`). | a gap |
+| `missing` | No event fills it, or the inventory says no code sends it (`sent: false`). Also `invite_shared`, when the plan or the inventory says the app does not let users share it. | a gap |
 | `wrong` | A value outside AREA's closed list, a property of the wrong type, or a semantic issue recorded by the audit (it fires before the outcome, a cancel on dismiss, a duplicate…). | a gap |
 | `incomplete` | A required property is missing. | a gap |
 | `coverage_gap` | The audit found surfaces of the action that do not send it. Paths the user does not trigger, such as a background sync, are left out. | a gap |
 | `correct` | None of the above. | correct |
 
-**Minimum Viable Tracking** is the number of `correct` expected events out of all expected events. An app that does not let users share it loses no point here: a feature the app lacks is not a tracking gap, so `invite_shared` is `not_applicable`. Its Advocacy says so instead (§5).
+**Minimum Viable Tracking** is the number of `correct` expected events out of all expected events. An app that does not let users share it loses a point: `invite_shared` is `missing`, and the reason says that the feature itself is to add. It is the only mechanic that counts when absent. When it is not known whether the app has it, `invite_shared` stays out of the score, like the events of any mechanic that is not known.
 
 ## 4. The Foundations
 
