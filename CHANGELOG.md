@@ -2,7 +2,7 @@
 
 Every version of area-core, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 the versions follow [Semantic Versioning](https://semver.org/). The release workflow publishes the section of a
-version as the notes of its GitHub release, and refuses a tag whose version has no section here.
+version as the notes of its GitHub release, and publishes no version that has no section here.
 
 ## [Unreleased]
 
@@ -32,6 +32,9 @@ version as the notes of its GitHub release, and refuses a tag whose version has 
   settle in the plan. The schemas are `0.4.0`; files of 0.1 to 0.3 stay valid.
 - **`check` and the report say the naming rule once**, followed by the names that break it. `--json` and the
   diagnostic keep one finding per name.
+- **A version is released when it reaches `main`**, no longer when its tag is pushed: the release workflow
+  publishes it on npm with provenance, then tags it and creates its GitHub release, the first time `main` carries
+  a version with no tag.
 
 ### Fixed
 

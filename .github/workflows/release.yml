@@ -1,25 +1,69 @@
 name: Release
 
-# Publishes area-core to npm, with provenance, when a version tag (v0.1.0…) is pushed, then creates
-# the tag's GitHub release with its section of CHANGELOG.md as notes. The tag must match
-# package.json, and the plugin's version, the READMEs, the changelog and the pinned npx commands must
-# follow it.
+# Releases the version of package.json the first time it reaches main: when the remote has no tag
+# v<version> yet, publishes @igniters/area-core on npm, with provenance, then creates the tag and its
+# GitHub release, with the version's section of CHANGELOG.md as notes. When the tag exists, does
+# nothing. The tag comes last: it means the version is out, so a run that fails before it is retried
+# by the next push to main, or by running this workflow on main by hand. No tag is pushed by hand.
+# The plugin's version, the READMEs, the changelog and the pinned npx commands must follow
+# package.json.
 # Authenticates by npm trusted publishing (OIDC), with no token: the trusted publisher of area-core
 # on npmjs.com names this repository and this file, release.yml, and must allow npm publish.
 
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# One run at a time: a run that follows another sees what it released.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  # Reads the version and whether its tag exists, without installing anything.
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        name: The version of package.json, and whether its tag exists
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          # --exit-code: 0 when the tag exists, 2 when it does not, anything else is an error, not a
+          # missing tag.
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "v$VERSION already exists: nothing to release"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [ "$status" -ne 2 ]; then
+              echo "::error::git ls-remote failed ($status): cannot tell whether v$VERSION exists"
+              exit 1
+            fi
+            echo "v$VERSION does not exist yet: releasing it"
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
+    needs: version
+    if: needs.version.outputs.new == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # npm trusted publishing
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +75,10 @@ jobs:
       - run: corepack enable
       - run: yarn install --immutable
       - name: The tag, the package, the plugin, the READMEs, the changelog and every pinned command name one version
-        run: node scripts/versions.ts --tag "$GITHUB_REF_NAME"
+        run: node scripts/versions.ts --tag "v$VERSION"
       - run: yarn check
       - name: Publish on npm
         run: |
-          VERSION="$(node -p 'require("./package.json").version')"
           if npm view "@igniters/area-core@$VERSION" version > /dev/null 2>&1; then
             echo "@igniters/area-core@$VERSION is already on npm"
             exit 0
@@ -55,34 +98,50 @@ jobs:
   # Apart from publish, so that only this job, which installs and runs nothing of the repository's
   # dependencies, can write to the repository.
   release:
-    needs: publish
+    needs: [version, publish]
     runs-on: ubuntu-latest
     permissions:
-      contents: write # the GitHub release
+      contents: write # the tag and the GitHub release
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Create the GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Tag the published commit and create the GitHub release
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            echo "The release $GITHUB_REF_NAME already exists"
+          TAG="v$VERSION"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "The release $TAG already exists"
             exit 0
           fi
-          # The version's section of CHANGELOG.md, without its heading, up to the next version or the
-          # link references. No regular expression: mawk, the runner's awk, reads the same as any other.
-          awk -v v="$VERSION" '
+          # The tag goes on the commit npm published from (its gitHead), which is this run's commit
+          # unless an earlier run published the version and failed before tagging it.
+          TARGET="$(npm view --prefer-online "@igniters/area-core@$VERSION" gitHead 2> /dev/null || true)"
+          TARGET="${TARGET:-$GITHUB_SHA}"
+          if ! git merge-base --is-ancestor "$TARGET" HEAD; then
+            echo "::error::@igniters/area-core@$VERSION was published from $TARGET, which is not on main"
+            exit 1
+          fi
+          # The version's section of CHANGELOG.md at that commit, without its heading, up to the next
+          # version or the link references. No regular expression: mawk, the runner's awk, reads the
+          # same as any other.
+          git show "$TARGET:CHANGELOG.md" | awk -v v="$VERSION" '
             index($0, "## [" v "]") == 1 { f = 1; next }
             index($0, "## [") == 1 || (substr($0, 1, 1) == "[" && index($0, "]: ") > 0) { if (f) exit }
             f
-          ' CHANGELOG.md > notes.md
+          ' > notes.md
           if [ ! -s notes.md ]; then
             echo "::error::CHANGELOG.md has no notes for $VERSION"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "area-core $VERSION" --notes-file notes.md --latest
-          gh release view "$GITHUB_REF_NAME" --json url --jq .url
+          gh release create "$TAG" --target "$TARGET" --title "area-core $VERSION" --notes-file notes.md --latest
+          # The effect, not the exit code: the tag must be on the remote, on that commit.
+          if [ "$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1)" != "$TARGET" ]; then
+            echo "::error::the release $TAG was created, but the remote has no tag $TAG on $TARGET"
+            exit 1
+          fi
+          gh release view "$TAG" --json url --jq .url

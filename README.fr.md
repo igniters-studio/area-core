@@ -162,6 +162,11 @@ Le raisonnement reste à l'agent. La configuration est celle du [README en angla
 
 Les questions et idées vont dans les discussions d'[area-framework](https://github.com/igniters-studio/area-framework/discussions). Pour travailler sur le repo : `corepack enable`, `yarn install`, puis `yarn check`. Il faut Node 22.18 ou plus récent.
 
+Une version sort quand elle arrive sur `main` : le workflow de release publie sur npm, avec provenance, la version de
+`package.json` qui n'a pas encore de tag, puis crée son tag et sa release GitHub avec sa section du changelog. Une PR de
+version change donc seulement la version partout (`yarn versions` le vérifie) et date la section du changelog ; aucun tag
+n'est poussé à la main.
+
 ## Licence
 
 [Apache 2.0](LICENSE). Le registre AREA que lit area-core est versé au domaine public ([CC0 1.0](https://github.com/igniters-studio/area-framework/blob/main/registry/LICENSE)). Voir [NOTICE](NOTICE).
