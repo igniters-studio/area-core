@@ -241,6 +241,11 @@ yarn check   # type check, tests, schema examples, build
 
 Node 22.18 or later runs the TypeScript sources directly. The published package runs on Node 22.18 or later too.
 
+A version is released when it reaches `main`: the release workflow publishes on npm, with provenance, the version of
+`package.json` that has no tag yet, then tags it and creates its GitHub release with its section of the changelog. A
+release PR therefore only changes the version everywhere (`yarn versions` checks it) and dates the changelog section;
+no tag is pushed by hand.
+
 ## License
 
 [Apache 2.0](LICENSE). The AREA registry that area-core reads is dedicated to the public domain ([CC0 1.0](https://github.com/igniters-studio/area-framework/blob/main/registry/LICENSE)). See [NOTICE](NOTICE).
