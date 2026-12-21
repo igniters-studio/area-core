@@ -1,13 +1,17 @@
 /**
  * `area-core mcp`: a read-only MCP server over stdio. It serves the AREA registry pinned in this
  * version of area-core and its naming check: no file, no network, nothing written. The reasoning
- * (which mechanics a feature has, what to name its events) stays with the agent.
+ * (which mechanics a feature has, what to name its events) stays with the agent. It also says which
+ * models area-core recommends for each task, and warns an agent whose model is not among them,
+ * without refusing anything.
  *
  * The protocol is small enough to speak directly (JSON-RPC 2.0, one message per line), which keeps
  * the server free of dependencies.
  */
 import { createInterface } from 'node:readline';
 
+import { MODEL_TASKS, modelStatus, recommendedModels } from './models.ts';
+import type { ModelTask } from './models.ts';
 import { checkEventName, checkPropertyName } from './naming.ts';
 import type { PropertyScope } from './naming.ts';
 import {
@@ -78,6 +82,13 @@ function framework(section: string) {
         sections: SECTIONS,
       };
   }
+}
+
+/** The models area-core recommends, said in the server's instructions. */
+function modelAdvice(): string {
+  const lines = MODEL_TASKS.map((task) => `${task}: ${recommendedModels(task).join(', ') || 'none yet'}`);
+  const none = MODEL_TASKS.every((task) => !recommendedModels(task).length);
+  return `Models validated by area-core's evals, per task (${lines.join('; ')}).${none ? ' None is validated until the evals of the skills are in place: use the most capable model you have.' : ''} Call check_model with your model id before planning, auditing or fixing, and tell the developer what it says. It never blocks.`;
 }
 
 const TOOLS: Tool[] = [
@@ -186,6 +197,26 @@ const TOOLS: Tool[] = [
       return entry;
     },
   },
+  {
+    name: 'check_model',
+    title: 'Check the agent’s model',
+    description:
+      'Whether a model is among those area-core validated, by the evals of its skills, for a task: writing the tracking plan (plan), auditing (audit), fixing (fix). Returns the models recommended for each task and a message to tell the developer. It guides and never blocks: a skill runs the same with any model. A score that starts from an audit is indicative whatever the model.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        model: { type: 'string', description: 'Your model id, as you name it (for example the id your API takes). Leave it out if you cannot tell.' },
+        task: { type: 'string', enum: [...MODEL_TASKS], description: 'Default: all three.' },
+      },
+      additionalProperties: false,
+    },
+    run: (args) => {
+      const model = typeof args.model === 'string' ? args.model : undefined;
+      if (args.task !== undefined && !(MODEL_TASKS as readonly unknown[]).includes(args.task)) throw new Error(`unknown task "${String(args.task)}": ${MODEL_TASKS.join(', ')}`);
+      const tasks = args.task ? [args.task as ModelTask] : [...MODEL_TASKS];
+      return { model: model?.trim() || null, tasks: tasks.map((task) => modelStatus(model, task)) };
+    },
+  },
 ];
 
 type Json = Record<string, unknown>;
@@ -205,7 +236,7 @@ export function handle(message: Json): Json | undefined {
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'area-core', title: 'AREA Framework', version: VERSION },
-        instructions: `Read-only access to the AREA Framework ${AREA_VERSION}, the tracking framework for mobile apps: pillars, mechanics, events, properties, KPIs and naming rules. Use get_framework first, candidate_events to plan a feature's tracking, check_name before naming an event.`,
+        instructions: `Read-only access to the AREA Framework ${AREA_VERSION}, the tracking framework for mobile apps: pillars, mechanics, events, properties, KPIs and naming rules. Use get_framework first, candidate_events to plan a feature's tracking, check_name before naming an event. ${modelAdvice()}`,
       });
     }
     case 'ping':

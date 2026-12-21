@@ -6,6 +6,29 @@ version as the notes of its GitHub release, and publishes no version that has no
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
+### Added
+
+- **An audit's score is indicative, and names the model that wrote it.** The inventory gets `agent.model`, the id
+  of the coding agent's model, which the `area-audit` skill fills (the skeleton leaves it `null`). With
+  `--inventory`, `score` carries it into the diagnostic's new `agent` block, with whether area-core validated that
+  model for audits and the models it validated. `score` and the report call the score indicative, name the model,
+  and warn when it is not validated (« Score indicatif » in French). `score` without an inventory stays
+  deterministic, with no such mention. A diagnostic written before is shown as indicative too, its model not named.
+- **The models validated for each task**, `plan`, `audit` and `fix`: `area-core models [<model>] [--task <task>]`
+  and the MCP tool `check_model` say which ones, and whether the agent's model is one. A model enters the list only
+  when the evals of the skills justify it: none does yet, so every model gets the warning. The list guides and never
+  blocks.
+- **The skills name their model**: `area-plan`, `area-audit` and `area-fix` check it before they start, tell the
+  owner the models recommended for their task and the warning, then go on. The MCP server's instructions say the
+  same.
+
+### Changed
+
+- **The schemas are `0.5.0`**: `agent` in the inventory and the diagnostic, both optional. Files of 0.1 to 0.4 stay
+  valid.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added
@@ -120,7 +143,8 @@ version as the notes of its GitHub release, and publishes no version that has no
 - **A read-only MCP server** over the AREA registry.
 - Published on npm as `@igniters/area-core`, with provenance.
 
-[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/igniters-studio/area-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/igniters-studio/area-core/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/igniters-studio/area-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/igniters-studio/area-core/compare/v0.3.0...v0.4.0

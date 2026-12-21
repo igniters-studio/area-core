@@ -17,7 +17,7 @@ Le plugin Claude Code déclare le serveur pour vous, sous le nom `area`. Pour to
 ```json
 {
   "mcpServers": {
-    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.6.0", "mcp"] }
+    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.7.0", "mcp"] }
   }
 }
 ```
@@ -84,6 +84,16 @@ C'est le point de départ pour instrumenter une feature.
 ```
 
 Une entrée du registre, en entier : un `event`, une `property`, un `kpi`, une `mechanic` ou un `pillar`.
+
+### `check_model`
+
+```json
+{ "model": "my-model-id", "task": "audit" }
+```
+
+Dit si un modèle fait partie de ceux qu'area-core a validés, par les evals de ses skills, pour une tâche : `plan` (écrire le plan de tracking), `audit` ou `fix`. Sans `task`, les trois. Il renvoie, par tâche, `validated`, les modèles recommandés (`recommended`), un `message` pour le développeur et, sauf si le modèle est validé, un conseil (`advice`). Aucun modèle n'est encore validé : chaque modèle reçoit l'avertissement.
+
+Il guide et ne bloque jamais : un skill tourne de la même façon avec n'importe quel modèle. Les instructions du serveur, envoyées à la connexion du client, disent la même chose. La ligne de commande donne la même réponse : `area-core models [<modèle>] [--task <tâche>]`.
 
 ## Protocole
 

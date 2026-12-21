@@ -4,7 +4,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.6.0` · AREA `0.4.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
+`v0.7.0` · AREA `0.4.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
 
 React Native and Expo first. It comes in three parts:
 
@@ -17,6 +17,8 @@ React Native and Expo first. It comes in three parts:
   - `area-plan` writes the tracking plan;
   - `area-audit` reads the code, proposes how the events the app already sends map to AREA, and writes the diagnostic;
   - `area-fix` turns the recommendations into code.
+
+  Each skill names the model area-core recommends for its task, and warns when the agent's model is not among them, without imposing one. An audit's score is indicative, with the model that wrote it.
 - **A read-only MCP server**, `area-core mcp`. It serves the AREA registry and its naming check to any agent.
 
 area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/area-framework) package, pinned to an exact version, never from a copy. Each version of area-core follows one version of AREA. `area-core --version` names both.
@@ -40,7 +42,7 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.6.0 …` | `yarn dlx @igniters/area-core@0.6.0 …` | `pnpm dlx @igniters/area-core@0.6.0 …` | `bunx @igniters/area-core@0.6.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
 
 **In Claude Code**, as a plugin. It brings the skills, the MCP server and an optional warning:
 
@@ -53,7 +55,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **For another agent**:
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes @igniters/area-core@0.6.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.7.0 mcp`, over stdio.
 
 ## The files of an app
 
@@ -80,7 +82,7 @@ The tracking plan (`.area/plan.yaml`) holds:
 - the app's own closed lists;
 - the app's own events, each with the question it answers.
 
-The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.4.0` today; files of 0.1 to 0.3 stay valid.
+The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.5.0` today; files of 0.1 to 0.4 stay valid.
 
 ### The event catalog
 
@@ -197,6 +199,8 @@ While the app has no `.area/legacy.yaml`, `score` reads the audit's proposed lis
 
 From the catalog and the plan alone, the diagnostic says what it could not check in `unchecked`: the Foundations, the surfaces, the semantics. Without a plan, it adds the mechanics that nothing shows: they are not known, never counted as absent. The `area-audit` skill reads the code to fill them in. It then adds the summary, the action plan and the answers to the owner's questions.
 
+**An audit's score is indicative.** With `--inventory`, the verdicts start from what a coding agent read in the code. `score` still computes them without a model, but the diagnostic names the agent's model (the inventory's `agent.model`), says whether area-core validated it for audits, and the page calls the score indicative. No model is validated yet: a model enters the list only when the evals of the skills justify it. Without `--inventory`, the score is deterministic and carries no such mention. `area-core models [<model>]` lists the validated models per task, and says whether yours is one.
+
 The whole score is public: there is no hidden part.
 
 ### `scan`
@@ -220,13 +224,14 @@ The server is read-only: no file, no network, nothing written. It serves the ARE
 | `check_name` | Whether an event or property name complies, and whether AREA defines it |
 | `candidate_events` | The events a set of mechanics makes required, with their properties and the KPIs they serve |
 | `get_entry` | One event, property, KPI, mechanic or pillar, in full |
+| `check_model` | The models area-core validated for planning, auditing and fixing, and a warning when the agent's model is not among them. It never blocks |
 
 Reasoning stays with the agent: which mechanics a feature has, and what to name its events.
 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.6.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.7.0", "mcp"] } } }
 ```
 
 ## Contributing

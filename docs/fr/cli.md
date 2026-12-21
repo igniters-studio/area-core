@@ -181,6 +181,10 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 $ npx area-core score --inventory .area/audit/inventory.json
 AREA 0.4.1 score · basis: inventory
 
+Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: example-model-1).
+area-core computes the verdicts without a model; what the agent read in the code decides them.
+! area-core has validated no model for the audit task yet: the evals of its skills are not in place, so example-model-1 is not validated either.
+
 Minimum Viable Tracking: 4/10 expected events correct
 
 Activation  activation_rate        partial         (0 measurable, 4 partial, 0 not measurable, 1 n/a)
@@ -199,7 +203,7 @@ Events to fix:
 
 | Option | Sens |
 | --- | --- |
-| `--inventory <file>` | L'inventaire d'un audit : ajoute les Fondations, les surfaces et la sémantique. Sans lui, elles sont listées sous `unchecked`. |
+| `--inventory <file>` | L'inventaire d'un audit : ajoute les Fondations, les surfaces et la sémantique, et rend le score indicatif, avec le modèle de l'agent qui l'a écrit. Sans lui, elles sont listées sous `unchecked`, et le score est déterministe. |
 | `--legacy <file>` | Une liste legacy proposée, pour projeter le score avec elle. Par défaut : `.area/legacy.draft.yaml`, tant que `.area/legacy.yaml` n'existe pas. |
 | `--out <file>` | Écrit le diagnostic en JSON, valide selon [`schemas/diagnostic.schema.json`](../../schemas/diagnostic.schema.json). |
 
@@ -282,11 +286,27 @@ Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'
 - **Vos events face à AREA :** chaque event du catalogue, groupé par statut (AREA, mappé, proposé, propre à l'app, à renommer ou mapper), avec l'event AREA qu'il remplit. La section finit par « Encore manquants » : les events AREA attendus qu'aucun event de l'app ne remplit, avec la correspondance proposée quand il y en a une.
 - **Avec une projection :** un bandeau dit que la correspondance est une proposition que le propriétaire valide. Les cartes des piliers montrent chaque verdict « aujourd'hui → avec le mapping proposé », le Minimum Viable Tracking gagne une ligne avec le mapping, et le tableau des KPI une colonne.
 - **Avec un catalogue extrait :** un bandeau dit qu'`area-core catalog` l'a écrit, et compte ce qu'il n'a pas pu lire.
+- **Avec un inventaire :** un bandeau présente le score comme indicatif (« Score indicatif ») et nomme le modèle de l'agent, repris dans la ligne d'en-tête ; un second prévient quand area-core n'a pas validé ce modèle pour l'audit. Un diagnostic écrit avant la 0.7.0 est indicatif lui aussi, son modèle « non nommé ». Sans inventaire, la page n'a ni l'un ni l'autre.
 - **Comment elle est faite :** CSS en ligne, clair et sombre, sans script ni ressource externe. Chaque texte du diagnostic est échappé.
 - **Ses entrées :** le diagnostic est d'abord validé contre son schéma. L'inventaire (`--inventory`, par défaut `.area/audit/inventory.json` quand il existe) donne les divergences et le nom de l'app.
 - **La langue :** `--lang` fixe la langue de la page, `en` ou `fr` : ses libellés, et chaque raison et constat qu'area-core écrit. Les textes des autres (l'audit, le propriétaire, le validateur d'AREA) sont rendus tels quels.
 
 La page ne se modifie jamais à la main : on change le diagnostic et on la rend de nouveau.
+
+## `models`
+
+```bash
+npx area-core models                          # les modèles validés pour chaque tâche
+npx area-core models my-model-id --task audit # et si celui-ci l'est
+```
+
+```
+$ npx area-core models my-model-id --task audit
+audit  validated: none yet
+       ! area-core has validated no model for the audit task yet: the evals of its skills are not in place, so my-model-id is not validated either. Nothing stops the skill: read its score as indicative. Use the most capable model your agent offers.
+```
+
+Les modèles qu'area-core recommande pour chaque tâche de ses skills : `plan`, `audit`, `fix`. Un modèle n'entre dans la liste que quand les evals des skills le justifient : aucun ne l'est encore. Les skills lancent cette commande, ou l'outil MCP `check_model`, avant de commencer, et le disent au développeur. Elle sort toujours en `0` : la liste guide, elle ne bloque jamais. `--json` donne la même chose que `check_model`.
 
 ## `mcp`
 

@@ -31,6 +31,12 @@ Sans le serveur MCP, les skills lisent AREA dans `node_modules/area-framework/di
 
 Chaque skill lance la ligne de commande en `npx area-core …` quand l'app l'a en dépendance de développement, et en `npx --yes @igniters/area-core@<version> …` sinon.
 
+## Le modèle
+
+Les skills tournent avec le modèle de votre agent de code. area-core recommande des modèles par tâche (`plan`, `audit`, `fix`), à partir des evals de ses skills, et aucun modèle n'est encore validé : ces evals ne sont pas en place. Avant de commencer, chaque skill nomme son propre modèle, le vérifie avec l'outil MCP `check_model` (ou `area-core models <modèle> --task <tâche>`), et vous dit les modèles recommandés, avec un avertissement quand le sien n'en fait pas partie. Rien n'est imposé : le skill tourne de la même façon avec n'importe quel modèle.
+
+L'audit va un cran plus loin. Son score part de l'inventaire écrit par l'agent : il est donc indicatif, quel que soit le modèle. L'agent écrit son modèle dans l'inventaire (`agent.model`), `score` le reporte dans le diagnostic, et la page affiche « Score indicatif », le modèle et l'avertissement. `area-core score` sans inventaire reste déterministe, sans cette mention.
+
 ## `area-plan`
 
 **Demander :** *« Écris le plan de tracking AREA de cette app »*, *« qu'est-ce que cette app devrait tracker ? »*, *« on adopte AREA »*, *« l'action cœur a changé »*.
@@ -72,7 +78,8 @@ Ce qu'il fait :
    - `semantic_issues` : un event qui part avant le résultat, une annulation envoyée à la simple fermeture, un doublon, une valeur fausse ;
    - les mécaniques, chacune avec sa preuve ;
    - les quatre Fondations. Ce qui n'a pas été observé reste `null`, jamais une supposition ;
-   - les divergences entre le plan et le code.
+   - les divergences entre le plan et le code ;
+   - son propre modèle, dans `agent.model`.
 3. **Mappe les events existants,** quand l'app envoie des events et n'a pas de `.area/legacy.yaml`. Il écrit `.area/legacy.draft.yaml`, au format legacy d'AREA :
    - par rôle, jamais par ressemblance de nom : quel event dit que l'app s'ouvre, que l'action cœur est accomplie, que le moment aha est atteint ;
    - chaque propriété et chaque valeur rapprochée de son équivalent AREA ;
@@ -83,6 +90,7 @@ Ce qu'il fait :
    Il ne renomme jamais un event, et n'écrit jamais `.area/legacy.yaml` : le propriétaire valide le brouillon avec `area-plan`.
 4. **Note** avec `score --inventory … --out .area/audit/diagnostic.json`. Le score projette le brouillon de lui-même : à côté des verdicts d'aujourd'hui, le diagnostic reçoit ceux qu'aurait l'app avec la correspondance, et les events AREA qui manquent même avec elle ([scoring.md](scoring.md#7-la-projection)). Il ajoute ensuite ce que le programme ne peut pas écrire : un résumé, un plan d'action ordonné, les réponses aux questions du propriétaire de l'app, et ses notes (un catalogue tiré du code, des surfaces non tracées, la vérification à l'exécution). Le plan d'action met les Fondations en premier, puis ce qui fait bouger un KPI de référence, puis le reste. Chaque point a son problème, sa correction, du code suggéré et un prompt pour un agent de code.
 5. **Rend la page** avec `area-core report --lang <en|fr>` : `.area/audit/report.html`, une page autonome qui s'ouvre depuis le disque. Elle montre :
+   - que le score est indicatif, avec le modèle qui a écrit l'inventaire, et un avertissement tant qu'area-core n'a pas validé ce modèle pour l'audit ;
    - le verdict de chaque pilier, avec son KPI de référence et le volume avec lequel il se lit ;
    - le Minimum Viable Tracking et les Fondations ;
    - avec un brouillon, chaque verdict aujourd'hui et avec la correspondance proposée ;

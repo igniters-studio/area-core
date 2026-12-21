@@ -79,6 +79,15 @@ const LABELS = {
     stillMissing: 'Still missing',
     stillMissingProjected: 'The expected AREA events no event of the app fills, even with the proposed mapping: what the app really lacks.',
     stillMissingToday: 'The expected AREA events no event of the app fills.',
+    model: 'model',
+    modelNotNamed: 'not named',
+    indicative: 'Indicative score',
+    indicativeNote: (model: string | null) =>
+      `It starts from the audit's inventory, which a coding agent wrote${model ? ` with the model ${model}` : ', with a model the inventory does not name'}. area-core computes the verdicts without a model, but what the agent read in the code decides them.`,
+    modelValidated: (model: string) => `${model} is validated for audits by area-core's evals.`,
+    modelNoneValidated: (model: string | null) => `area-core has validated no model for audits yet: the evals of its skills are not in place, so ${model ?? 'the model'} is not validated either.`,
+    modelNotAmong: (model: string | null, list: string) =>
+      model ? `${model} is not among the models area-core validated for audits: ${list}.` : `The inventory does not name its model: area-core cannot tell whether it is one it validated for audits (${list}).`,
   },
   fr: {
     title: 'Audit du tracking',
@@ -147,6 +156,18 @@ const LABELS = {
     stillMissing: 'Encore manquants',
     stillMissingProjected: "Les events AREA attendus qu'aucun event de l'app ne remplit, même avec le mapping proposé\u00a0: ce qui manque vraiment à l'app.",
     stillMissingToday: "Les events AREA attendus qu'aucun event de l'app ne remplit.",
+    model: 'modèle',
+    modelNotNamed: 'non nommé',
+    indicative: 'Score indicatif',
+    indicativeNote: (model: string | null) =>
+      `Il part de l'inventaire de l'audit, écrit par un agent de code${model ? ` avec le modèle ${model}` : ", avec un modèle que l'inventaire ne nomme pas"}. area-core calcule les verdicts sans modèle, mais ce que l'agent a lu dans le code les décide.`,
+    modelValidated: (model: string) => `${model} est validé pour l'audit par les evals d'area-core.`,
+    modelNoneValidated: (model: string | null) =>
+      `area-core n'a encore validé aucun modèle pour l'audit\u00a0: les evals de ses skills ne sont pas en place, ${model ? `${model} n'est donc pas validé non plus` : "le modèle ne l'est donc pas non plus"}.`,
+    modelNotAmong: (model: string | null, list: string) =>
+      model
+        ? `${model} ne fait pas partie des modèles qu'area-core a validés pour l'audit\u00a0: ${list}.`
+        : `L'inventaire ne nomme pas son modèle\u00a0: area-core ne peut pas dire s'il fait partie de ceux qu'il a validés pour l'audit (${list}).`,
   },
 } as const;
 
@@ -185,6 +206,7 @@ h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin:36px 0 12px;padding-bo
 .meta{color:var(--muted);font-size:13px}
 .summary{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 16px;margin-top:20px}
 .banner{background:var(--mid-bg);color:var(--mid);border-radius:8px;padding:10px 14px;margin-top:16px;font-size:14px}
+.banner.warn{background:var(--bad-bg);color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
 .card h3{margin:0 0 6px;font-size:16px}.card .kpi{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
@@ -233,16 +255,28 @@ export function renderReport(d: Diagnostic, options: ReportOptions = {}): string
   const t = (text: string) => e(lang === 'fr' ? (toFrench(text) ?? text) : text);
   const app = options.appName ?? '';
   const date = d.generated_at.slice(0, 10);
+  // A score from an audit's inventory is indicative, whatever the model; a diagnostic written before
+  // area-core recorded the model says so too, with no model named.
+  const indicative = d.basis === 'inventory';
+  const model = d.agent?.model ?? null;
   const meta = [
     d.inventory?.commit && `${d.inventory.commit}${d.inventory.branch ? ` (${d.inventory.branch})` : ''}`,
     date,
     `AREA ${d.area_version}`,
     `area-core ${d.tool.version}`,
     d.aha_version && `aha_version ${d.aha_version}`,
+    indicative && `${L.model} ${model ?? L.modelNotNamed}`,
   ].filter(Boolean);
 
   const parts: string[] = [];
   parts.push(`<h1>${e(L.title)}${app ? ` · ${e(app)}` : ''}</h1><div class="meta">${meta.map(e).join(' · ')}</div>`);
+  if (indicative) {
+    const recommended = d.agent?.recommended ?? [];
+    const validated = d.agent?.validated ?? false;
+    parts.push(`<div class="banner"><strong>${e(L.indicative)}.</strong> ${e(L.indicativeNote(model))}</div>`);
+    const warning = validated && model ? L.modelValidated(model) : recommended.length ? L.modelNotAmong(model, recommended.join(', ')) : L.modelNoneValidated(model);
+    parts.push(`<div class="banner${validated ? '' : ' warn'}">${validated ? '' : '! '}${e(warning)}</div>`);
+  }
   if (d.summary) parts.push(`<div class="summary"><strong>${e(L.summary)}.</strong> ${e(d.summary)}</div>`);
   if (d.unchecked.length) {
     parts.push(`<div class="banner"><strong>${e(L.unchecked)}${colon}</strong> ${d.unchecked.map((u) => e(L.uncheckedItems[u])).join(', ')}. ${e(L.uncheckedNote)}</div>`);

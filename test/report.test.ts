@@ -29,6 +29,39 @@ test('the divergences of the inventory join the page', () => {
   assert.ok(html.includes('src/features/feedback/review.ts:9'));
 });
 
+test('a score from an inventory is indicative: the model, and a warning while it is not validated', () => {
+  const html = renderReport(example());
+  assert.ok(html.includes('<strong>Indicative score.</strong> It starts from the audit&#39;s inventory, which a coding agent wrote with the model example-model-1.'));
+  assert.ok(html.includes('<div class="banner warn">! area-core has validated no model for audits yet'));
+  assert.ok(html.includes('model example-model-1'), 'the model in the header line');
+  const validated = example();
+  validated.agent = { model: 'example-model-1', validated: true, recommended: ['example-model-1'] };
+  const ok = renderReport(validated, { lang: 'fr' });
+  assert.ok(ok.includes('<strong>Score indicatif.</strong>'), 'indicative whatever the model');
+  assert.ok(ok.includes('example-model-1 est validé pour l&#39;audit'));
+  assert.doesNotMatch(ok, /banner warn/);
+  const among = example();
+  among.agent = { model: 'example-model-1', validated: false, recommended: ['model-a', 'model-b'] };
+  assert.ok(renderReport(among).includes('example-model-1 is not among the models area-core validated for audits: model-a, model-b.'));
+});
+
+test('a diagnostic from before the model was recorded is indicative too, its model not named', () => {
+  const d = example();
+  delete d.agent;
+  const html = renderReport(d);
+  assert.ok(html.includes('<strong>Indicative score.</strong>'));
+  assert.ok(html.includes('with a model the inventory does not name'));
+  assert.ok(html.includes('model not named'));
+});
+
+test('a score from the catalog alone is not indicative and names no model', () => {
+  const d = example();
+  d.basis = 'catalog';
+  delete d.agent;
+  const html = renderReport(d);
+  assert.doesNotMatch(html, /Indicative score|not named|banner warn/);
+});
+
 test('the page is self-contained: no external resource, no script', () => {
   const html = renderReport(example());
   assert.doesNotMatch(html, /<(script|link|img|iframe)\b/i);

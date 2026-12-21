@@ -16,7 +16,7 @@ Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'
     └── report.html      the diagnostic as a page                area-core report
 ```
 
-Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.4.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. Les fichiers écrits avec les schémas 0.1 à 0.3 restent valides : ce qu'ajoute la 0.4.0 est facultatif. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
+Les schémas des fichiers propres à area-core sont versionnés avec le package (`0.5.0` aujourd'hui). Chaque fichier porte la version de son schéma dans `version`. Les fichiers écrits avec les schémas 0.1 à 0.4 restent valides : ce qu'ajoute la 0.5.0, le modèle de l'agent qui a écrit l'inventaire, est facultatif. `legacy.yaml` est au format d'AREA lui-même, et c'est le validateur d'AREA qui le vérifie.
 
 ## `plan.yaml`
 
@@ -128,6 +128,7 @@ Générez le catalogue à partir du code, jamais à la main : sinon, il est pé
 
 L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit la partie déterministe ; le skill `area-audit` complète le reste. Quand un champ vaut `null`, ce fait n'a pas été observé, et le score le lit comme `unchecked`.
 
+- **`agent` :** le modèle de l'agent de code qui a complété l'inventaire, son id tel que l'agent le nomme. Le squelette le laisse à `null`, comme un agent qui ne peut pas le dire.
 - **`app` :** le commit, la branche et la stack.
 - **`mechanics` :** chacune présente ou absente, avec sa preuve, ou `null` quand rien ne la montre.
 - **`events` :** chaque event que l'app définit, avec :
@@ -152,6 +153,7 @@ L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit l
 `score` écrit :
 
 - `basis` et `unchecked` ;
+- `agent`, avec un inventaire : le modèle qui l'a écrit, si area-core a validé ce modèle pour l'audit (`validated`), et les modèles qu'il a validés (`recommended`, vide tant qu'aucune eval n'en valide un). Le score est alors indicatif, quel que soit le modèle ;
 - le verdict de chaque Fondation ;
 - le score : le ratio du Minimum Viable Tracking, et le KPI de référence de chaque pilier avec son verdict et ses décomptes ;
 - les mécaniques, présentes, absentes ou non connues (`null`), avec la source de chaque réponse ;

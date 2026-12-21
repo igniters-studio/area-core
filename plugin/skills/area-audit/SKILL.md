@@ -24,7 +24,7 @@ It writes these files, and nothing else in the app:
 | File | What | Written by |
 | --- | --- | --- |
 | `.area/legacy.draft.yaml` | the proposed mapping of the events the app already sends to AREA's, only when the app has no `.area/legacy.yaml` | this skill (step 3), validated by the owner through `area-plan` |
-| `.area/audit/inventory.json` | what the code does: facts, no verdict | `scan`, completed by this skill |
+| `.area/audit/inventory.json` | what the code does: facts, no verdict, and the model that read it | `scan`, completed by this skill |
 | `.area/audit/diagnostic.json` | what the tracking can measure | `score`, plus `summary`, `action_plan`, `questions` and `notes` from this skill |
 | `.area/audit/report.html` | the diagnostic as a page, for the owner | `area-core report`, from the diagnostic |
 
@@ -61,9 +61,30 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.6.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.7.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
+
+## The model
+
+area-core recommends models for each task its skills give your agent, from the evals of those
+skills. In this version, **none is validated yet**: the evals are not in place, and every model gets
+the same warning. The list guides and never blocks: this skill runs the same with any model.
+
+Before starting:
+
+1. Name your model: its id as you know it (the id your API takes, for example). If you cannot tell,
+   say so: never guess one.
+2. Check it: the MCP tool `check_model`, with `model` and `task: audit`. Without the MCP server:
+   `npx area-core models <your model id> --task audit`.
+3. Tell the owner, in one line: the model you run on, the models the tool recommends for this task,
+   and the warning when yours is not among them. A score from an audit is indicative whatever the
+   model: `area-core score` computes its verdicts without one, but from what you read in the code.
+   Then go on.
+
+In step 2 you write your model's id in the inventory's `agent.model`. `score` carries it into the
+diagnostic's `agent`, with whether area-core validated it, and the page shows the model, the
+mention "Indicative score" and the warning.
 
 ## Before starting
 
@@ -149,6 +170,8 @@ fill, in `.area/audit/inventory.json`:
    and its trigger), common properties (and whether user properties are kept up to date), the
    consent gate and its bypasses, test-data separation. `null` for what was not observed.
 6. **`divergences`**: where the plan or the owner says one thing and the code shows another.
+7. **`agent.model`**: your model's id, as in [The model](#the-model). The skeleton leaves it
+   `null`; leave it `null` only when you cannot tell. Never another model's id.
 
 Do not touch the deterministic fields (`status`, `fills`, `properties`, `screens`, `sdk_imports`).
 Then:
@@ -242,7 +265,8 @@ warning and no projection: fix it and score again. `--legacy <file>` projects an
 Add four keys to `.area/audit/diagnostic.json`, after the last `score` (scoring again rewrites the
 file). Details and an example: [diagnostic-additions.md](references/diagnostic-additions.md).
 
-- **`summary`**: one or two sentences: which pillars can be read, and the main causes.
+- **`summary`**: one or two sentences: which pillars can be read, and the main causes. It calls
+  the score indicative: it starts from the inventory you wrote.
 - **`action_plan`**: ordered fixes. **Foundations first**, then what moves a **reference KPI**,
   then the rest. Each item has a `kind` (`foundation`, `fix`, `implement`, `document`), the events
   and KPIs it repairs, the `problem`, a concrete `fix` placed at the chokepoint (the service, the
@@ -296,6 +320,8 @@ check itself in a note titled "Runtime check".
 
 Tell the owner, in a few lines:
 
+- that the score is indicative, the model you ran on, and the warning when area-core did not
+  validate it for audits;
 - the verdict of each pillar's reference KPI, and Minimum Viable Tracking, today and with the
   proposed mapping;
 - the Foundations that are not met;

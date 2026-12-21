@@ -19,6 +19,7 @@ test('score from the catalog and the plan: events, KPIs and pillars', () => {
   const d = score({ mapping, named: named.events, plan: project.plan, context: project.context, now: new Date('2026-12-02T00:00:00Z') });
   assert.deepEqual(validateAgainst('diagnostic', d), []);
   assert.equal(d.basis, 'catalog');
+  assert.equal(d.agent, undefined, 'no inventory, no model: the score is deterministic');
   assert.deepEqual(d.unchecked, ['foundations', 'surfaces', 'semantics']);
   const events = verdicts(d, 'events');
   assert.equal(events.core_action_completed, 'correct');
@@ -162,6 +163,7 @@ test('score from an inventory: Foundations, surfaces and semantics', () => {
   const d = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory: inventory() });
   assert.deepEqual(validateAgainst('diagnostic', d), []);
   assert.equal(d.basis, 'inventory');
+  assert.deepEqual(d.agent, { model: 'example-model-1', validated: false, recommended: [] }, 'the model that wrote the inventory, not validated');
   assert.deepEqual(d.unchecked, []);
   assert.deepEqual(Object.fromEntries(d.foundations.map((f) => [f.id, f.verdict])), {
     identity: 'met',

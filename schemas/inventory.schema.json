@@ -49,6 +49,24 @@
       "type": "string",
       "description": "The aha_version in force in the plan, when there is one."
     },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model"
+      ],
+      "description": "The coding agent that completed the inventory. `score` carries its model into the diagnostic, and the report shows it next to the mention that the score is indicative.",
+      "properties": {
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "The model's id, as the agent names it (for example the id its API takes). null: the agent cannot tell."
+        }
+      }
+    },
     "app": {
       "type": "object",
       "additionalProperties": false,

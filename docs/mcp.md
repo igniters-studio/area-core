@@ -17,7 +17,7 @@ The Claude Code plugin declares the server for you, under the name `area`. For a
 ```json
 {
   "mcpServers": {
-    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.6.0", "mcp"] }
+    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.7.0", "mcp"] }
   }
 }
 ```
@@ -84,6 +84,16 @@ This is the starting point for instrumenting a feature.
 ```
 
 One entry of the registry, in full: an `event`, a `property`, a `kpi`, a `mechanic` or a `pillar`.
+
+### `check_model`
+
+```json
+{ "model": "my-model-id", "task": "audit" }
+```
+
+Whether a model is among those area-core validated, by the evals of its skills, for a task: `plan` (writing the tracking plan), `audit` or `fix`. Without `task`, all three. It returns, per task, `validated`, the `recommended` models, a `message` for the developer and, unless the model is validated, an `advice`. No model is validated yet: every model gets the warning.
+
+It guides and never blocks: a skill runs the same with any model. The server's instructions, sent when the client connects, say the same. The command line gives the same answer: `area-core models [<model>] [--task <task>]`.
 
 ## Protocol
 

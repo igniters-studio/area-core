@@ -10,7 +10,7 @@ In the app's repo, as a development dependency pinned to an exact version, so ev
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.6.0 …` | `yarn dlx @igniters/area-core@0.6.0 …` | `pnpm dlx @igniters/area-core@0.6.0 …` | `bunx @igniters/area-core@0.6.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
 
 Then check it: `area-core --version` prints `area-core <version> (AREA 0.4.1)`. The examples of these guides write `npx area-core`: use the form of your package manager.
 
@@ -92,6 +92,8 @@ It writes two files, and renders the second as a page:
 - `.area/audit/inventory.json`: the facts;
 - `.area/audit/diagnostic.json`: the verdicts, the score, an ordered action plan, answers to the questions in `context.yaml`, and the audit's notes;
 - `.area/audit/report.html`: the same, as a self-contained page to open in a browser (`area-core report`).
+
+Its score is indicative: it starts from what your agent read in the code. The page says so, names the agent's model, and warns while area-core has validated no model for audits, which is the case until the evals of its skills are in place.
 
 It never changes the app's code.
 

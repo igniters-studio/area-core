@@ -93,6 +93,16 @@ An app that already tracks often sends the events AREA expects under its own nam
 
 A mapped event is judged like any legacy event. An event mapped to `core_action_completed` that sends no `core_action_type` makes `core_action_completed` `incomplete`, and the KPIs that need that property `partial`: the projection says so before the owner validates anything.
 
+## An audit's score is indicative
+
+The rules above run without a model, from files. Without an inventory, they read the catalog and the plan only: the score is deterministic, and nothing more is said. With an inventory, they read what a coding agent saw in the code too: the surfaces, the semantics, the Foundations. Their verdicts then depend on that reading, so the score is **indicative**, whatever the model:
+
+- the diagnostic's `agent` names the model the inventory names (`agent.model`), or `null`;
+- it says whether area-core validated that model for audits, and which models it validated;
+- `score` and the page call the score indicative, name the model, and warn when it is not validated.
+
+A model enters the list only when the evals of the skills justify it. None does yet: every audit gets the warning. The list never changes a verdict.
+
 ## What `unchecked` means
 
 | Listed | Because | Then |

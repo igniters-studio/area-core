@@ -4,7 +4,7 @@
 
 AREA dit quoi tracker et pourquoi. area-core vérifie qu'une app le fait, et dit quels KPI son tracking permet déjà de lire.
 
-`v0.6.0` · AREA `0.4.1` · [Apache 2.0](LICENSE) · [English](README.md) · Français
+`v0.7.0` · AREA `0.4.1` · [Apache 2.0](LICENSE) · [English](README.md) · Français
 
 Pensé d'abord pour React Native et Expo, il a trois parties :
 
@@ -17,6 +17,8 @@ Pensé d'abord pour React Native et Expo, il a trois parties :
   - `area-plan` écrit le plan de tracking ;
   - `area-audit` lit le code, propose la correspondance des events que l'app envoie déjà avec ceux d'AREA, et écrit le diagnostic ;
   - `area-fix` traduit les recommandations en code.
+
+  Chaque skill nomme le modèle qu'area-core recommande pour sa tâche, et prévient quand celui de l'agent n'en fait pas partie, sans en imposer aucun. Le score d'un audit est indicatif, avec le modèle qui l'a écrit.
 - **Un serveur MCP en lecture seule**, `area-core mcp`. Il sert à n'importe quel agent le registre AREA et le contrôle de nommage.
 
 area-core lit AREA dans le package [`area-framework`](https://www.npmjs.com/package/area-framework), épinglé sur une version exacte, jamais dans une copie. Chaque version d'area-core suit une version d'AREA, et `area-core --version` affiche les deux.
@@ -42,7 +44,7 @@ Les guides existent aussi [en anglais](docs/getting-started.md).
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.6.0 …` | `yarn dlx @igniters/area-core@0.6.0 …` | `pnpm dlx @igniters/area-core@0.6.0 …` | `bunx @igniters/area-core@0.6.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
 
 **Dans Claude Code**, en plugin. Il apporte les skills, le serveur MCP et un avertissement facultatif :
 
@@ -55,7 +57,7 @@ L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modi
 
 **Pour un autre agent** :
 - les skills : `npx skills add igniters-studio/area-core` ;
-- le serveur MCP : `npx --yes @igniters/area-core@0.6.0 mcp`, en stdio.
+- le serveur MCP : `npx --yes @igniters/area-core@0.7.0 mcp`, en stdio.
 
 ## Les fichiers d'une app
 
@@ -80,7 +82,7 @@ Le plan de tracking contient :
 - les mécaniques présentes ;
 - les listes fermées et les events propres à l'app, chacun avec la question à laquelle il répond.
 
-Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.4.0` aujourd'hui ; les fichiers de 0.1 à 0.3 restent valides.
+Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.5.0` aujourd'hui ; les fichiers de 0.1 à 0.4 restent valides.
 
 ### Le catalogue d'events
 
@@ -138,6 +140,8 @@ Codes de sortie :
 
   Un event legacy compte comme l'event AREA qu'il remplit. S'il lui manque une propriété requise, les KPI qui en ont besoin passent en `partial`. Sans inventaire d'audit, le diagnostic dit ce qu'il n'a pas pu contrôler (`unchecked`). Sans plan, il y ajoute les mécaniques que rien ne montre : elles sont non connues, jamais comptées comme absentes. Le score est entièrement public : il n'a pas de partie cachée.
 
+  **Le score d'un audit est indicatif.** Avec `--inventory`, les verdicts partent de ce qu'un agent de code a lu dans le code. `score` les calcule toujours sans modèle, mais le diagnostic nomme le modèle de l'agent (`agent.model` de l'inventaire), dit si area-core l'a validé pour l'audit, et la page présente le score comme indicatif. Aucun modèle n'est encore validé : un modèle n'entre dans la liste que quand les evals des skills le justifient. Sans `--inventory`, le score est déterministe et ne porte pas cette mention. `area-core models [<modèle>]` liste les modèles validés par tâche et dit si le vôtre en fait partie.
+
   Tant que l'app n'a pas de `.area/legacy.yaml`, `score` lit la liste proposée par l'audit, `.area/legacy.draft.yaml`, et ajoute une projection : le score et les verdicts des piliers qu'aurait l'app avec elle, les KPI qu'elle change, et les events AREA qui manquent même avec elle. `--legacy <fichier>` projette une autre liste. Les verdicts d'aujourd'hui restent tels quels ; la page d'`area-core report` montre les deux.
 - **`scan`** lit le code sans l'interpréter. Il trouve :
   - la stack ;
@@ -149,12 +153,13 @@ Codes de sortie :
 
 ## Le serveur MCP
 
-Il est en lecture seule : aucun fichier, aucun réseau, rien d'écrit. Il sert le registre AREA de sa version, avec cinq outils :
+Il est en lecture seule : aucun fichier, aucun réseau, rien d'écrit. Il sert le registre AREA de sa version, avec six outils :
 - `get_framework` ;
 - `get_naming_rules` ;
 - `check_name` ;
 - `candidate_events` : les events qu'un ensemble de mécaniques rend obligatoires ;
-- `get_entry`.
+- `get_entry` ;
+- `check_model` : les modèles qu'area-core a validés pour planifier, auditer et corriger, et un avertissement quand celui de l'agent n'en fait pas partie. Il ne bloque jamais.
 
 Le raisonnement reste à l'agent. La configuration est celle du [README en anglais](README.md#the-mcp-server).
 
