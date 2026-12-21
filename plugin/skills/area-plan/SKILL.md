@@ -77,7 +77,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.6.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.7.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -182,7 +182,7 @@ goals are unvalidated hypotheses. When the owner validates, set `by_owner: true`
 Write `.area/plan.yaml` section by section, from the commented template in
 references/plan-template.md.
 
-1. **Header.** `version: 0.4.0` (the plan schema), `area_version: 0.4.1`, `catalog` when the
+1. **Header.** `version: 0.5.0` (the plan schema), `area_version: 0.4.1`, `catalog` when the
    catalog is not at `.area/catalog.json`, `adapter` with the abstraction's folder (step 2).
 2. **Goals**, one sentence per pillar, written for this app, starting from the registry's
    business-goal examples. All four pillars, Advocacy included.

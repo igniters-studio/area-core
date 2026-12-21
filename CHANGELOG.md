@@ -6,6 +6,22 @@ version as the notes of its GitHub release, and publishes no version that has no
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
+### Added
+
+- **An audit's score is indicative, and names the model that wrote it.** The inventory gets `agent.model`, the id
+  of the coding agent's model, which the `area-audit` skill fills with its own id and never guesses (the skeleton
+  leaves it `null`). With `--inventory`, `score` carries it into the diagnostic's new `agent` block. `score` and
+  the report call the score indicative and name the model (« Score indicatif » in French). `score` without an
+  inventory stays deterministic, with no such mention. A diagnostic written before is shown as indicative too, its
+  model not named.
+
+### Changed
+
+- **The schemas are `0.5.0`**: `agent` in the inventory and the diagnostic, both optional. Files of 0.1 to 0.4 stay
+  valid.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added
@@ -120,7 +136,8 @@ version as the notes of its GitHub release, and publishes no version that has no
 - **A read-only MCP server** over the AREA registry.
 - Published on npm as `@igniters/area-core`, with provenance.
 
-[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/igniters-studio/area-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/igniters-studio/area-core/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/igniters-studio/area-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/igniters-studio/area-core/compare/v0.3.0...v0.4.0

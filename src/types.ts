@@ -130,6 +130,8 @@ export interface Inventory {
   tool: { name: 'area-core'; version: string };
   area_version: string;
   aha_version?: string;
+  /** The coding agent that completed the inventory: its model, as it names itself (null: not said). */
+  agent?: { model: string | null };
   app: {
     name?: string;
     repository?: string;
@@ -213,6 +215,8 @@ export interface Diagnostic {
   basis: 'catalog' | 'inventory';
   unchecked: ('plan' | 'mechanics' | 'foundations' | 'surfaces' | 'semantics')[];
   inventory?: { version: string; commit: string; branch?: string };
+  /** With an inventory: the model of the agent that wrote it (null: not named). The score is then indicative. */
+  agent?: { model: string | null };
   summary?: string;
   foundations: { id: FoundationId; verdict: 'met' | 'incomplete' | 'missing' | 'unchecked'; findings: string[]; evidence?: Location[] }[];
   score: { mvt: { correct: number; expected: number }; pillars: Record<Pillar, PillarScore> };

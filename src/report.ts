@@ -79,6 +79,11 @@ const LABELS = {
     stillMissing: 'Still missing',
     stillMissingProjected: 'The expected AREA events no event of the app fills, even with the proposed mapping: what the app really lacks.',
     stillMissingToday: 'The expected AREA events no event of the app fills.',
+    model: 'model',
+    modelNotNamed: 'not named',
+    indicative: 'Indicative score',
+    indicativeNote: (model: string | null) =>
+      `It starts from the audit's inventory, which a coding agent wrote${model ? ` with the model ${model}` : ', with a model the inventory does not name'}. area-core computes the verdicts without a model, but what the agent read in the code decides them.`,
   },
   fr: {
     title: 'Audit du tracking',
@@ -147,6 +152,11 @@ const LABELS = {
     stillMissing: 'Encore manquants',
     stillMissingProjected: "Les events AREA attendus qu'aucun event de l'app ne remplit, même avec le mapping proposé\u00a0: ce qui manque vraiment à l'app.",
     stillMissingToday: "Les events AREA attendus qu'aucun event de l'app ne remplit.",
+    model: 'modèle',
+    modelNotNamed: 'non nommé',
+    indicative: 'Score indicatif',
+    indicativeNote: (model: string | null) =>
+      `Il part de l'inventaire de l'audit, écrit par un agent de code${model ? ` avec le modèle ${model}` : ", avec un modèle que l'inventaire ne nomme pas"}. area-core calcule les verdicts sans modèle, mais ce que l'agent a lu dans le code les décide.`,
   },
 } as const;
 
@@ -233,16 +243,22 @@ export function renderReport(d: Diagnostic, options: ReportOptions = {}): string
   const t = (text: string) => e(lang === 'fr' ? (toFrench(text) ?? text) : text);
   const app = options.appName ?? '';
   const date = d.generated_at.slice(0, 10);
+  // A score from an audit's inventory is indicative, whatever the model; a diagnostic written before
+  // area-core recorded the model says so too, with no model named.
+  const indicative = d.basis === 'inventory';
+  const model = d.agent?.model ?? null;
   const meta = [
     d.inventory?.commit && `${d.inventory.commit}${d.inventory.branch ? ` (${d.inventory.branch})` : ''}`,
     date,
     `AREA ${d.area_version}`,
     `area-core ${d.tool.version}`,
     d.aha_version && `aha_version ${d.aha_version}`,
+    indicative && `${L.model} ${model ?? L.modelNotNamed}`,
   ].filter(Boolean);
 
   const parts: string[] = [];
   parts.push(`<h1>${e(L.title)}${app ? ` · ${e(app)}` : ''}</h1><div class="meta">${meta.map(e).join(' · ')}</div>`);
+  if (indicative) parts.push(`<div class="banner"><strong>${e(L.indicative)}.</strong> ${e(L.indicativeNote(model))}</div>`);
   if (d.summary) parts.push(`<div class="summary"><strong>${e(L.summary)}.</strong> ${e(d.summary)}</div>`);
   if (d.unchecked.length) {
     parts.push(`<div class="banner"><strong>${e(L.unchecked)}${colon}</strong> ${d.unchecked.map((u) => e(L.uncheckedItems[u])).join(', ')}. ${e(L.uncheckedNote)}</div>`);

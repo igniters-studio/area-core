@@ -61,7 +61,7 @@
         "catalog",
         "inventory"
       ],
-      "description": "catalog: computed from the event catalog and the plan only; inventory: from an audit's inventory too."
+      "description": "catalog: computed from the event catalog and the plan only, deterministic; inventory: from an audit's inventory too, which a coding agent wrote: the score is indicative (see agent)."
     },
     "unchecked": {
       "type": "array",
@@ -93,6 +93,24 @@
         },
         "branch": {
           "type": "string"
+        }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model"
+      ],
+      "description": "Present when the score starts from an audit's inventory, which a coding agent wrote: the score is then indicative, whatever the model. area-core computes the verdicts without a model; what the agent read in the code decides them.",
+      "properties": {
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "The model of the agent that completed the inventory, as the inventory names it. null: the inventory does not name it."
         }
       }
     },

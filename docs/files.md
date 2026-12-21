@@ -16,7 +16,7 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
     └── report.html      the diagnostic as a page                area-core report
 ```
 
-The schemas of area-core's own files are versioned with the package (`0.4.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 to 0.3 stay valid: what 0.4.0 adds is optional. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
+The schemas of area-core's own files are versioned with the package (`0.5.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 to 0.4 stay valid: what 0.5.0 adds, the model of the agent that wrote the inventory, is optional. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
 
 ## `plan.yaml`
 
@@ -128,6 +128,7 @@ Generate the catalog from the code, never by hand. It goes stale with the first 
 
 The inventory holds facts and no verdicts. `scan --inventory` writes its deterministic part; the `area-audit` skill completes the rest. When a field is `null`, that fact was not observed, and the score reads it as `unchecked`.
 
+- **`agent`:** the model of the coding agent that completed the inventory, its id as the agent names it. The skeleton leaves it `null`, and so does an agent that cannot tell.
 - **`app`:** the commit, the branch, and the stack.
 - **`mechanics`:** each one present or absent, with its evidence, or `null` when nothing shows it.
 - **`events`:** each event the app defines, with:
@@ -152,6 +153,7 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 `score` writes:
 
 - `basis` and `unchecked`;
+- `agent`, with an inventory: the model that wrote it. The score is then indicative, whatever the model;
 - the verdict of each Foundation;
 - the score: the Minimum Viable Tracking ratio, and each pillar's reference KPI with its verdict and counts;
 - the mechanics, present, absent or not known (`null`), with the source of each answer;

@@ -6,6 +6,10 @@
  * From the catalog and the plan alone, the verdicts hold for what they can see: the Foundations,
  * the surfaces and the semantics of each event come from an audit's inventory, and the diagnostic
  * says what it could not check (`unchecked`).
+ *
+ * The verdicts are computed without a model either way. With an inventory, which a coding agent
+ * wrote by reading the code, the score is indicative: the diagnostic names the agent's model
+ * (`agent`).
  */
 import type { NamedEvent } from './check-names.ts';
 import { propertyFindings } from './check-plan.ts';
@@ -298,6 +302,12 @@ function extractionOf(catalog: Catalog | undefined): Diagnostic['extraction'] {
   };
 }
 
+/** The model of the agent that wrote the inventory, as the inventory names it. */
+function agentOf(inventory: Inventory): NonNullable<Diagnostic['agent']> {
+  const model = inventory.agent?.model?.trim();
+  return { model: model ? model : null };
+}
+
 const optional = <K extends string, V>(key: K, value: V | undefined) => (value === undefined ? {} : ({ [key]: value } as Record<K, V>));
 
 export function score(input: ScoreInput): Diagnostic {
@@ -319,6 +329,7 @@ export function score(input: ScoreInput): Diagnostic {
     basis: inv ? 'inventory' : 'catalog',
     unchecked,
     ...(inv ? { inventory: { version: inv.version, commit: inv.app.commit, ...(inv.app.branch ? { branch: inv.app.branch } : {}) } } : {}),
+    ...(inv ? { agent: agentOf(inv) } : {}),
     foundations: found,
     score: today.score,
     mechanics: states.map((s) => ({ id: s.id, ...(s.pillar ? { pillar: s.pillar } : {}), present: s.present, source: s.source, ...(s.evidence?.length ? { evidence: [...s.evidence] } : {}) })),

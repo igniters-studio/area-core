@@ -2,7 +2,7 @@
  * The deterministic part of an inventory, written by `scan --inventory`: the stack, the events of
  * the catalog with their status, the screens, the SDK imports, and the mechanics the plan declares
  * or a call proves. What needs reading the code (surfaces, semantics, Foundations) stays empty or null, for the
- * area-audit skill to fill.
+ * area-audit skill to fill, and so does the model of the agent that fills it (`agent.model`).
  */
 import type { NamedEvent } from './check-names.ts';
 import { tryGit } from './git.ts';
@@ -37,6 +37,8 @@ export function inventorySkeleton(project: Project, named: readonly NamedEvent[]
     tool: { name: 'area-core', version: VERSION },
     area_version: AREA_VERSION,
     ...(plan ? { aha_version: plan.aha_moment.aha_version } : {}),
+    // The agent that completes the inventory names its model here: the score it gives is indicative.
+    agent: { model: null },
     app: {
       ...((context?.app.name ?? appNameOf(root)) ? { name: (context?.app.name ?? appNameOf(root))! } : {}),
       ...(repository ? { repository } : {}),

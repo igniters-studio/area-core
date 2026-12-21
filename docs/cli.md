@@ -181,6 +181,9 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 $ npx area-core score --inventory .area/audit/inventory.json
 AREA 0.4.1 score · basis: inventory
 
+Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: example-model-1).
+area-core computes the verdicts without a model; what the agent read in the code decides them.
+
 Minimum Viable Tracking: 4/10 expected events correct
 
 Activation  activation_rate        partial         (0 measurable, 4 partial, 0 not measurable, 1 n/a)
@@ -199,7 +202,7 @@ Events to fix:
 
 | Option | Meaning |
 | --- | --- |
-| `--inventory <file>` | An audit's inventory: adds the Foundations, the surfaces and the semantics. Without it, they are listed as `unchecked`. |
+| `--inventory <file>` | An audit's inventory: adds the Foundations, the surfaces and the semantics, and makes the score indicative, with the model of the agent that wrote it. Without it, they are listed as `unchecked`, and the score is deterministic. |
 | `--legacy <file>` | A proposed legacy list to project the score with. Default: `.area/legacy.draft.yaml`, while `.area/legacy.yaml` does not exist. |
 | `--out <file>` | Writes the diagnostic as JSON, valid against [`schemas/diagnostic.schema.json`](../schemas/diagnostic.schema.json). |
 
@@ -282,6 +285,7 @@ Renders a diagnostic as one self-contained HTML page, to open from disk in any b
 - **Your events against AREA:** every event of the catalog, grouped by status (AREA, mapped, proposed, the app's own, to rename or map), with the AREA event it fills. It ends with "Still missing": the expected AREA events no event of the app fills, with the proposed mapping when there is one.
 - **With a projection:** a banner says the mapping is a proposal the owner validates. The pillar cards show each verdict "today → with the proposed mapping", Minimum Viable Tracking gets a line with the mapping, and the table of KPIs gets a column for it.
 - **With an extracted catalog:** a banner says `area-core catalog` wrote it, and counts what it could not read.
+- **With an inventory:** a banner says the score is indicative (« Score indicatif » in French) and names the agent's model, also given in the header line. A diagnostic written before 0.7.0 is indicative too, its model "not named". Without an inventory, the page has neither.
 - **How it is built:** inline CSS, light and dark, no script, no external resource. Every text of the diagnostic is escaped.
 - **Its inputs:** the diagnostic is validated against its schema first. The inventory (`--inventory`, default `.area/audit/inventory.json` when it exists) gives the divergences and the app's name.
 - **The language:** `--lang` sets the language of the page, `en` or `fr`: its labels, and every reason and finding area-core writes. The texts of others (the audit, the owner, AREA's validator) are shown as written.

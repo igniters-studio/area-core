@@ -166,8 +166,16 @@ function readInventory(root: string, file: string): Inventory {
 
 const VERDICT_LABEL = { measurable: 'measurable', partial: 'partial', not_measurable: 'not measurable', not_applicable: 'not applicable' } as const;
 
+/** A score from an audit's inventory is indicative: a coding agent wrote the inventory. Said with its model. */
+function printIndicative(d: Diagnostic) {
+  if (d.basis !== 'inventory') return;
+  console.log(`Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: ${d.agent?.model ?? 'not named'}).`);
+  console.log(`area-core computes the verdicts without a model; what the agent read in the code decides them.\n`);
+}
+
 function printScore(d: Diagnostic) {
   console.log(`AREA ${d.area_version} score · basis: ${d.basis}${d.unchecked.length ? ` · unchecked: ${d.unchecked.join(', ')}` : ''}\n`);
+  printIndicative(d);
   console.log(`Minimum Viable Tracking: ${d.score.mvt.correct}/${d.score.mvt.expected} expected events correct\n`);
   for (const pillar of ['activation', 'retention', 'engagement', 'advocacy'] as const) {
     const p = d.score.pillars[pillar];

@@ -31,6 +31,10 @@ Without the MCP server, the skills read AREA from `node_modules/area-framework/d
 
 Every skill runs the command line as `npx area-core …` when the app has it as a dev dependency, and as `npx --yes @igniters/area-core@<version> …` otherwise.
 
+## The model
+
+The skills run on the model of your coding agent. The audit's score starts from the inventory the agent wrote, so it is indicative whatever the model: the agent writes its own model's id in the inventory (`agent.model`), never a guess, `score` carries it into the diagnostic, and the page shows "Indicative score" and the model. `area-core score` without an inventory stays deterministic, with no such mention.
+
 ## `area-plan`
 
 **Ask:** *"Write the AREA tracking plan of this app"*, *"what should this app track?"*, *"we are adopting AREA"*, *"the core action changed"*.
@@ -72,7 +76,8 @@ What it does:
    - `semantic_issues`: an event that fires before the outcome, a cancel sent on dismiss, a duplicate, a wrong value;
    - the mechanics, each with its evidence;
    - the four Foundations. What was not observed stays `null`, never a guess;
-   - the divergences between the plan and the code.
+   - the divergences between the plan and the code;
+   - its own model, in `agent.model`.
 3. **Maps the existing events,** when the app sends events and has no `.area/legacy.yaml`. It writes `.area/legacy.draft.yaml`, in AREA's legacy format:
    - by role, never by name resemblance: which event says the app opens, the core action is completed, the aha moment is reached;
    - each property and value mapped to its AREA equivalent;
@@ -83,6 +88,7 @@ What it does:
    It never renames an event, and never writes `.area/legacy.yaml`: the owner validates the draft with `area-plan`.
 4. **Scores** with `score --inventory … --out .area/audit/diagnostic.json`. The score projects the draft by itself: next to today's verdicts, the diagnostic gets those the app would have with the mapping, and the AREA events still missing even with it ([scoring.md](scoring.md#7-the-projection)). It then adds what the program cannot write: a summary, an ordered action plan, the answers to the owner's questions, and its notes (a catalog written from the code, surfaces not traced, the runtime check). The action plan puts the Foundations first, then what moves a reference KPI, then the rest. Each item has its problem, its fix, suggested code and a prompt for a coding agent.
 5. **Renders the page** with `area-core report --lang <en|fr>`: `.area/audit/report.html`, one self-contained page that opens from disk. It shows:
+   - that the score is indicative, with the model that wrote the inventory;
    - the verdict of each pillar, with its reference KPI and the volume it is read with;
    - Minimum Viable Tracking and the Foundations;
    - with a draft, each verdict today and with the proposed mapping;

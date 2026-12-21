@@ -93,6 +93,15 @@ Une app qui tracke déjà envoie souvent les events qu'attend AREA sous ses prop
 
 Un event mappé est jugé comme tout event legacy. Un event mappé vers `core_action_completed` qui n'envoie pas `core_action_type` rend `core_action_completed` `incomplete`, et `partial` les KPI qui ont besoin de cette propriété : la projection le dit avant que le propriétaire ait rien validé.
 
+## Le score d'un audit est indicatif
+
+Les règles ci-dessus tournent sans modèle, à partir de fichiers. Sans inventaire, elles ne lisent que le catalogue et le plan : le score est déterministe, et rien de plus n'est dit. Avec un inventaire, elles lisent aussi ce qu'un agent de code a vu dans le code : les surfaces, la sémantique, les Fondations. Leurs verdicts dépendent alors de cette lecture, et le score est **indicatif**, quel que soit le modèle :
+
+- le bloc `agent` du diagnostic nomme le modèle que nomme l'inventaire (`agent.model`), ou `null` ;
+- `score` et la page présentent le score comme indicatif, et nomment le modèle.
+
+Le modèle ne change jamais un verdict.
+
 ## Ce que veut dire `unchecked`
 
 | Listé | Parce que | Alors |

@@ -10,7 +10,7 @@ Dans le repo de l'app, en dépendance de développement épinglée sur une versi
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.6.0 …` | `yarn dlx @igniters/area-core@0.6.0 …` | `pnpm dlx @igniters/area-core@0.6.0 …` | `bunx @igniters/area-core@0.6.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
 
 Puis vérifiez-le : `area-core --version` affiche `area-core <version> (AREA 0.4.1)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
 
@@ -92,6 +92,8 @@ Il écrit deux fichiers, et rend le second sous forme de page :
 - `.area/audit/inventory.json` : les faits ;
 - `.area/audit/diagnostic.json` : les verdicts, le score, un plan d'action ordonné, les réponses aux questions de `context.yaml`, et les notes de l'audit ;
 - `.area/audit/report.html` : la même chose, en une page autonome à ouvrir dans un navigateur (`area-core report`).
+
+Son score est indicatif : il part de ce que votre agent a lu dans le code. La page le dit, et nomme le modèle de l'agent.
 
 Il ne modifie jamais le code de l'app.
 
