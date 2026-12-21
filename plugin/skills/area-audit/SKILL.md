@@ -171,7 +171,9 @@ fill, in `.area/audit/inventory.json`:
    consent gate and its bypasses, test-data separation. `null` for what was not observed.
 6. **`divergences`**: where the plan or the owner says one thing and the code shows another.
 7. **`agent.model`**: your model's id, as in [The model](#the-model). The skeleton leaves it
-   `null`; leave it `null` only when you cannot tell. Never another model's id.
+   `null`; leave it `null` only when you cannot tell. Never another model's id. A command line
+   older than 0.7.0 (`area-core --version`) writes no `agent` and refuses one: then add none, name
+   the model in a note, and say the versions differ (the `versions_differ` advice).
 
 Do not touch the deterministic fields (`status`, `fills`, `properties`, `screens`, `sdk_imports`).
 Then:
