@@ -18,7 +18,7 @@ React Native and Expo first. It comes in three parts:
   - `area-audit` reads the code, proposes how the events the app already sends map to AREA, and writes the diagnostic;
   - `area-fix` turns the recommendations into code.
 
-  Each skill names the model area-core recommends for its task, and warns when the agent's model is not among them, without imposing one. An audit's score is indicative, with the model that wrote it.
+  An audit's score is indicative, with the model that wrote it.
 - **A read-only MCP server**, `area-core mcp`. It serves the AREA registry and its naming check to any agent.
 
 area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/area-framework) package, pinned to an exact version, never from a copy. Each version of area-core follows one version of AREA. `area-core --version` names both.
@@ -199,7 +199,7 @@ While the app has no `.area/legacy.yaml`, `score` reads the audit's proposed lis
 
 From the catalog and the plan alone, the diagnostic says what it could not check in `unchecked`: the Foundations, the surfaces, the semantics. Without a plan, it adds the mechanics that nothing shows: they are not known, never counted as absent. The `area-audit` skill reads the code to fill them in. It then adds the summary, the action plan and the answers to the owner's questions.
 
-**An audit's score is indicative.** With `--inventory`, the verdicts start from what a coding agent read in the code. `score` still computes them without a model, but the diagnostic names the agent's model (the inventory's `agent.model`), says whether area-core validated it for audits, and the page calls the score indicative. No model is validated yet: a model enters the list only when the evals of the skills justify it. Without `--inventory`, the score is deterministic and carries no such mention. `area-core models [<model>]` lists the validated models per task, and says whether yours is one.
+**An audit's score is indicative.** With `--inventory`, the verdicts start from what a coding agent read in the code. `score` still computes them without a model, but the diagnostic names the agent's model (the inventory's `agent.model`), and `score` and the page call the score indicative. Without `--inventory`, the score is deterministic and carries no such mention.
 
 The whole score is public: there is no hidden part.
 
@@ -224,7 +224,6 @@ The server is read-only: no file, no network, nothing written. It serves the ARE
 | `check_name` | Whether an event or property name complies, and whether AREA defines it |
 | `candidate_events` | The events a set of mechanics makes required, with their properties and the KPIs they serve |
 | `get_entry` | One event, property, KPI, mechanic or pillar, in full |
-| `check_model` | The models area-core validated for planning, auditing and fixing, and a warning when the agent's model is not among them. It never blocks |
 
 Reasoning stays with the agent: which mechanics a feature has, and what to name its events.
 

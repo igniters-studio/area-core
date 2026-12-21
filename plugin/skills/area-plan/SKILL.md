@@ -81,22 +81,6 @@ time:
 
 `area-core --version` prints the version of AREA it checks against.
 
-## The model
-
-area-core recommends models for each task its skills give your agent, from the evals of those
-skills. In this version, **none is validated yet**: the evals are not in place, and every model gets
-the same warning. The list guides and never blocks: this skill runs the same with any model.
-
-Before step 1:
-
-1. Name your model: its id as you know it (the id your API takes, for example). If you cannot tell,
-   say so: never guess one.
-2. Check it: the MCP tool `check_model`, with `model` and `task: plan`. Without the MCP server:
-   `npx area-core models <your model id> --task plan`.
-3. Tell the owner, in one line: the model you run on, the models the tool recommends for this task,
-   and the warning when yours is not among them. What this skill proposes is a draft the owner
-   validates: the warning asks for a closer review, not a stop. Then go on.
-
 ## Step 1 — Read AREA
 
 From the plugin's `area` MCP server (read-only):
@@ -329,19 +313,18 @@ versions it names, and the command it gives to align them. After each fix, run t
 
 In this order:
 
-1. **The model** you ran on, and the warning when area-core did not validate it for the plan task.
-2. **The verdict of each pillar**, from `score`:
+1. **The verdict of each pillar**, from `score`:
 
    | Pillar | Reference KPI | Verdict | What to fix first |
    |---|---|---|---|
 
    Then the Minimum Viable Tracking ratio (`correct/expected`) and what is `unchecked`.
-3. **What the owner validated, and what stays a hypothesis** (`validation.by_owner`).
-4. **The files written or changed**, and for an update, which sections changed and why.
-5. **The legacy list**: validated from the audit's draft (and the draft deleted) or written from
+2. **What the owner validated, and what stays a hypothesis** (`validation.by_owner`).
+3. **The files written or changed**, and for an update, which sections changed and why.
+4. **The legacy list**: validated from the audit's draft (and the draft deleted) or written from
    the code, adoption date, events mapped, events left out; or "new app, none".
-6. **Divergences** between the owner's answers, the sources and the code.
-7. **The catalog**: generated, or derived by hand (and the generator suggestion, if declined).
-8. **Next steps**: `area-fix` for the missing events and properties, `area-audit` to prove
+5. **Divergences** between the owner's answers, the sources and the code.
+6. **The catalog**: generated, or derived by hand (and the generator suggestion, if declined).
+7. **Next steps**: `area-fix` for the missing events and properties, `area-audit` to prove
    surfaces and Foundations; when to check the aha moment again (after a few weeks of data, by
    comparing the D30 core retention of users by number of core actions in the activation window).

@@ -153,7 +153,7 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 `score` writes:
 
 - `basis` and `unchecked`;
-- `agent`, with an inventory: the model that wrote it, whether area-core validated that model for audits (`validated`), and the models it validated (`recommended`, empty while no eval validates one). The score is then indicative, whatever the model;
+- `agent`, with an inventory: the model that wrote it. The score is then indicative, whatever the model;
 - the verdict of each Foundation;
 - the score: the Minimum Viable Tracking ratio, and each pillar's reference KPI with its verdict and counts;
 - the mechanics, present, absent or not known (`null`), with the source of each answer;

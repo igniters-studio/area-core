@@ -17,9 +17,9 @@ test('initialize: the version the client asks for when supported, the latest oth
   assert.equal(unknown.result.protocolVersion, '2025-11-25');
 });
 
-test('tools/list: six tools, all read-only', () => {
+test('tools/list: five tools, all read-only', () => {
   const tools = (handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) as Result).result.tools;
-  assert.deepEqual(tools.map((t: { name: string }) => t.name), ['get_framework', 'get_naming_rules', 'check_name', 'candidate_events', 'get_entry', 'check_model']);
+  assert.deepEqual(tools.map((t: { name: string }) => t.name), ['get_framework', 'get_naming_rules', 'check_name', 'candidate_events', 'get_entry']);
   for (const t of tools) assert.equal(t.annotations.readOnlyHint, true);
 });
 
@@ -50,24 +50,6 @@ test('candidate_events: the core and the events of the mechanics, with the KPIs 
   ]);
   assert.ok(r.kpis_served.some((k: { id: string }) => k.id === 'onboarding_completion_rate'));
   assert.deepEqual(r.unknown_mechanics, ['telepathy']);
-});
-
-test('initialize: the instructions say which models area-core validated, none yet', () => {
-  const { instructions } = (handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) as Result).result;
-  assert.match(instructions, /plan: none yet; audit: none yet; fix: none yet/);
-  assert.match(instructions, /Call check_model with your model id/);
-  assert.match(instructions, /never blocks/);
-});
-
-test('check_model: a model absent from the list gets a warning, never a refusal', () => {
-  const r = call('check_model', { model: 'unlisted-model-7', task: 'audit' });
-  assert.equal(r.result.isError, false);
-  const { model, tasks } = json(r);
-  assert.equal(model, 'unlisted-model-7');
-  assert.deepEqual(tasks.map((t: { task: string; validated: boolean; recommended: string[] }) => [t.task, t.validated, t.recommended]), [['audit', false, []]]);
-  assert.match(tasks[0].message, /unlisted-model-7 is not validated either/);
-  assert.equal(json(call('check_model')).tasks.length, 3, 'every task by default');
-  assert.equal(call('check_model', { task: 'deploy' }).result.isError, true);
 });
 
 test('get_entry, and errors', () => {

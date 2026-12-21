@@ -9,13 +9,12 @@
  *
  * The verdicts are computed without a model either way. With an inventory, which a coding agent
  * wrote by reading the code, the score is indicative: the diagnostic names the agent's model
- * (`agent`) and whether area-core validated it for audits.
+ * (`agent`).
  */
 import type { NamedEvent } from './check-names.ts';
 import { propertyFindings } from './check-plan.ts';
 import type { Mapping } from './mapping.ts';
 import { say } from './messages.ts';
-import { modelStatus } from './models.ts';
 import { expectations, mechanicStates } from './mvt.ts';
 import type { Expectation, MechanicSignal, MechanicState } from './mvt.ts';
 import { AREA_VERSION, areaEvent, areaKpis, eventProperties, PILLARS, registry } from './registry.ts';
@@ -303,10 +302,10 @@ function extractionOf(catalog: Catalog | undefined): Diagnostic['extraction'] {
   };
 }
 
-/** The model that wrote the inventory, against the models validated for audits. */
+/** The model of the agent that wrote the inventory, as the inventory names it. */
 function agentOf(inventory: Inventory): NonNullable<Diagnostic['agent']> {
-  const status = modelStatus(inventory.agent?.model, 'audit');
-  return { model: status.model, validated: status.validated, recommended: status.recommended };
+  const model = inventory.agent?.model?.trim();
+  return { model: model ? model : null };
 }
 
 const optional = <K extends string, V>(key: K, value: V | undefined) => (value === undefined ? {} : ({ [key]: value } as Record<K, V>));

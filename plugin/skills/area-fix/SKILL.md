@@ -67,22 +67,6 @@ latest) then pin the devDependency on the version it installs. A plugin disabled
 runs no skill: its version then does not matter. Do not change either yourself; say it again in
 the report.
 
-## The model
-
-area-core recommends models for each task its skills give your agent, from the evals of those
-skills. In this version, **none is validated yet**: the evals are not in place, and every model gets
-the same warning. The list guides and never blocks: this skill runs the same with any model.
-
-Before step 0, in both modes:
-
-1. Name your model: its id as you know it (the id your API takes, for example). If you cannot tell,
-   say so: never guess one.
-2. Check it: the MCP tool `check_model`, with `model` and `task: fix`. Without the MCP server:
-   `npx area-core models <your model id> --task fix`.
-3. Tell the owner, in one line: the model you run on, the models the tool recommends for this task,
-   and the warning when yours is not among them. The verdicts before and after come from
-   `area-core`, without a model: they show what the change did, whatever the model. Then go on.
-
 ## Step 0: read the app's state (both modes)
 
 1. **The AREA files.** `.area/plan.yaml` (core action, aha moment, mechanics, closed lists,
@@ -287,7 +271,6 @@ End with a tracking diff, short:
 - **Before and after**: the verdicts that moved, and those that did not, with why.
 - **Left untracked**: each interaction deliberately left out, with a one-line reason.
 - **Not verified**: the runtime check, a native extension, anything you could not run.
-- **The model** you ran on, and the warning when area-core did not validate it for the fix task.
 
 `diagnostic.json` is not edited: list the `action_plan` ids this change addresses, and the next
 audit rewrites it.

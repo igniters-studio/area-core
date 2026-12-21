@@ -65,27 +65,6 @@ time:
 
 `area-core --version` prints the version of AREA it checks against.
 
-## The model
-
-area-core recommends models for each task its skills give your agent, from the evals of those
-skills. In this version, **none is validated yet**: the evals are not in place, and every model gets
-the same warning. The list guides and never blocks: this skill runs the same with any model.
-
-Before starting:
-
-1. Name your model: its id as you know it (the id your API takes, for example). If you cannot tell,
-   say so: never guess one.
-2. Check it: the MCP tool `check_model`, with `model` and `task: audit`. Without the MCP server:
-   `npx area-core models <your model id> --task audit`.
-3. Tell the owner, in one line: the model you run on, the models the tool recommends for this task,
-   and the warning when yours is not among them. A score from an audit is indicative whatever the
-   model: `area-core score` computes its verdicts without one, but from what you read in the code.
-   Then go on.
-
-In step 2 you write your model's id in the inventory's `agent.model`. `score` carries it into the
-diagnostic's `agent`, with whether area-core validated it, and the page shows the model, the
-mention "Indicative score" and the warning.
-
 ## Before starting
 
 Work from the app's repository root, and run area-core as [Running area-core](#running-area-core) says. Exit codes: `0` nothing wrong, `1` errors
@@ -170,8 +149,11 @@ fill, in `.area/audit/inventory.json`:
    and its trigger), common properties (and whether user properties are kept up to date), the
    consent gate and its bypasses, test-data separation. `null` for what was not observed.
 6. **`divergences`**: where the plan or the owner says one thing and the code shows another.
-7. **`agent.model`**: your model's id, as in [The model](#the-model). The skeleton leaves it
-   `null`; leave it `null` only when you cannot tell. Never another model's id. A command line
+7. **`agent.model`**: your own model's id, as you know it (the id your API takes, for example).
+   The skeleton leaves it `null`; leave it `null` when you cannot tell: never guess one, never
+   another model's id. `score` carries it into the diagnostic, and the page shows it next to the
+   mention "Indicative score": a score from an audit is indicative whatever the model, since
+   `score` computes its verdicts from what you read in the code. A command line
    older than 0.7.0 (`area-core --version`) writes no `agent` and refuses one: then add none, name
    the model in a note, and say the versions differ (the `versions_differ` advice).
 
@@ -322,8 +304,7 @@ check itself in a note titled "Runtime check".
 
 Tell the owner, in a few lines:
 
-- that the score is indicative, the model you ran on, and the warning when area-core did not
-  validate it for audits;
+- that the score is indicative, and the model you ran on;
 - the verdict of each pillar's reference KPI, and Minimum Viable Tracking, today and with the
   proposed mapping;
 - the Foundations that are not met;

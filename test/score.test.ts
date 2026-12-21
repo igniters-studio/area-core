@@ -163,7 +163,7 @@ test('score from an inventory: Foundations, surfaces and semantics', () => {
   const d = score({ mapping, named: named.events, plan: project.plan, context: project.context, inventory: inventory() });
   assert.deepEqual(validateAgainst('diagnostic', d), []);
   assert.equal(d.basis, 'inventory');
-  assert.deepEqual(d.agent, { model: 'example-model-1', validated: false, recommended: [] }, 'the model that wrote the inventory, not validated');
+  assert.deepEqual(d.agent, { model: 'example-model-1' }, 'the model that wrote the inventory');
   assert.deepEqual(d.unchecked, []);
   assert.deepEqual(Object.fromEntries(d.foundations.map((f) => [f.id, f.verdict])), {
     identity: 'met',

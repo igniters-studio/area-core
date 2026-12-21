@@ -100,9 +100,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "model",
-        "validated",
-        "recommended"
+        "model"
       ],
       "description": "Present when the score starts from an audit's inventory, which a coding agent wrote: the score is then indicative, whatever the model. area-core computes the verdicts without a model; what the agent read in the code decides them.",
       "properties": {
@@ -113,18 +111,6 @@
           ],
           "minLength": 1,
           "description": "The model of the agent that completed the inventory, as the inventory names it. null: the inventory does not name it."
-        },
-        "validated": {
-          "type": "boolean",
-          "description": "Whether the model is among those area-core validated for audits, by the evals of its skills."
-        },
-        "recommended": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true,
-          "description": "The models area-core validated for audits when the score was computed. Empty while no eval validates one."
         }
       }
     },

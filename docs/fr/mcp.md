@@ -85,16 +85,6 @@ C'est le point de départ pour instrumenter une feature.
 
 Une entrée du registre, en entier : un `event`, une `property`, un `kpi`, une `mechanic` ou un `pillar`.
 
-### `check_model`
-
-```json
-{ "model": "my-model-id", "task": "audit" }
-```
-
-Dit si un modèle fait partie de ceux qu'area-core a validés, par les evals de ses skills, pour une tâche : `plan` (écrire le plan de tracking), `audit` ou `fix`. Sans `task`, les trois. Il renvoie, par tâche, `validated`, les modèles recommandés (`recommended`), un `message` pour le développeur et, sauf si le modèle est validé, un conseil (`advice`). Aucun modèle n'est encore validé : chaque modèle reçoit l'avertissement.
-
-Il guide et ne bloque jamais : un skill tourne de la même façon avec n'importe quel modèle. Les instructions du serveur, envoyées à la connexion du client, disent la même chose. La ligne de commande donne la même réponse : `area-core models [<modèle>] [--task <tâche>]`.
-
 ## Protocole
 
 Le serveur parle JSON-RPC 2.0 sur stdio, un message par ligne. Il prend en charge ces versions du protocole MCP : `2025-11-25`, `2025-06-18`, `2025-03-26` et `2024-11-05`. Il n'a aucune dépendance au-delà d'area-core lui-même.

@@ -11,18 +11,11 @@ version as the notes of its GitHub release, and publishes no version that has no
 ### Added
 
 - **An audit's score is indicative, and names the model that wrote it.** The inventory gets `agent.model`, the id
-  of the coding agent's model, which the `area-audit` skill fills (the skeleton leaves it `null`). With
-  `--inventory`, `score` carries it into the diagnostic's new `agent` block, with whether area-core validated that
-  model for audits and the models it validated. `score` and the report call the score indicative, name the model,
-  and warn when it is not validated (« Score indicatif » in French). `score` without an inventory stays
-  deterministic, with no such mention. A diagnostic written before is shown as indicative too, its model not named.
-- **The models validated for each task**, `plan`, `audit` and `fix`: `area-core models [<model>] [--task <task>]`
-  and the MCP tool `check_model` say which ones, and whether the agent's model is one. A model enters the list only
-  when the evals of the skills justify it: none does yet, so every model gets the warning. The list guides and never
-  blocks.
-- **The skills name their model**: `area-plan`, `area-audit` and `area-fix` check it before they start, tell the
-  owner the models recommended for their task and the warning, then go on. The MCP server's instructions say the
-  same.
+  of the coding agent's model, which the `area-audit` skill fills with its own id and never guesses (the skeleton
+  leaves it `null`). With `--inventory`, `score` carries it into the diagnostic's new `agent` block. `score` and
+  the report call the score indicative and name the model (« Score indicatif » in French). `score` without an
+  inventory stays deterministic, with no such mention. A diagnostic written before is shown as indicative too, its
+  model not named.
 
 ### Changed
 

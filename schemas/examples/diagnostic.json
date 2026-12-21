@@ -15,9 +15,7 @@
     "branch": "main"
   },
   "agent": {
-    "model": "example-model-1",
-    "validated": false,
-    "recommended": []
+    "model": "example-model-1"
   },
   "foundations": [
     {

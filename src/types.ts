@@ -215,12 +215,8 @@ export interface Diagnostic {
   basis: 'catalog' | 'inventory';
   unchecked: ('plan' | 'mechanics' | 'foundations' | 'surfaces' | 'semantics')[];
   inventory?: { version: string; commit: string; branch?: string };
-  /**
-   * With an inventory: the model of the agent that wrote it, and whether area-core validated that
-   * model for audits (`recommended`: the models it validated, at the time of the score). The score is
-   * then indicative, whatever the model.
-   */
-  agent?: { model: string | null; validated: boolean; recommended: string[] };
+  /** With an inventory: the model of the agent that wrote it (null: not named). The score is then indicative. */
+  agent?: { model: string | null };
   summary?: string;
   foundations: { id: FoundationId; verdict: 'met' | 'incomplete' | 'missing' | 'unchecked'; findings: string[]; evidence?: Location[] }[];
   score: { mvt: { correct: number; expected: number }; pillars: Record<Pillar, PillarScore> };

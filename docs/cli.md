@@ -183,7 +183,6 @@ AREA 0.4.1 score · basis: inventory
 
 Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: example-model-1).
 area-core computes the verdicts without a model; what the agent read in the code decides them.
-! area-core has validated no model for the audit task yet: the evals of its skills are not in place, so example-model-1 is not validated either.
 
 Minimum Viable Tracking: 4/10 expected events correct
 
@@ -286,27 +285,12 @@ Renders a diagnostic as one self-contained HTML page, to open from disk in any b
 - **Your events against AREA:** every event of the catalog, grouped by status (AREA, mapped, proposed, the app's own, to rename or map), with the AREA event it fills. It ends with "Still missing": the expected AREA events no event of the app fills, with the proposed mapping when there is one.
 - **With a projection:** a banner says the mapping is a proposal the owner validates. The pillar cards show each verdict "today → with the proposed mapping", Minimum Viable Tracking gets a line with the mapping, and the table of KPIs gets a column for it.
 - **With an extracted catalog:** a banner says `area-core catalog` wrote it, and counts what it could not read.
-- **With an inventory:** a banner says the score is indicative (« Score indicatif » in French) and names the agent's model, also given in the header line; a second one warns when area-core did not validate that model for audits. A diagnostic written before 0.7.0 is indicative too, its model "not named". Without an inventory, the page has neither.
+- **With an inventory:** a banner says the score is indicative (« Score indicatif » in French) and names the agent's model, also given in the header line. A diagnostic written before 0.7.0 is indicative too, its model "not named". Without an inventory, the page has neither.
 - **How it is built:** inline CSS, light and dark, no script, no external resource. Every text of the diagnostic is escaped.
 - **Its inputs:** the diagnostic is validated against its schema first. The inventory (`--inventory`, default `.area/audit/inventory.json` when it exists) gives the divergences and the app's name.
 - **The language:** `--lang` sets the language of the page, `en` or `fr`: its labels, and every reason and finding area-core writes. The texts of others (the audit, the owner, AREA's validator) are shown as written.
 
 The page is never edited by hand: change the diagnostic and render it again.
-
-## `models`
-
-```bash
-npx area-core models                          # the models validated for each task
-npx area-core models my-model-id --task audit # and whether this one is
-```
-
-```
-$ npx area-core models my-model-id --task audit
-audit  validated: none yet
-       ! area-core has validated no model for the audit task yet: the evals of its skills are not in place, so my-model-id is not validated either. Nothing stops the skill: read its score as indicative. Use the most capable model your agent offers.
-```
-
-The models area-core recommends for each task of its skills: `plan`, `audit`, `fix`. A model enters the list only when the evals of the skills justify it: none does yet. The skills run it, or the MCP tool `check_model`, before they start, and tell the developer. It always exits `0`: the list guides, it never blocks. `--json` gives the same as `check_model`.
 
 ## `mcp`
 

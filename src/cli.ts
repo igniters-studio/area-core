@@ -19,8 +19,6 @@ import { groupFindings } from './findings.ts';
 import { inventorySkeleton } from './inventory.ts';
 import { mapCatalog, type Mapping } from './mapping.ts';
 import { say } from './messages.ts';
-import { MODEL_TASKS, modelStatus, statusAmong } from './models.ts';
-import type { ModelTask } from './models.ts';
 import { serve } from './mcp.ts';
 import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, LEGACY_DRAFT_FILE, loadProject, readDocument } from './project.ts';
 import type { Project } from './project.ts';
@@ -45,7 +43,6 @@ Usage:
   area-core scan                                Read the code: stack, screens, SDK imports, manual screen views
   area-core scan --changed                      Changed screens that add interaction without tracking
   area-core report                              Render the diagnostic as a self-contained HTML page
-  area-core models [<model>]                    The models validated for each task, and whether <model> is
   area-core mcp                                 Serve the AREA registry over MCP (stdio, read-only)
 
 Options:
@@ -64,7 +61,6 @@ Options:
   --diagnostic <file>   report: the diagnostic to render (default .area/audit/diagnostic.json)
   --lang <en|fr>        report: the language of the page (default en)
   --schema <name>       validate: ${SCHEMA_NAMES.join(', ')}
-  --task <task>         models: ${MODEL_TASKS.join(', ')} (default: all three)
   --force               scan --inventory: overwrite an existing file
   --hook                scan --changed: output for a Claude Code Stop hook, never fails
   --json                Machine-readable output
@@ -170,16 +166,11 @@ function readInventory(root: string, file: string): Inventory {
 
 const VERDICT_LABEL = { measurable: 'measurable', partial: 'partial', not_measurable: 'not measurable', not_applicable: 'not applicable' } as const;
 
-/**
- * A score from an audit's inventory is indicative: a coding agent wrote the inventory. Said with the
- * agent's model, and a warning when area-core did not validate that model for audits.
- */
+/** A score from an audit's inventory is indicative: a coding agent wrote the inventory. Said with its model. */
 function printIndicative(d: Diagnostic) {
   if (d.basis !== 'inventory') return;
-  const status = statusAmong(d.agent?.model, 'audit', d.agent?.recommended ?? []);
-  console.log(`Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: ${status.model ?? 'not named'}).`);
-  console.log(`area-core computes the verdicts without a model; what the agent read in the code decides them.`);
-  console.log(`${status.validated ? '✔' : ICON.warning} ${status.message}\n`);
+  console.log(`Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: ${d.agent?.model ?? 'not named'}).`);
+  console.log(`area-core computes the verdicts without a model; what the agent read in the code decides them.\n`);
 }
 
 function printScore(d: Diagnostic) {
@@ -241,23 +232,6 @@ function scoreCommand(args: { root: string; catalog?: string; inventory?: string
     printScore(diagnostic);
     if (args.out) console.log(`\nDiagnostic written to ${args.out}`);
   }
-  return 0;
-}
-
-/** `models`: what area-core recommends for each task, and what it says of a model. Never fails on a model. */
-function modelsCommand(args: { model?: string; task?: string; json: boolean }) {
-  if (args.task !== undefined && !(MODEL_TASKS as readonly string[]).includes(args.task)) throw new UsageError(`unknown task "${args.task}": ${MODEL_TASKS.join(', ')}`);
-  const tasks = args.task ? [args.task as ModelTask] : [...MODEL_TASKS];
-  const statuses = tasks.map((task) => modelStatus(args.model, task));
-  if (args.json) {
-    console.log(JSON.stringify({ model: args.model?.trim() || null, tasks: statuses }, null, 2));
-    return 0;
-  }
-  for (const s of statuses) {
-    console.log(`${s.task.padEnd(6)} validated: ${s.recommended.join(', ') || 'none yet'}`);
-    if (args.model !== undefined) console.log(`       ${s.validated ? '✔' : ICON.warning} ${s.message}${s.advice ? ` ${s.advice}` : ''}`);
-  }
-  if (args.model === undefined) console.log('\nPass your model id to know whether it is validated: area-core models <model>. The list guides, it never blocks.');
   return 0;
 }
 
@@ -473,7 +447,6 @@ export async function main(argv: string[]): Promise<number> {
       diagnostic: { type: 'string' },
       lang: { type: 'string' },
       schema: { type: 'string' },
-      task: { type: 'string' },
       sink: { type: 'string', multiple: true },
       check: { type: 'boolean', default: false },
       'plan-optional': { type: 'boolean', default: false },
@@ -519,8 +492,6 @@ export async function main(argv: string[]): Promise<number> {
       return scanCommand({ root, changed: values.changed, hook: values.hook, inventory: values.inventory, force: values.force, catalog: values.catalog, json: values.json });
     case 'report':
       return reportCommand({ root, diagnostic: values.diagnostic, inventory: values.inventory, out: values.out, lang: values.lang });
-    case 'models':
-      return modelsCommand({ model: rest[0], task: values.task, json: values.json });
     case 'mcp':
       await serve();
       return 0;

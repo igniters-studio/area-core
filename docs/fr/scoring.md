@@ -98,10 +98,9 @@ Un event mappé est jugé comme tout event legacy. Un event mappé vers `core_ac
 Les règles ci-dessus tournent sans modèle, à partir de fichiers. Sans inventaire, elles ne lisent que le catalogue et le plan : le score est déterministe, et rien de plus n'est dit. Avec un inventaire, elles lisent aussi ce qu'un agent de code a vu dans le code : les surfaces, la sémantique, les Fondations. Leurs verdicts dépendent alors de cette lecture, et le score est **indicatif**, quel que soit le modèle :
 
 - le bloc `agent` du diagnostic nomme le modèle que nomme l'inventaire (`agent.model`), ou `null` ;
-- il dit si area-core a validé ce modèle pour l'audit, et quels modèles il a validés ;
-- `score` et la page présentent le score comme indicatif, nomment le modèle et préviennent quand il n'est pas validé.
+- `score` et la page présentent le score comme indicatif, et nomment le modèle.
 
-Un modèle n'entre dans la liste que quand les evals des skills le justifient. Aucun ne l'est encore : chaque audit reçoit l'avertissement. La liste ne change jamais un verdict.
+Le modèle ne change jamais un verdict.
 
 ## Ce que veut dire `unchecked`
 

@@ -16,8 +16,6 @@ export { mapCatalog } from './mapping.ts';
 export { toFrench } from './messages.ts';
 export type { Fill, Mapping, MappedParam } from './mapping.ts';
 export { handle as handleMcpMessage, serve as serveMcp } from './mcp.ts';
-export { MODEL_TASKS, modelStatus, recommendedModels, statusAmong, VALIDATED_MODELS } from './models.ts';
-export type { ModelStatus, ModelTask, ValidatedModel } from './models.ts';
 export { expectations, mechanicStates } from './mvt.ts';
 export type { Expectation, MechanicSignal, MechanicState } from './mvt.ts';
 export { checkEventName, checkPropertyName, checkValue } from './naming.ts';

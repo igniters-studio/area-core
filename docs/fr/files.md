@@ -153,7 +153,7 @@ L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit l
 `score` écrit :
 
 - `basis` et `unchecked` ;
-- `agent`, avec un inventaire : le modèle qui l'a écrit, si area-core a validé ce modèle pour l'audit (`validated`), et les modèles qu'il a validés (`recommended`, vide tant qu'aucune eval n'en valide un). Le score est alors indicatif, quel que soit le modèle ;
+- `agent`, avec un inventaire : le modèle qui l'a écrit. Le score est alors indicatif, quel que soit le modèle ;
 - le verdict de chaque Fondation ;
 - le score : le ratio du Minimum Viable Tracking, et le KPI de référence de chaque pilier avec son verdict et ses décomptes ;
 - les mécaniques, présentes, absentes ou non connues (`null`), avec la source de chaque réponse ;

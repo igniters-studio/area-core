@@ -93,7 +93,7 @@ It writes two files, and renders the second as a page:
 - `.area/audit/diagnostic.json`: the verdicts, the score, an ordered action plan, answers to the questions in `context.yaml`, and the audit's notes;
 - `.area/audit/report.html`: the same, as a self-contained page to open in a browser (`area-core report`).
 
-Its score is indicative: it starts from what your agent read in the code. The page says so, names the agent's model, and warns while area-core has validated no model for audits, which is the case until the evals of its skills are in place.
+Its score is indicative: it starts from what your agent read in the code. The page says so, and names the agent's model.
 
 It never changes the app's code.
 

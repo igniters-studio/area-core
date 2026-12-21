@@ -93,7 +93,7 @@ Il écrit deux fichiers, et rend le second sous forme de page :
 - `.area/audit/diagnostic.json` : les verdicts, le score, un plan d'action ordonné, les réponses aux questions de `context.yaml`, et les notes de l'audit ;
 - `.area/audit/report.html` : la même chose, en une page autonome à ouvrir dans un navigateur (`area-core report`).
 
-Son score est indicatif : il part de ce que votre agent a lu dans le code. La page le dit, nomme le modèle de l'agent, et prévient tant qu'area-core n'a validé aucun modèle pour l'audit, ce qui est le cas jusqu'à ce que les evals de ses skills soient en place.
+Son score est indicatif : il part de ce que votre agent a lu dans le code. La page le dit, et nomme le modèle de l'agent.
 
 Il ne modifie jamais le code de l'app.
 
