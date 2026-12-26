@@ -73,7 +73,7 @@
     },
     "mechanics": {
       "type": "object",
-      "description": "Each AREA mechanic, present or not. A present mechanic makes its events required.",
+      "description": "Each AREA mechanic, present or not in the app: a fact, never a choice. A present mechanic makes its events required.",
       "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
       "additionalProperties": {
         "type": "object",
@@ -81,13 +81,16 @@
         "required": ["present"],
         "properties": {
           "present": { "type": "boolean" },
+          "followed": { "type": "boolean", "description": "features only. false: the app has features beyond its core action, and its owner chose not to follow their adoption. feature_used leaves the score; note says who decided, when and why. Default: true." },
           "note": { "type": "string" },
           "skip": {
             "type": "object",
             "description": "Events of a present mechanic whose condition does not hold, each with why (onboarding_step_completed for a one-step onboarding).",
             "additionalProperties": { "type": "string", "minLength": 1 }
           }
-        }
+        },
+        "if": { "properties": { "followed": { "const": false } }, "required": ["followed"] },
+        "then": { "required": ["note"], "properties": { "present": { "const": true }, "note": { "type": "string", "minLength": 1 } } }
       }
     },
     "closed_lists": {

@@ -135,13 +135,22 @@
       "properties": {
         "by_owner": {
           "type": "boolean",
-          "description": "false: proposed by the audit, read as hypotheses."
+          "description": "true only when the owner reviewed everything context.yaml, plan.yaml and legacy.yaml hold. false: what validated does not list is read as hypotheses."
         },
         "date": {
           "type": "string",
           "format": "date"
+        },
+        "validated": {
+          "$ref": "#/definitions/parts",
+          "description": "The parts the owner reviewed and approved, each shown to them in full."
+        },
+        "not_reviewed": {
+          "$ref": "#/definitions/parts",
+          "description": "The parts written that the owner has not reviewed, such as the questions of the app's own events."
         }
-      }
+      },
+      "description": "What the owner validated. Everything written and not validated is a hypothesis."
     },
     "sources": {
       "type": "array",
@@ -162,6 +171,66 @@
             "pattern": "^[0-9a-f]{64}$"
           }
         }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "version": {
+        "type": "string",
+        "not": {
+          "pattern": "^0\\.[0-5]\\."
+        }
+      },
+      "validation": {
+        "type": "object",
+        "properties": {
+          "by_owner": {
+            "const": true
+          }
+        },
+        "required": [
+          "by_owner"
+        ]
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "validation": {
+        "type": "object",
+        "required": [
+          "date",
+          "validated"
+        ],
+        "properties": {
+          "not_reviewed": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "parts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "app",
+          "business_model",
+          "objectives",
+          "questions",
+          "goals",
+          "core_action",
+          "aha_moment",
+          "windows",
+          "mechanics",
+          "closed_lists",
+          "app_events",
+          "legacy"
+        ]
       }
     }
   }

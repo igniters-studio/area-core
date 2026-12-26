@@ -23,7 +23,7 @@ test('score writes a valid diagnostic and exits 0', () => {
   const out = join(mkdtempSync(join(tmpdir(), 'area-core-cli-')), 'diagnostic.json');
   const run = cli('score', '--root', RUNLOG, '--inventory', join(ROOT, 'schemas/examples/inventory.json'), '--out', out);
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /Minimum Viable Tracking: 4\/10/);
+  assert.match(run.stdout, /Minimum Viable Tracking: 4\/10 expected events correct \(\d+ missing, \d+ incomplete, \d+ with a coverage gap, \d+ wrong\)/);
   assert.deepEqual(validateAgainst('diagnostic', JSON.parse(readFileSync(out, 'utf8'))), []);
 });
 
@@ -102,4 +102,22 @@ test('scan --changed --hook never fails and stays silent outside a change', () =
 
 test('--version names area-core and AREA', () => {
   assert.match(cli('--version').stdout, /^area-core \d+\.\d+\.\d+ \(AREA 0\.4\.1\)/);
+});
+
+test('report prints the numbered action plan', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'area-core-cli-')), 'report.html');
+  const run = cli('report', '--root', RUNLOG, '--diagnostic', join(ROOT, 'schemas/examples/diagnostic.json'), '--out', out);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /Action plan, 4 item\(s\):\n  A1  .+\n  A2  .+\n  A3  .+\n  A4  .+\nTo apply one, in Claude Code: "Fix A1 of the audit"/);
+});
+
+test('validate: by_owner is true only when nothing is left to review', () => {
+  const context = { version: '0.6.0', app: { name: 'Runlog', platform: 'both' }, sources: [] };
+  const issues = (validation: object, version = '0.6.0') => validateAgainst('context', { ...context, version, validation });
+  assert.deepEqual(issues({ by_owner: false }), []);
+  assert.deepEqual(issues({ by_owner: false, date: '2026-12-26', validated: ['core_action'], not_reviewed: ['app_events'] }), []);
+  assert.deepEqual(issues({ by_owner: true, date: '2026-12-26', validated: ['core_action', 'app_events'] }), []);
+  assert.equal(issues({ by_owner: true, date: '2026-12-26', validated: ['core_action'], not_reviewed: ['app_events'] }).length, 1);
+  assert.equal(issues({ by_owner: true, date: '2026-12-26' }).length, 1, 'it says what was validated');
+  assert.deepEqual(issues({ by_owner: true, date: '2026-12-26' }, '0.5.0'), [], 'an older file stays valid');
 });

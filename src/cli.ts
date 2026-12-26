@@ -15,6 +15,7 @@ import { checkNames } from './check-names.ts';
 import { checkPlan } from './check-plan.ts';
 import { alignmentFindings } from './alignment.ts';
 import { checkLegacyClosure } from './closure.ts';
+import { mvtGaps, numberedActions } from './diagnostic.ts';
 import { groupFindings } from './findings.ts';
 import { inventorySkeleton } from './inventory.ts';
 import { mapCatalog, type Mapping } from './mapping.ts';
@@ -165,6 +166,7 @@ function readInventory(root: string, file: string): Inventory {
 }
 
 const VERDICT_LABEL = { measurable: 'measurable', partial: 'partial', not_measurable: 'not measurable', not_applicable: 'not applicable' } as const;
+const EVENT_LABEL = { missing: 'missing', incomplete: 'incomplete', coverage_gap: 'with a coverage gap', wrong: 'wrong' } as const;
 
 /** A score from an audit's inventory is indicative: a coding agent wrote the inventory. Said with its model. */
 function printIndicative(d: Diagnostic) {
@@ -176,7 +178,8 @@ function printIndicative(d: Diagnostic) {
 function printScore(d: Diagnostic) {
   console.log(`AREA ${d.area_version} score · basis: ${d.basis}${d.unchecked.length ? ` · unchecked: ${d.unchecked.join(', ')}` : ''}\n`);
   printIndicative(d);
-  console.log(`Minimum Viable Tracking: ${d.score.mvt.correct}/${d.score.mvt.expected} expected events correct\n`);
+  const gaps = mvtGaps(d.events).map((g) => `${g.count} ${EVENT_LABEL[g.verdict]}`);
+  console.log(`Minimum Viable Tracking: ${d.score.mvt.correct}/${d.score.mvt.expected} expected events correct${gaps.length ? ` (${gaps.join(', ')})` : ''}\n`);
   for (const pillar of ['activation', 'retention', 'engagement', 'advocacy'] as const) {
     const p = d.score.pillars[pillar];
     const name = registry.pillars.pillars.find((x) => x.id === pillar)!.name;
@@ -185,10 +188,10 @@ function printScore(d: Diagnostic) {
   const unknown = d.mechanics.filter((m) => m.present === null).map((m) => m.id);
   if (unknown.length) console.log(`\nMechanics not known: ${unknown.join(', ')}\n  Their events are left out of the score. Say in .area/plan.yaml whether the app has them.`);
   console.log(`\nFoundations: ${d.foundations.map((f) => `${f.id.replace('_', ' ')} ${f.verdict}`).join(' · ')}`);
-  const gaps = d.events.filter((e) => !['correct', 'not_applicable'].includes(e.verdict));
-  if (gaps.length) {
+  const toFix = d.events.filter((e) => !['correct', 'not_applicable'].includes(e.verdict));
+  if (toFix.length) {
     console.log('\nEvents to fix:');
-    for (const e of gaps) console.log(`  ${e.event}${e.app_event && e.app_event !== e.event ? ` (as ${e.app_event})` : ''}: ${e.verdict.replace('_', ' ')}, ${e.reason}`);
+    for (const e of toFix) console.log(`  ${e.event}${e.app_event && e.app_event !== e.event ? ` (as ${e.app_event})` : ''}: ${e.verdict.replace('_', ' ')}, ${e.reason}`);
   }
   const weak = d.kpis.filter((k) => k.verdict === 'partial' || k.verdict === 'not_measurable');
   if (weak.length) {
@@ -290,10 +293,17 @@ function reportCommand(args: { root: string; diagnostic?: string; inventory?: st
   const inventoryFile = args.inventory ?? join(args.root, INVENTORY_FILE);
   const inventory = args.inventory || existsSync(inventoryFile) ? readInventory(args.root, inventoryFile) : undefined;
   const appName = inventory?.app.name ?? loadProject(args.root).context?.app.name ?? appNameOf(args.root);
-  const html = renderReport(data as Diagnostic, { lang, appName, inventory, version: VERSION });
+  const diagnostic = data as Diagnostic;
+  const html = renderReport(diagnostic, { lang, appName, inventory, version: VERSION });
   const out = args.out ?? join(args.root, '.area/audit/report.html');
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, html);
+  const actions = numberedActions(diagnostic);
+  if (actions.length) {
+    const width = Math.max(...actions.map((a) => a.number.length));
+    console.log(`Action plan, ${actions.length} item(s):\n${actions.map(({ number, action }) => `  ${number.padEnd(width)}  ${action.title}`).join('\n')}`);
+    console.log(`To apply one, in Claude Code: "Fix ${actions[0]!.number} of the audit" (the area-fix skill).\n`);
+  }
   console.log(`Report written to ${out}`);
   return 0;
 }

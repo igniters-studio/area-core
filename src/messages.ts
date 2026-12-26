@@ -60,6 +60,10 @@ export const MESSAGES = {
   },
   consent_unknown: { en: 'not known whether consent is required: only the plan can say', fr: 'on ne sait pas si le consentement est requis : seul le plan peut le dire' },
   skipped: { en: 'skipped in the plan: {why}', fr: 'écarté dans le plan : {why}' },
+  not_followed: {
+    en: 'the app has the {mechanic} mechanic, and its owner chose not to follow it: {why}',
+    fr: "l'app a la mécanique « {mechanic|try} », et son propriétaire a choisi de ne pas la suivre : {why}",
+  },
   not_expected: { en: 'not expected', fr: 'non attendu' },
   core_not_sent: { en: 'a core event the app does not send', fr: "un event du socle que l'app n'envoie pas" },
   mechanic_not_sent: { en: 'required by the {mechanic} mechanic, not sent', fr: 'exigé par la mécanique {mechanic}, non envoyé' },
@@ -175,8 +179,25 @@ export const MESSAGES = {
   },
   why_core: { en: 'a core event', fr: 'un event du socle' },
   why_mechanic: { en: 'required by the {id} mechanic', fr: 'exigé par la mécanique {id}' },
-  absent_but_sent: { en: '{event} is sent, but {reason}: one of the two is wrong', fr: "{event} est envoyé, mais {reason|tr} : l'un des deux est faux" },
+  invalid_followed: {
+    en: 'the plan sets followed: false on {id}: only {only} can be present and not followed. A mechanic the app has is owed its events',
+    fr: 'le plan met followed: false sur {id} : seule {only} peut être présente et non suivie. Une mécanique que l\'app contient doit ses events',
+  },
+  // Before 0.8.0.
+  absent_but_sent_before: { en: '{event} is sent, but {reason}: one of the two is wrong', fr: "{event} est envoyé, mais {reason|tr} : l'un des deux est faux" },
+  absent_but_sent: {
+    en: '{event} is sent, but the plan says the app has no {id} mechanic. If the app has it, set present: true in the plan; otherwise remove the event. Its properties are not checked until then.',
+    fr: "{event} est envoyé, mais le plan dit que l'app n'a pas la mécanique {id}. Si l'app l'a, mettez present: true dans le plan ; sinon, retirez l'event. Ses propriétés ne sont pas contrôlées d'ici là.",
+  },
+  unfollowed_but_sent: {
+    en: '{event} is sent, but the plan says the app does not follow its {id} mechanic. Remove followed: false from the plan, or remove the event. Its properties are not checked until then.',
+    fr: "{event} est envoyé, mais le plan dit que l'app ne suit pas sa mécanique {id}. Retirez followed: false du plan, ou retirez l'event. Ses propriétés ne sont pas contrôlées d'ici là.",
+  },
   app_event_undocumented: { en: "{event} is the app's own event, and the plan writes no question it answers", fr: "{event} est un event propre à l'app, et le plan n'écrit aucune question à laquelle il répond" },
+  app_event_undocumented_group: {
+    en: "{count} of the app's own events have no question written in the plan. Write the question each one answers, or remove the event:",
+    fr: "{count} events propres à l'app n'ont aucune question écrite dans le plan. Écrivez la question à laquelle chacun répond, ou retirez l'event :",
+  },
   app_event_not_sent: { en: 'the plan lists {event}, which the catalog does not define', fr: 'le plan liste {event}, que le catalogue ne définit pas' },
 
   // The legacy list: mapping, draft, closure.

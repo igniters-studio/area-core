@@ -332,7 +332,7 @@ export function score(input: ScoreInput): Diagnostic {
     ...(inv ? { agent: agentOf(inv) } : {}),
     foundations: found,
     score: today.score,
-    mechanics: states.map((s) => ({ id: s.id, ...(s.pillar ? { pillar: s.pillar } : {}), present: s.present, source: s.source, ...(s.evidence?.length ? { evidence: [...s.evidence] } : {}) })),
+    mechanics: states.map((s) => ({ id: s.id, ...(s.pillar ? { pillar: s.pillar } : {}), present: s.present, ...(s.unfollowed === undefined ? {} : { followed: false as const }), source: s.source, ...(s.evidence?.length ? { evidence: [...s.evidence] } : {}) })),
     events,
     kpis,
     app_events: input.named

@@ -177,7 +177,7 @@
             "correct",
             "expected"
           ],
-          "description": "Minimum Viable Tracking: the expected events (core, Foundations, present mechanics) that are correct.",
+          "description": "Minimum Viable Tracking: the expected events (core, Foundations, present mechanics) that are correct. The others are in events, each with its verdict.",
           "properties": {
             "correct": {
               "type": "integer",
@@ -239,6 +239,10 @@
               "null"
             ],
             "description": "null: not known. Its events are left out of the score, and mechanics is listed in unchecked."
+          },
+          "followed": {
+            "const": false,
+            "description": "The app has the mechanic, and its owner chose not to follow it (the plan's followed: false): its events are left out of the score."
           },
           "source": {
             "enum": [
@@ -622,7 +626,8 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "Its number: A1, A2… From one audit to the next an action still to do keeps its number, a new one takes the next number never used. rank gives the order. A diagnostic of a schema before 0.6.0 may hold any string."
           },
           "rank": {
             "type": "integer",
@@ -650,7 +655,7 @@
             "items": {
               "type": "string"
             },
-            "description": "KPIs whose verdict this fix improves."
+            "description": "KPIs whose verdict this fix improves: partial or not_measurable ones only."
           },
           "problem": {
             "type": "string"
@@ -738,6 +743,32 @@
           "text": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "version": {
+        "type": "string",
+        "not": {
+          "pattern": "^0\\.[0-5]\\."
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "action_plan": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^A[1-9]\\d*$"
+            }
           }
         }
       }

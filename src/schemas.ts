@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 import type { ErrorObject, ValidateFunction } from 'ajv';
 
+import { diagnosticIssues } from './diagnostic.ts';
+import type { Diagnostic } from './types.ts';
+
 // ajv and ajv-formats are CommonJS: createRequire keeps their default export without interop flags.
 const require = createRequire(import.meta.url);
 const Ajv = require('ajv') as typeof import('ajv').default;
@@ -17,7 +20,7 @@ export const SCHEMA_NAMES = ['catalog', 'plan', 'context', 'inventory', 'diagnos
 export type SchemaName = (typeof SCHEMA_NAMES)[number];
 
 /** The version of the plan, context, inventory and diagnostic schemas this package writes and reads. */
-export const SCHEMA_VERSION = '0.5.0';
+export const SCHEMA_VERSION = '0.6.0';
 
 export const SCHEMAS_DIR = fileURLToPath(new URL('../schemas/', import.meta.url));
 
@@ -48,7 +51,8 @@ function describe(error: ErrorObject): string {
 /** Validates a parsed document against one of the schemas. An empty list means it is valid. */
 export function validateAgainst(name: SchemaName, data: unknown): string[] {
   const validate = validator(name);
-  return validate(data) ? [] : (validate.errors ?? []).map(describe);
+  if (!validate(data)) return (validate.errors ?? []).filter((e) => e.keyword !== 'if').map(describe);
+  return name === 'diagnostic' ? diagnosticIssues(data as Diagnostic) : [];
 }
 
 /** The schema a file follows, from its name: plan.yaml, inventory.json, diagnostic.json… */
