@@ -7,7 +7,8 @@ description: Turns AREA Framework recommendations into tracking code in a React 
 
 Turns what AREA recommends into code, in one of two modes:
 
-- **Mode A, fix a gap.** Input: an `action_plan` item of `.area/audit/diagnostic.json`, an AREA
+- **Mode A, fix a gap.** Input: an `action_plan` item of `.area/audit/diagnostic.json`, most often by
+  its number ("Fix A4 of the audit"), an AREA
   event the diagnostic marks missing, incomplete or with a coverage gap, or a KPI whose verdict is
   `partial` or `not_measurable`.
 - **Mode B, instrument a feature.** Input: a feature that was just built, a diff, or the screens
@@ -95,6 +96,11 @@ the report.
 ## Mode A: fix a gap from the diagnostic
 
 1. **Find what the input refers to in `diagnostic.json`.**
+   - A number (`A4`, "A4 of the audit"): the `action_plan` item whose `id` is that number. Repeat its
+     title before starting, so the owner sees it is the right one. When no item has it, list the
+     numbers and titles there are, and ask; never take the nearest one. In a diagnostic whose ids are
+     not numbers (written before area-core 0.8.0), `A4` is the fourth item in the order of `rank`, as
+     the page and `npx area-core report` show it.
    - An `action_plan` item: its `events`, `kpis`, `problem`, `fix`, `agent_prompt`. Its `code` is a
      suggestion written by the audit, never applied as is: check it against the rules below.
    - An event: its entry in `events` (`verdict`, `reason`, `missing_properties`,
@@ -272,8 +278,8 @@ End with a tracking diff, short:
 - **Left untracked**: each interaction deliberately left out, with a one-line reason.
 - **Not verified**: the runtime check, a native extension, anything you could not run.
 
-`diagnostic.json` is not edited: list the `action_plan` ids this change addresses, and the next
-audit rewrites it.
+`diagnostic.json` is not edited: list the numbers of the `action_plan` items this change addresses,
+and the next audit rewrites it, keeping the number of each item still to do.
 
 ## When the Stop hook calls
 

@@ -31,6 +31,12 @@ list events' properties or closed lists: read them in the registry (`get_framewo
   (a "Share the app" button that sends the link to the store page), never invent the event, and
   never declare the mechanic present to save the point.
 
+- **Presence is a fact, following is a choice.** `present` says what the app does. The owner's wish to
+  follow it or not never changes `present`. Two mechanics carry a choice in AREA's own definition,
+  and only these two: `navigation`, present when the owner analyzes flows screen by screen, and
+  `features`, whose adoption the owner follows or not (`followed: false`). Everything else the app has
+  is owed its events. What each refusal changes: "Facts and choices" in the skill.
+
 ## Traps that apply to every mechanic
 
 - **An event fires on the outcome, not before it.** The question answered, not the question shown;
@@ -99,8 +105,9 @@ list events' properties or closed lists: read them in the registry (`get_framewo
 
 ## navigation — Navigation (Engagement)
 
-- **Present when** the owner wants to analyze flows screen by screen. No reference KPI needs it:
-  AREA measures activity with `app_opened`. Ask the owner when the code does not settle it.
+- **Present when** the app analyzes its flows screen by screen, which is the owner's choice: every
+  app has screens. No reference KPI needs it: AREA measures activity with `app_opened`. Ask the owner
+  when the code does not settle it, and when they decline, say in the `note` that it is a choice.
 - **Signals:** screen views already sent (`npx area-core scan` lists the ones written by hand), a
   navigation-state listener in the root layout.
 - **Closed list:** `screen_name`, from the screens the app declares (`scan` lists the Expo Router
@@ -112,8 +119,13 @@ list events' properties or closed lists: read them in the registry (`get_framewo
 
 ## features — Features beyond the core action (Engagement)
 
-- **Present when** the app has features distinct from its core action whose adoption is worth
-  following: an export, a planner, a search, a goal setting.
+- **Present when** the app has features distinct from its core action: an export, a planner, a
+  search, a goal setting. The code says so, not the owner.
+- **Followed or not** is the owner's choice. Propose the features worth following, with one reason
+  each, and "none of them" as an answer. If they follow none, write `present: true`,
+  `followed: false` and a `note` (who, when, why): `feature_used` leaves the score, and
+  `feature_adoption_rate` is not applicable. Never `present: false`: that would say the app has no
+  such feature. If a goal or an objective names one of these features, say that nothing will measure it.
 - **Signals:** the product's feature list in the sources, then the functions that run each
   feature in the code.
 - **Closed list:** `feature_name`, the features the owner wants to follow, validated with them.

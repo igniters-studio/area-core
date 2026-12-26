@@ -16,7 +16,7 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
     └── report.html      the diagnostic as a page                area-core report
 ```
 
-The schemas of area-core's own files are versioned with the package (`0.5.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 to 0.4 stay valid: what 0.5.0 adds, the model of the agent that wrote the inventory, is optional. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
+The schemas of area-core's own files are versioned with the package (`0.6.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 to 0.5 stay valid: the stricter rules of 0.6.0 (the numbers of the action plan, what `validation` records) apply only to files that name it. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
 
 ## `plan.yaml`
 
@@ -31,7 +31,7 @@ The schemas of area-core's own files are versioned with the package (`0.5.0` tod
 | `core_action` | Its description and the closed list of `core_action_type`. Required. |
 | `aha_moment` | Its description, its `aha_version` and the history of earlier definitions. Required. |
 | `windows` | The activation window and the recommendation window (`recommendation_days`, 30 by default), in days, the period of core usage and of advocacy, the retention reading points, the power user threshold. |
-| `mechanics` | Each of AREA's mechanics, `present: true` or `false`. `skip` names a conditional event that does not apply, with why: `onboarding_step_completed` for a one-step onboarding, for example. Required. |
+| `mechanics` | Each of AREA's mechanics, `present: true` or `false`: a fact about the app. `followed: false`, on `features` only and with a `note`, is the owner's choice not to follow the features the app has: `feature_used` leaves the score. `skip` names a conditional event that does not apply, with why: `onboarding_step_completed` for a one-step onboarding, for example. Required. |
 | `closed_lists` | The app's own lists for AREA's app-defined properties: `feature_name`, `screen_name`, `step_name`, `content_type`, `user_plan`. |
 | `app_events` | The app's own events, each with the `question` it answers and, optionally, its `kpi`. |
 | `setup_changes` | Dated changes that affect a KPI, such as where the app offers to share it, or how often the satisfaction question is asked. |
@@ -43,7 +43,10 @@ The schemas of area-core's own files are versioned with the package (`0.5.0` tod
 - **`app`:** the app's name, platform, sector and persona, plus `frequency` (daily, weekly or occasional), which sets the default windows.
 - **`business_model`:** a summary, the values of `user_plan` (`paid_tiers`) and whether there is a trial.
 - **`objectives` and `questions`:** the owner's own. The diagnostic answers each question.
-- **`validation`:** `by_owner: false` means the content is a proposal, read as hypotheses.
+- **`validation`:** what the owner reviewed, part by part.
+  - `validated` lists the parts they read in full and approved, among `app`, `business_model`, `objectives`, `questions`, `goals`, `core_action`, `aha_moment`, `windows`, `mechanics`, `closed_lists`, `app_events` and `legacy`.
+  - `not_reviewed` lists the parts written without their review, such as the questions of the app's own events.
+  - `by_owner: true` means everything was reviewed: it needs `validated` and `date`, and refuses a `not_reviewed` that is not empty. `by_owner: false` with no `validated` means the content is a proposal, read as hypotheses.
 - **`sources`:** each file the context was distilled from, with its `sha256`. A changed hash calls for a new distillation.
 
 ## `legacy.yaml`
@@ -165,4 +168,4 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 - `projection`, while there is a proposed legacy list: the score and the pillar verdicts it would give, the KPIs it changes, and the expected AREA events still missing with it;
 - every finding of the checks.
 
-The `area-audit` skill adds `summary`, `action_plan`, `questions` and `notes`. `area-core report` renders the whole as `.area/audit/report.html`, with the divergences of the inventory. How each verdict is decided: [scoring.md](scoring.md).
+The `area-audit` skill adds `summary`, `action_plan`, `questions` and `notes`. Each item of the action plan has its number as `id` (`A1`, `A2`…), used once and kept from one audit to the next, and lists in `kpis` only KPIs that are not measurable or partial today. `area-core report` renders the whole as `.area/audit/report.html`, with the divergences of the inventory. How each verdict is decided: [scoring.md](scoring.md).

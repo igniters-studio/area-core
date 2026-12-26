@@ -14,7 +14,9 @@ value in a real plan.
 
 ```yaml
 # The tracking plan: what the app tracks, and why. Read by `area-core check` and `area-core score`.
-version: 0.5.0                # the version of area-core's plan schema, not of the app
+# Validated by the owner on 2026-12-02: core action, aha moment, goals, windows, mechanics, closed lists.
+# Not reviewed by the owner: the questions of app_events.      (the same parts as context.yaml, validation)
+version: 0.6.0                # the version of area-core's plan schema, not of the app
 area_version: 0.4.1           # the AREA version the app follows: the one `area-core --version` names
 catalog: .area/catalog.json   # the event catalog the code generates; omit when it is this default path
 adapter:                      # the only paths allowed to import the analytics SDK
@@ -76,7 +78,9 @@ windows:
 
 # Every mechanic of the registry, present or not (get_framework, section mechanics). The list
 # below is AREA 0.4.1's; if the registry lists another one, the registry wins.
-# - present: true makes the mechanic's events required.
+# - present: a fact, read in the code. true makes the mechanic's events required.
+# - followed: false, on features only, with a note: the app has features and the owner chose not to
+#   follow their adoption. feature_used leaves the score. Never write present: false for a choice.
 # - note: the evidence (a file, an owner's answer). Write one for every absent mechanic too.
 # - skip: only a CONDITIONAL event of a present mechanic whose condition does not hold, with why.
 #   Any other skip is refused by `check plan` (invalid_skip).
@@ -166,7 +170,7 @@ setup_changes:
 
 ```yaml
 # What the code cannot show, distilled from .area/sources/ and the owner's answers.
-version: 0.5.0
+version: 0.6.0
 app:
   name: Seedling
   platform: both              # ios | android | both, from app.json / app.config and the native folders
@@ -187,8 +191,10 @@ questions:                    # what the owner wants to know; each needs a KPI o
   - id: q1
     text: Do gardeners who allow reminders come back more often?
 validation:
-  by_owner: false             # true only once the owner has validated the proposal (core action, aha moment, goals)
-  # date: 2026-12-02          # the day the owner validated it
+  by_owner: false             # true only when the owner reviewed everything these files hold: not_reviewed is then empty
+  date: 2026-12-02            # the day of the owner's last review; omit it, with validated, before any review
+  validated: [app, business_model, objectives, questions, goals, core_action, aha_moment, windows, mechanics, closed_lists]
+  not_reviewed: [app_events]  # written, but not shown to the owner in full: here, the question of each own event
 sources:                      # every file read under .area/sources/, with its sha256 (shasum -a 256)
   - path: .area/sources/prd.md
     sha256: "9f2c4e1a7b3d5f60817a2b4c6d8e0f1325476a8b9c0d1e2f3a4b5c6d7e8f9a0b"   # quoted: a hash could parse as a number

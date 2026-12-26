@@ -170,7 +170,7 @@ test('the total comes with what the rest is made of', () => {
   const gaps = Object.fromEntries(mvtGaps(d.events).map((g) => [g.verdict, g.count]));
   assert.equal(Object.values(gaps).reduce((a, b) => a + b, 0), d.score.mvt.expected - d.score.mvt.correct, 'the breakdown adds up to the total');
   const card = html.slice(html.indexOf('<h2>Minimum Viable Tracking</h2>'), html.indexOf('<h2>Pillars</h2>'));
-  assert.ok(card.includes(`<span class="badge bad">${gaps.missing} missing</span> <span class="small">the app sends nothing for them.</span>`));
+  assert.ok(card.includes(`<span class="badge bad">${gaps.missing} missing</span> <span class="small">nothing is sent.</span>`));
   assert.ok(card.includes(`<span class="badge bad">${gaps.wrong} wrong</span>`));
 });
 

@@ -46,12 +46,16 @@ Les guides existent aussi [en anglais](docs/getting-started.md).
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
 | Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
 
+Le package est `@igniters/area-core` ; `area-core` n'est que sa commande. Sans le package dans l'app, `npx area-core` cherche un package qui n'est pas le nôtre, et répond 404.
+
 **Dans Claude Code**, en plugin. Il apporte les skills, le serveur MCP et un avertissement facultatif :
 
 ```bash
 claude plugin marketplace add igniters-studio/area-core
-claude plugin install area-core@area-core
+claude plugin install area-core@area-core --scope project
 ```
+
+Pour le mettre à jour ensuite : `claude plugin marketplace update area-core`, puis `claude plugin update area-core@area-core`, et relancez Claude Code.
 
 L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modifié qui ajoute une interaction sans aucun appel de tracking. Il ne bloque jamais, et l'option `analytics_guard` du plugin, mise à `false`, le coupe.
 
@@ -82,7 +86,7 @@ Le plan de tracking contient :
 - les mécaniques présentes ;
 - les listes fermées et les events propres à l'app, chacun avec la question à laquelle il répond.
 
-Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.5.0` aujourd'hui ; les fichiers de 0.1 à 0.4 restent valides.
+Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.6.0` aujourd'hui ; les fichiers de 0.1 à 0.5 restent valides.
 
 ### Le catalogue d'events
 
@@ -136,7 +140,7 @@ Codes de sortie :
   - les Fondations (identité, propriétés communes, consentement, données de test séparées), chacune `met`, `incomplete`, `missing` ou `unchecked` ;
   - le verdict de chaque event AREA ;
   - le verdict AREA de chaque KPI (`measurable`, `partial`, `not_measurable`), avec ses raisons ;
-  - le score : la part des events attendus du Minimum Viable Tracking qui sont corrects, et, par pilier, le verdict de son KPI de référence.
+  - le score : la part des events attendus du Minimum Viable Tracking qui sont corrects, avec le nombre de ceux qui sont manquants, incomplets, en couverture partielle ou faux, et, par pilier, le verdict de son KPI de référence.
 
   Un event legacy compte comme l'event AREA qu'il remplit. S'il lui manque une propriété requise, les KPI qui en ont besoin passent en `partial`. Sans inventaire d'audit, le diagnostic dit ce qu'il n'a pas pu contrôler (`unchecked`). Sans plan, il y ajoute les mécaniques que rien ne montre : elles sont non connues, jamais comptées comme absentes. Le score est entièrement public : il n'a pas de partie cachée.
 

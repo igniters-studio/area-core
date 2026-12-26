@@ -6,6 +6,8 @@
 npx area-core <command> [options]
 ```
 
+These commands need the package in the app: `npm i -D -E @igniters/area-core`, or the form of your package manager ([getting-started.md](getting-started.md#1-install)). Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.7.0 <command>`.
+
 The examples below run on Runlog, the fictional app of the test fixture ([`test/fixtures/runlog`](../test/fixtures/runlog)).
 
 ## Common options
@@ -131,7 +133,9 @@ $ npx area-core check plan
 | `closed_list_open_in_code` | warning | The code accepts any value where AREA or the plan closes the list. |
 | `closed_list_undocumented`, `closed_list_differs` | warning | An app-defined list (`feature_name`, `screen_name`…) is missing from the plan, or differs from the code's. |
 | `mechanic_undeclared` | warning | The plan does not say whether the app has a mechanic. |
-| `mechanic_absent_but_sent` | warning | The plan says a mechanic is absent, but its events are sent. |
+| `mechanic_absent_but_sent` | warning | The plan says a mechanic is absent, but one of its events is sent. This is the only finding of that event: its properties and values are not judged as well. |
+| `invalid_followed` | error | The plan writes `followed: false` on a mechanic other than `features`. |
+| `mechanic_unfollowed_but_sent` | warning | The plan says the owner does not follow the app's features, but `feature_used` is sent. |
 | `app_sharing_absent` | warning | The plan says the app does not let users share it. AREA expects it of every app, so `invite_shared` counts as missing in the score. |
 | `app_event_undocumented`, `app_event_not_sent` | warning | An app event has no question in the plan, or the plan lists an event the catalog lacks. |
 | `area_version_differs`, `no_plan` | warning | The plan follows another version of AREA, or there is no plan (`--plan-optional` drops `no_plan`). |
@@ -184,7 +188,7 @@ AREA 0.4.1 score · basis: inventory
 Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: example-model-1).
 area-core computes the verdicts without a model; what the agent read in the code decides them.
 
-Minimum Viable Tracking: 4/10 expected events correct
+Minimum Viable Tracking: 4/10 expected events correct (2 missing, 1 incomplete, 1 with a coverage gap, 2 wrong)
 
 Activation  activation_rate        partial         (0 measurable, 4 partial, 0 not measurable, 1 n/a)
 Retention   core_retention         partial         (0 measurable, 4 partial, 0 not measurable, 0 n/a)
@@ -206,6 +210,8 @@ Events to fix:
 | `--legacy <file>` | A proposed legacy list to project the score with. Default: `.area/legacy.draft.yaml`, while `.area/legacy.yaml` does not exist. |
 | `--out <file>` | Writes the diagnostic as JSON, valid against [`schemas/diagnostic.schema.json`](../schemas/diagnostic.schema.json). |
 
+Next to the total, Minimum Viable Tracking says what the other events are: missing (nothing is sent), incomplete (a required property is missing), coverage gap (not sent from every place the action happens) or wrong (sent at the wrong moment, or with a wrong value). The verdicts do not change: an incomplete event is not counted as correct.
+
 `score` always exits `0`: a low score is a result. The rules behind every verdict are in [scoring.md](scoring.md).
 
 ### The projection
@@ -216,7 +222,7 @@ The `area-audit` skill proposes a mapping of the events the app already sends in
 $ npx area-core score
 AREA 0.4.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
-Minimum Viable Tracking: 1/4 expected events correct
+Minimum Viable Tracking: 1/4 expected events correct (2 missing, 1 incomplete)
 
 Activation  activation_rate        not measurable  (0 measurable, 0 partial, 2 not measurable, 3 n/a)
 Retention   core_retention         not measurable  (0 measurable, 2 partial, 2 not measurable, 0 n/a)
@@ -279,9 +285,21 @@ npx area-core report --lang fr
 npx area-core report --diagnostic other/diagnostic.json --out other/report.html
 ```
 
-Renders a diagnostic as one self-contained HTML page, to open from disk in any browser:
+Renders a diagnostic as one self-contained HTML page, to open from disk in any browser, and prints the action plan with its numbers:
 
-- **What it shows:** the pillars with their reference KPI, verdict and volume; Minimum Viable Tracking; the Foundations; what was not checked; your events against AREA; the events to fix; the KPIs not fully measurable; the action plan, with its code and prompts folded; the owner's questions; the findings; the audit's notes; the divergences of the inventory; the app's own events.
+```
+$ npx area-core report
+Action plan, 4 item(s):
+  A1  Detect the environment at runtime
+  A2  Send workout_saved from the quick-log widget
+  A3  Map ShareTapped to invite_shared
+  A4  Send satisfaction_prompt_answered
+To apply one, in Claude Code: "Fix A1 of the audit" (the area-fix skill).
+```
+
+- **First, the score and what to do:** the summary; Minimum Viable Tracking with its breakdown and what each part means; the pillars with their reference KPI, verdict and volume; what was not checked; the action plan, one numbered line per item, its problem, fix, code and prompt folded; the owner's questions, each with the items that would unlock it.
+- **Then the details, folded:** the events to fix; the KPIs not fully measurable; the Foundations; your events against AREA; the app's own events; the findings; the audit's notes; the divergences of the inventory.
+- **The numbers of the action plan:** `A1`, `A2`…, those of the diagnostic. The `area-fix` skill takes them: "Fix A4 of the audit". A diagnostic written before 0.8.0 may have other ids: its items are then numbered in the order of the plan.
 - **Your events against AREA:** every event of the catalog, grouped by status (AREA, mapped, proposed, the app's own, to rename or map), with the AREA event it fills. It ends with "Still missing": the expected AREA events no event of the app fills, with the proposed mapping when there is one.
 - **With a projection:** a banner says the mapping is a proposal the owner validates. The pillar cards show each verdict "today → with the proposed mapping", Minimum Viable Tracking gets a line with the mapping, and the table of KPIs gets a column for it.
 - **With an extracted catalog:** a banner says `area-core catalog` wrote it, and counts what it could not read.

@@ -627,7 +627,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Its number: A1, A2… From one audit to the next an action still to do keeps its number, a new one takes the next number never used. rank gives the order. A diagnostic of a schema before 0.6.0 may hold any string."
+            "description": "Its number: A1, A2… From one audit to the next an action still to do keeps its number, a new one takes the number after the previous diagnostic's highest. rank gives the order. A diagnostic of a schema before 0.6.0 may hold any string."
           },
           "rank": {
             "type": "integer",

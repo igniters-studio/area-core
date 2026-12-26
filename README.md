@@ -44,12 +44,16 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
 | Run once, without adding it | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
 
+The package is `@igniters/area-core`; `area-core` is only its command. Without the package in the app, `npx area-core` looks for a package that is not ours, and answers 404.
+
 **In Claude Code**, as a plugin. It brings the skills, the MCP server and an optional warning:
 
 ```bash
 claude plugin marketplace add igniters-studio/area-core
-claude plugin install area-core@area-core
+claude plugin install area-core@area-core --scope project
 ```
+
+To update it later: `claude plugin marketplace update area-core`, then `claude plugin update area-core@area-core`, and restart Claude Code.
 
 The warning is a Stop hook. At the end of a turn, it flags a changed screen that adds interaction without any tracking call. It never blocks. To turn it off, set the plugin option `analytics_guard` to `false`.
 
@@ -82,7 +86,7 @@ The tracking plan (`.area/plan.yaml`) holds:
 - the app's own closed lists;
 - the app's own events, each with the question it answers.
 
-The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.5.0` today; files of 0.1 to 0.4 stay valid.
+The JSON Schemas of these files are in [`schemas/`](schemas), with a complete example of each in [`schemas/examples/`](schemas/examples). The examples follow Runlog, a fictional running app. The schemas are versioned with the package, `0.6.0` today; files of 0.1 to 0.5 stay valid.
 
 ### The event catalog
 
@@ -190,7 +194,7 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
   - `not_applicable`.
 - **Each KPI**, with AREA's verdict: `measurable`, `partial` or `not_measurable`, with the reasons. A KPI whose mechanics the app does not have is `not_applicable`.
 - **The score**:
-  - Minimum Viable Tracking: how many of the expected events are correct;
+  - Minimum Viable Tracking: how many of the expected events are correct, and how many are missing, incomplete, with a coverage gap or wrong;
   - for each pillar: the verdict of its reference KPI, and how many of its KPIs get each verdict.
 
 A legacy event counts as the AREA event it fills. When it lacks a required property, the KPIs that need that property are `partial`.

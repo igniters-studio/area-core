@@ -36,8 +36,12 @@ References, read when the step points to them:
   sent and from where are read in the code. Never ask the owner what the code answers; a
   divergence between what the owner says and what the code does is written in the report, never
   settled silently.
+- **A fact is never an answer, and a choice is never a fact.** Whether the app has a mechanic is read
+  in the code, and no answer of the owner changes it. What the app follows is the owner's choice, and
+  is written as a choice. An option left unticked means "not chosen", never "the app does not have
+  it" (step 4).
 - **Never decide the core action or the aha moment alone.** Propose them with their evidence; the
-  owner validates; `context.yaml` records it in `validation.by_owner`.
+  owner validates; `context.yaml` records what they reviewed, part by part, in `validation`.
 - **Exhaustive searches are counted, then read in full.** Never conclude from truncated output
   (`| head`, `-m 1`): count with `wc -l`, then read every line. A list of call sites read halfway
   produces a wrong plan stated with confidence.
@@ -137,7 +141,8 @@ second:
 - `questions`: what the owner wants to know; each one will need a KPI or an own event that answers
   it.
 - `sources`: every file read, with its hash.
-- `validation`: `by_owner: false` until the owner has validated the proposal of step 4.
+- `validation`: `by_owner: false` until the owner has reviewed the proposal of step 4, then what they
+  reviewed exactly ([What the owner validated](#what-the-owner-validated)).
 
 ## Step 4 — Propose, then ask the owner, once
 
@@ -154,7 +159,8 @@ Core action: <outcome>. core_action_type: <types>        [evidence: <file:line>,
 Aha moment (hypothesis, aha_version <v1>): <definition>  [why this milestone]
 Goals: activation · retention · engagement · advocacy     [one line each]
 Windows: activation <N> days · recommendation <N> days · core usage per <week> · advocacy per <month> · retention at <d1, d7, d30>
-Mechanics present: <id → events> · absent: <ids> · skipped events: <event: why>
+Mechanics present: <id → events> · absent: <ids> · skipped events: <event: why>   [facts, from the code: correct me if one is wrong]
+Features to follow: <feature_name values>                [a choice; following none is one]
 Closed lists: <property: values>
 Own events: <name → question>
 Existing events (legacy): <app event → AREA event, property mappings>   [existing app only; from the audit's draft when there is one]
@@ -173,16 +179,55 @@ To decide: <the questions below>
 | When no code lets users share the app: whether to add a "Share the app" button, without which Advocacy stays not measurable and `invite_shared` counts as missing | |
 | For an existing app: each entry of the proposed mapping, the adoption date, and any event whose meaning looks wrong | |
 
+### Facts and choices
+
+Show the facts as facts, with their evidence, and ask only for the choices. A choice shown as a list of
+boxes always has a box that says no ("Follow none of them"): an empty answer is not a refusal. When the
+owner ticks nothing, ask once more or keep your proposal as a hypothesis (`not_reviewed`); never turn it
+into `present: false`.
+
+Before writing a refusal down, tell the owner what it changes:
+
+| The owner refuses | What the plan says | What it changes |
+|---|---|---|
+| To follow any feature, in an app that has some | `features: { present: true, followed: false }`, with a `note`: who decided, when, why | `feature_used` leaves the score and `feature_adoption_rate` is not applicable: nothing says which features are adopted |
+| To follow one of the features | Nothing: it is left out of `closed_lists.feature_name` | The adoption of that feature stays unknown |
+| To analyze flows screen by screen | `navigation: { present: false }`, with a `note` that says it is a choice: AREA defines this mechanic by that choice | `screen_viewed` is not expected. No reference KPI needs it |
+| A "Share the app" button | `referral: { present: false }`: the app does not have it, a fact | Advocacy stays not measurable, and `invite_shared` counts as missing |
+| The events of any other mechanic the app has | `present: true` all the same | Its events count as missing until the app sends them |
+| To answer for one of the app's own events | Nothing in `app_events` | `check` keeps warning that the event has no question |
+
+Then compare the refusals with the goals: a goal that names something the owner chose not to follow
+cannot be read. Say so, and let them change one or the other.
+
+### What the owner validated
+
+`validation`, in `context.yaml`, records what the owner **saw in full and approved**, not that a
+session took place:
+
+- `validated`: the parts reviewed, among `app`, `business_model`, `objectives`, `questions`, `goals`,
+  `core_action`, `aha_moment`, `windows`, `mechanics`, `closed_lists`, `app_events` and `legacy`.
+- `not_reviewed`: the parts you wrote that they have not reviewed. The questions you wrote for the
+  app's own events are the usual one: `app_events` is validated only when the owner has read each
+  event with its question.
+- `by_owner: true` only when nothing written is left out: `not_reviewed` is then empty, and `validate`
+  checks it. Otherwise `by_owner: false`, with both lists.
+- `date`: the day of the last review.
+
+The comment at the head of `plan.yaml` says the same thing, with the same parts: "Validated by the
+owner on <date>: core action, aha moment, goals, mechanics. Not reviewed: the questions of
+app_events." Never "validated by the owner" alone.
+
 **If nobody answers, do not block.** Write the files from the proposal, keep
-`validation.by_owner: false`, and say in the report that the core action, the aha moment and the
-goals are unvalidated hypotheses. When the owner validates, set `by_owner: true` and `date`.
+`validation.by_owner: false` with no `validated`, and say in the report that the core action, the aha
+moment and the goals are unvalidated hypotheses.
 
 ## Step 5 — Write the plan
 
 Write `.area/plan.yaml` section by section, from the commented template in
 references/plan-template.md.
 
-1. **Header.** `version: 0.5.0` (the plan schema), `area_version: 0.4.1`, `catalog` when the
+1. **Header.** `version: 0.6.0` (the plan schema), `area_version: 0.4.1`, `catalog` when the
    catalog is not at `.area/catalog.json`, `adapter` with the abstraction's folder (step 2).
 2. **Goals**, one sentence per pillar, written for this app, starting from the registry's
    business-goal examples. All four pillars, Advocacy included.
@@ -201,6 +246,8 @@ references/plan-template.md.
    at. A window that changes starts a new series: add a `setup_changes` entry.
 6. **Mechanics.** Every mechanic of the registry, `present: true` or `false`, each with a `note`
    giving the evidence (a file, an owner's answer). A present mechanic makes its events required.
+   `present` is a fact about the app; the choice not to follow its features is `followed: false`, on
+   `features` only, with a `note` ([Facts and choices](#facts-and-choices)).
    `skip` only names a conditional event of a present mechanic whose condition does not hold, with
    why; `check plan` refuses any other skip. Guidance per mechanic: references/mechanics.md.
 7. **Closed lists.** For each AREA property whose values are `app_defined` and that an expected
@@ -297,10 +344,10 @@ Sort the findings in two groups:
 
 | Findings about the plan: fix them now | Findings about the code: leave them for `area-fix` |
 |---|---|
-| `invalid_skip`, `unknown_mechanic`, `mechanic_undeclared` | `event_missing`, `required_property_missing` |
+| `invalid_skip`, `invalid_followed`, `unknown_mechanic`, `mechanic_undeclared` | `event_missing`, `required_property_missing` |
 | `closed_list_undocumented`, `closed_list_differs` when the plan is wrong | `property_type`, `value_outside_closed_list`, `closed_list_open_in_code` |
 | `app_event_undocumented`, `app_event_not_sent` when the plan is wrong | Naming errors on events outside the legacy list |
-| `area_version_differs` | `mechanic_absent_but_sent`: settle with the code, never by flipping the plan blindly |
+| `area_version_differs`, `mechanic_unfollowed_but_sent` | `mechanic_absent_but_sent`: settle with the code, never by flipping the plan blindly |
 
 Never change the plan to silence a finding about the code: declaring a mechanic absent because
 its events are not sent hides a gap. A `versions_differ` warning is neither: tell the owner the
@@ -318,8 +365,10 @@ In this order:
    | Pillar | Reference KPI | Verdict | What to fix first |
    |---|---|---|---|
 
-   Then the Minimum Viable Tracking ratio (`correct/expected`) and what is `unchecked`.
-2. **What the owner validated, and what stays a hypothesis** (`validation.by_owner`).
+   Then the Minimum Viable Tracking ratio (`correct/expected`) with its breakdown, and what is
+   `unchecked`.
+2. **What the owner validated, and what they have not reviewed** (`validation`), part by part, and
+   each refusal with what it changes.
 3. **The files written or changed**, and for an update, which sections changed and why.
 4. **The legacy list**: validated from the audit's draft (and the draft deleted) or written from
    the code, adoption date, events mapped, events left out; or "new app, none".

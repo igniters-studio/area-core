@@ -27,7 +27,7 @@ const LABELS = {
     mvtLine: (c: number, e: number) => `${c} of ${e} expected events correct`,
     mvtRule: 'An expected event counts only when it is entirely correct. The others:',
     gap: {
-      missing: (n: number) => [`${n} missing`, 'the app sends nothing for them.'],
+      missing: (n: number) => [`${n} missing`, 'nothing is sent.'],
       incomplete: (n: number) => [`${n} incomplete`, 'sent, without a property AREA requires.'],
       coverage_gap: (n: number) => [`${n} with a coverage gap`, 'sent from some of the places where the action happens, not all.'],
       wrong: (n: number) => [`${n} wrong`, 'sent at the wrong moment, or with a wrong value.'],
@@ -112,10 +112,10 @@ const LABELS = {
     mvtLine: (c: number, e: number) => `${c} events corrects sur ${e} attendus`,
     mvtRule: "Un event attendu ne compte que s'il est entièrement correct. Les autres\u00a0:",
     gap: {
-      missing: (n: number) => [`${n} manquant${n > 1 ? 's' : ''}`, "l'app n'envoie rien pour eux."],
-      incomplete: (n: number) => [`${n} incomplet${n > 1 ? 's' : ''}`, "envoyés, sans une propriété qu'AREA exige."],
-      coverage_gap: (n: number) => [`${n} avec un trou de couverture`, "envoyés depuis une partie des endroits où l'action se fait, pas tous."],
-      wrong: (n: number) => [`${n} faux`, 'envoyés au mauvais moment, ou avec une mauvaise valeur.'],
+      missing: (n: number) => [`${n} manquant${n > 1 ? 's' : ''}`, "rien n'est envoyé."],
+      incomplete: (n: number) => [`${n} incomplet${n > 1 ? 's' : ''}`, "envoi sans une propriété qu'AREA exige."],
+      coverage_gap: (n: number) => [`${n} avec un trou de couverture`, "envoi depuis une partie seulement des endroits où l'action se fait."],
+      wrong: (n: number) => [`${n} faux`, 'envoi au mauvais moment, ou avec une mauvaise valeur.'],
     },
     details: 'Détails',
     detailsNote: 'Ouvrez une section pour la lire.',

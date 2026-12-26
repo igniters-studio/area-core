@@ -67,6 +67,10 @@ time:
 
 ## Before starting
 
+**Not in plan mode.** The audit writes files under `.area/` and runs commands: plan mode refuses both.
+If the session is in plan mode, say so, ask the owner to switch to normal mode, and stop there. The
+app's code is never modified, in any mode.
+
 Work from the app's repository root, and run area-core as [Running area-core](#running-area-core) says. Exit codes: `0` nothing wrong, `1` errors
 found (a result, not a failure), `2` the command cannot run (stop and say why).
 
@@ -76,14 +80,15 @@ Read what exists:
   events). Without it the audit still runs, the diagnostic marks `plan` as unchecked, and a note
   recommends the `area-plan` skill.
 - `.area/context.yaml`: the app, its business model, and the owner's **questions**. Without it, the
-  questions section is empty. If `validation.by_owner` is false, or a file of `sources` changed
-  since its `sha256`, say the context may be out of date.
+  questions section is empty. Its `validation` says what the owner reviewed: when `by_owner` is false,
+  whatever `validated` does not list is a hypothesis, and a verdict that rests on it says so. If a
+  file of `sources` changed since its `sha256`, say the context may be out of date.
 - `.area/legacy.yaml`: the events the app already sent when it adopted AREA, and the role each plays.
   When it exists, the app has adopted AREA: no draft (step 3).
 - `.area/legacy.draft.yaml`: a mapping proposed by an earlier audit, not validated yet. Step 3
   rewrites it from this audit's reading.
-- A previous `.area/audit/diagnostic.json`: note its score before it is overwritten, to say what
-  changed.
+- A previous `.area/audit/diagnostic.json`: before `score` overwrites it, note its score, to say what
+  changed, and its `action_plan` with each number, which the new plan keeps (step 5).
 
 ## Method rule: count, then read everything
 
@@ -257,6 +262,11 @@ file). Details and an example: [diagnostic-additions.md](references/diagnostic-a
   adapter, the shared component) rather than at each caller, suggested `code` through the app's
   `track()` adapter, and an `agent_prompt` a coding agent can follow alone. **The code is never
   applied.** With a draft, a `document` item sends the owner to `area-plan` to validate it.
+  - Each item has a **number**, `A1`, `A2`…, by which the owner asks for it ("Fix A4 of the audit").
+    An item already in the previous diagnostic keeps its number.
+  - **Check each item against AREA before writing it**, and its code against the integration
+    examples and this skill's own list of faults:
+    [diagnostic-additions.md](references/diagnostic-additions.md#check-each-item-before-writing-it).
 - **`questions`**: each question of `.area/context.yaml`, with the KPIs and events that would
   answer it, a verdict (`answerable`, `partial`, `unanswerable`), the reason, and the action plan
   items that would unlock it.
@@ -279,13 +289,14 @@ npx area-core report --lang <the owner's language: en or fr>
 
 It renders `.area/audit/diagnostic.json`, with the divergences of the inventory, as
 `.area/audit/report.html`: one self-contained page, with no external resource, that opens from disk.
-It holds the pillars with their reference KPI and volume, Minimum Viable Tracking, the Foundations,
-what was not checked, "Your events against AREA" (every event of the catalog by status, then the
-AREA events still missing), the events to fix, the KPIs not measurable, the action plan, the
-owner's questions, the findings, the notes and the app's own events. With a projection, the
-pillars, Minimum Viable Tracking and the KPI table show the verdicts today and with the proposed
-mapping. Never edit the page: change the
-diagnostic and render it again. Write `summary`, `action_plan`, `questions` and `notes` in the
+It opens on the summary, Minimum Viable Tracking with what the rest is made of (missing, incomplete,
+coverage gap, wrong), the pillars with their reference KPI and volume, and what was not checked. Then
+come the action plan, one numbered line per item, and the owner's questions. The details are folded
+below: the events to fix, the KPIs not measurable, the Foundations, "Your events against AREA" (every
+event of the catalog by status, then the AREA events still missing), the app's own events, the
+findings, the notes and the divergences. With a projection, the pillars, Minimum Viable Tracking and
+the KPI table show the verdicts today and with the proposed mapping. The command also prints the
+numbered action plan. Never edit the page: change the diagnostic and render it again. Write `summary`, `action_plan`, `questions` and `notes` in the
 owner's language too.
 
 ## Step 7: runtime check (optional)
@@ -295,7 +306,9 @@ when the owner wants it: a local development build (`npx expo run:ios`, `npx exp
 the analytics tool's debug view (for example Firebase DebugView), and a checklist covering consent,
 identity, `app_opened`, the aha moment, every surface of the core action, each present mechanic, the
 environment, and whether the analytics configuration reaches the release build. No build service
-is needed. Steps and per-tool instructions: [runtime-check.md](references/runtime-check.md).
+is needed, and no connection to the analytics tool is needed for the audit itself. When the agent has
+the tool's own MCP server, it can read the live events through it, read-only, instead of the debug
+view. Steps and per-tool instructions: [runtime-check.md](references/runtime-check.md).
 
 A failure is a fact the reading missed: add it to the inventory and redo steps 4 to 6. Record the
 check itself in a note titled "Runtime check".
@@ -305,10 +318,11 @@ check itself in a note titled "Runtime check".
 Tell the owner, in a few lines:
 
 - that the score is indicative, and the model you ran on;
-- the verdict of each pillar's reference KPI, and Minimum Viable Tracking, today and with the
-  proposed mapping;
+- the verdict of each pillar's reference KPI, and Minimum Viable Tracking with its breakdown (how
+  many events are missing, incomplete, with a coverage gap, wrong), today and with the proposed
+  mapping;
 - the Foundations that are not met;
-- the first items of the action plan;
+- the first items of the action plan, each with its number;
 - what was not checked;
 - where the files are; that the `area-plan` skill validates the proposed mapping with them, event
   by event, and turns it into `.area/legacy.yaml`; and that the `area-fix` skill applies the action

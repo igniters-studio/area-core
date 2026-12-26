@@ -14,6 +14,8 @@ In the app's repo, as a development dependency pinned to an exact version, so ev
 
 Then check it: `area-core --version` prints `area-core <version> (AREA 0.4.1)`. The examples of these guides write `npx area-core`: use the form of your package manager.
 
+**Install it before any `npx area-core`.** The package is `@igniters/area-core`; `area-core` is only the name of its command. Without the package in the app, `npx area-core` looks on npm for a package named `area-core`, which is not ours: it answers 404. To try it without installing, use the full name, on the line "Run once" above.
+
 In Claude Code, add the plugin too. It does not depend on the app's package manager: it calls the command line through `npx`, which comes with Node. It brings the three skills, the MCP server and the optional warning on changed screens:
 
 ```bash
@@ -22,6 +24,15 @@ claude plugin install area-core@area-core --scope project
 ```
 
 Install it at project scope. At user scope, the plugin would also load in repos that are not apps.
+
+- **You had already added the marketplace?** `marketplace add` then answers that it is already on disk, and keeps the copy it has, which may be old. Update it, then the plugin, and restart Claude Code:
+
+  ```bash
+  claude plugin marketplace update area-core
+  claude plugin update area-core@area-core
+  ```
+
+- **The option `analytics_guard`,** which the installation mentions, is on by default and needs no answer. At the end of a turn, it warns when a changed screen adds an interaction without any tracking call. It never blocks and sends nothing. To turn it off, set it to `false` in the plugin's options (`/plugin` in Claude Code).
 
 ## 2. Give the checks an event catalog
 
@@ -87,11 +98,19 @@ The `area-audit` skill reads the code where a program cannot: it follows each ac
 
 > Audit the tracking of this app.
 
+Ask it in **normal mode, not in plan mode**: the audit runs commands and writes files under `.area/`, which plan mode refuses.
+
+**No need to connect your analytics tool.** The audit reads the code. Connecting the tool (its MCP server, or its debug view open next to the app) is optional. It adds the one thing the code cannot show: which events really arrive, and with which properties. The skill offers it at the end, as a runtime check. It does not change how the score is computed.
+
 It writes two files, and renders the second as a page:
 
 - `.area/audit/inventory.json`: the facts;
 - `.area/audit/diagnostic.json`: the verdicts, the score, an ordered action plan, answers to the questions in `context.yaml`, and the audit's notes;
 - `.area/audit/report.html`: the same, as a self-contained page to open in a browser (`area-core report`).
+
+The page opens on the score, what it means, and the action plan: one line per item, each with its number (`A1`, `A2`…). The details are folded below. `area-core report` prints the same numbered list in the terminal.
+
+Next to the total, Minimum Viable Tracking says what the rest is made of. "0 of 13" can be thirteen missing events, or thirteen events that are sent and each lack one property: the work is not the same.
 
 Its score is indicative: it starts from what your agent read in the code. The page says so, and names the agent's model.
 
@@ -104,6 +123,8 @@ The `area-fix` skill applies one item of the action plan at a time, or instrumen
 > Fix A4 of the audit.
 > Instrument the new sharing feature.
 
+`A4` is the number the report shows. An item keeps its number from one audit to the next, as long as it is not done.
+
 Each fix ends with `check` and `score`, before and after. Then two habits keep the tracking right:
 
 - **In CI**, run `npx area-core check`. It fails the build on an error. See [cli.md](cli.md#in-ci).
@@ -113,13 +134,23 @@ Each fix ends with `check` and `score`, before and after. Then two habits keep t
 
 An app that already tracks usually sends most of what AREA expects, under its own names. Scored as it is, those events count as missing. This path proposes the mapping first, shows what it would change, and renames nothing.
 
+**Before you start,** install the package in the app and the plugin in Claude Code, as in [step 1](#1-install). With npm:
+
+```bash
+npm i -D -E @igniters/area-core
+claude plugin marketplace add igniters-studio/area-core
+claude plugin install area-core@area-core --scope project
+```
+
+Without the first line, `npx area-core` answers with a 404 from npm.
+
 1. **The catalog**, extracted from the code when the app has no generator:
 
    ```bash
    npx area-core catalog
    ```
 
-2. **The audit maps the existing events.** In Claude Code, ask *"Audit the tracking of this app"*. The `area-audit` skill reads the code and writes `.area/legacy.draft.yaml`: for each event the app sends, the AREA event it would fill, by role and never by name, with the reason in a comment.
+2. **The audit maps the existing events.** In Claude Code, in normal mode and not in plan mode, ask *"Audit the tracking of this app"*. The `area-audit` skill reads the code and writes `.area/legacy.draft.yaml`: for each event the app sends, the AREA event it would fill, by role and never by name, with the reason in a comment.
 3. **The score shows today and with the mapping.**
 
    ```bash

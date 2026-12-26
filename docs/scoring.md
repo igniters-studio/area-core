@@ -6,7 +6,7 @@
 
 For each of AREA's mechanics (onboarding, permissions, notifications, referral…), presence comes from the first source that answers:
 
-1. **The plan** (`mechanics.<id>.present`): the owner's decision.
+1. **The plan** (`mechanics.<id>.present`): what the app has, as written with the owner.
 2. **The audit's inventory**: what the code shows, with evidence.
 3. **The catalog**: the mechanic is inferred present when one of its events is defined.
 4. **The code**: a call proves three of them. The app asks for a permission (`permissions`), handles a notification (`notifications`), or asks for a store review (`review_prompt`). The file and line are recorded as evidence.
@@ -24,6 +24,7 @@ Each diagnostic records which source answered for each mechanic (`mechanics[].so
 | The core: `app_opened`, `aha_moment_reached`, `core_action_completed` | Always. |
 | `analytics_consent_granted` | The `consent` mechanic is present, that is, regulation requires consent. |
 | `invite_shared` | The app lets users share it, or is known not to: AREA expects that of every app. |
+| `feature_used` | The `features` mechanic is present, unless the plan says the owner does not follow the app's features (`followed: false`). |
 | The other events of a mechanic | The mechanic is present, unless the plan skips one of its conditional events with a reason. |
 
 An event that is not expected is `not_applicable`, and leaves the score. So is the event of a mechanic that is not known; its reason says so.
@@ -40,7 +41,7 @@ The app fills an AREA event either under its AREA name or through a legacy event
 | `coverage_gap` | The audit found surfaces of the action that do not send it. Paths the user does not trigger, such as a background sync, are left out. | a gap |
 | `correct` | None of the above. | correct |
 
-**Minimum Viable Tracking** is the number of `correct` expected events out of all expected events. An app that does not let users share it loses a point: `invite_shared` is `missing`, and the reason says that the feature itself is to add. It is the only mechanic that counts when absent. When it is not known whether the app has it, `invite_shared` stays out of the score, like the events of any mechanic that is not known.
+**Minimum Viable Tracking** is the number of `correct` expected events out of all expected events. The command and the page give the total with its breakdown, the number of events of each other verdict, because the work differs: a missing event is to write, an incomplete one lacks a property. An app that does not let users share it loses a point: `invite_shared` is `missing`, and the reason says that the feature itself is to add. It is the only mechanic that counts when absent. When it is not known whether the app has it, `invite_shared` stays out of the score, like the events of any mechanic that is not known.
 
 ## 4. The Foundations
 
@@ -61,7 +62,7 @@ Consent is `met` in two cases only: the plan says it is not required, or the gat
 
 AREA gives every KPI its inputs, its required properties, and sometimes the mechanics it needs. area-core takes a KPI's verdict from the first case that applies:
 
-1. **The mechanics.** If the KPI needs mechanics and the app has none of them, the KPI is `not_applicable`. For a pillar's reference KPI, it is `not_measurable` instead: Advocacy needs the app to let users share it (the `referral` mechanic). AREA expects that in every app, and the reason says what is enough: a "Share the app" button that sends the link to the store page. When it is not known whether the app has them, the verdict is the same and the reason says so.
+1. **The mechanics.** If the KPI needs mechanics and the app has none of them, the KPI is `not_applicable`. The same goes when the owner chose not to follow the features the app has. For a pillar's reference KPI, it is `not_measurable` instead: Advocacy needs the app to let users share it (the `referral` mechanic). AREA expects that in every app, and the reason says what is enough: a "Share the app" button that sends the link to the store page. When it is not known whether the app has them, the verdict is the same and the reason says so.
 2. **The inputs.** An input that comes from a mechanic the app does not have is an alternative, not a requirement. No KPI of AREA 0.4.1 has one. If an input the KPI needs is skipped in the plan, the KPI is `not_applicable`.
 3. **`not_measurable`.** An input the KPI needs is `missing`.
 4. **`partial`.** At least one of these holds, and the diagnostic lists each one that does:

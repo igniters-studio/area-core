@@ -6,6 +6,8 @@
 npx area-core <command> [options]
 ```
 
+Ces commandes demandent le package dans l'app : `npm i -D -E @igniters/area-core`, ou la forme de votre gestionnaire de paquets ([getting-started.md](getting-started.md#1-installer)). Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.7.0 <command>`.
+
 Les exemples ci-dessous tournent sur Runlog, l'app fictive de la fixture de test ([`test/fixtures/runlog`](../../test/fixtures/runlog)).
 
 ## Options communes
@@ -131,7 +133,9 @@ $ npx area-core check plan
 | `closed_list_open_in_code` | avertissement | Le code accepte n'importe quelle valeur là où AREA ou le plan ferme la liste. |
 | `closed_list_undocumented`, `closed_list_differs` | avertissement | Une liste propre à l'app (`feature_name`, `screen_name`…) manque dans le plan, ou diffère de celle du code. |
 | `mechanic_undeclared` | avertissement | Le plan ne dit pas si l'app a une mécanique. |
-| `mechanic_absent_but_sent` | avertissement | Le plan dit qu'une mécanique est absente, mais ses events sont envoyés. |
+| `mechanic_absent_but_sent` | avertissement | Le plan dit qu'une mécanique est absente, mais l'un de ses events est envoyé. C'est le seul constat de cet event : ses propriétés et ses valeurs ne sont pas jugées en plus. |
+| `invalid_followed` | erreur | Le plan écrit `followed: false` sur une autre mécanique que `features`. |
+| `mechanic_unfollowed_but_sent` | avertissement | Le plan dit que le propriétaire ne suit pas les features de l'app, mais `feature_used` est envoyé. |
 | `app_sharing_absent` | avertissement | Le plan dit que l'app ne permet pas de la partager. AREA l'attend de toutes les apps, donc `invite_shared` compte comme manquant dans le score. |
 | `app_event_undocumented`, `app_event_not_sent` | avertissement | Un event de l'app n'a pas de question dans le plan, ou le plan liste un event que le catalogue n'a pas. |
 | `area_version_differs`, `no_plan` | avertissement | Le plan suit une autre version d'AREA, ou il n'y a pas de plan (`--plan-optional` retire `no_plan`). |
@@ -184,7 +188,7 @@ AREA 0.4.1 score · basis: inventory
 Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: example-model-1).
 area-core computes the verdicts without a model; what the agent read in the code decides them.
 
-Minimum Viable Tracking: 4/10 expected events correct
+Minimum Viable Tracking: 4/10 expected events correct (2 missing, 1 incomplete, 1 with a coverage gap, 2 wrong)
 
 Activation  activation_rate        partial         (0 measurable, 4 partial, 0 not measurable, 1 n/a)
 Retention   core_retention         partial         (0 measurable, 4 partial, 0 not measurable, 0 n/a)
@@ -206,6 +210,8 @@ Events to fix:
 | `--legacy <file>` | Une liste legacy proposée, pour projeter le score avec elle. Par défaut : `.area/legacy.draft.yaml`, tant que `.area/legacy.yaml` n'existe pas. |
 | `--out <file>` | Écrit le diagnostic en JSON, valide selon [`schemas/diagnostic.schema.json`](../../schemas/diagnostic.schema.json). |
 
+À côté du total, le Minimum Viable Tracking dit ce que sont les autres events : manquants (rien n'est envoyé), incomplets (une propriété requise manque), en couverture partielle (l'event ne part pas de chaque endroit où l'action se fait) ou faux (envoyés au mauvais moment, ou avec une mauvaise valeur). Les verdicts ne changent pas : un event incomplet n'est pas compté comme correct.
+
 `score` sort toujours avec `0` : un score bas est un résultat. Les règles derrière chaque verdict sont dans [scoring.md](scoring.md).
 
 ### La projection
@@ -216,7 +222,7 @@ Le skill `area-audit` propose une correspondance des events que l'app envoie dé
 $ npx area-core score
 AREA 0.4.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
-Minimum Viable Tracking: 1/4 expected events correct
+Minimum Viable Tracking: 1/4 expected events correct (2 missing, 1 incomplete)
 
 Activation  activation_rate        not measurable  (0 measurable, 0 partial, 2 not measurable, 3 n/a)
 Retention   core_retention         not measurable  (0 measurable, 2 partial, 2 not measurable, 0 n/a)
@@ -279,9 +285,21 @@ npx area-core report --lang fr
 npx area-core report --diagnostic other/diagnostic.json --out other/report.html
 ```
 
-Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'importe quel navigateur :
+Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'importe quel navigateur, et affiche le plan d'action avec ses numéros :
 
-- **Ce qu'elle montre :** les piliers avec leur KPI de référence, leur verdict et leur volume ; le Minimum Viable Tracking ; les Fondations ; ce qui n'a pas été contrôlé ; vos events face à AREA ; les events à corriger ; les KPI pas entièrement mesurables ; le plan d'action, avec son code et ses prompts repliés ; les questions du propriétaire ; les constats ; les notes de l'audit ; les divergences de l'inventaire ; les events propres à l'app.
+```
+$ npx area-core report
+Action plan, 4 item(s):
+  A1  Detect the environment at runtime
+  A2  Send workout_saved from the quick-log widget
+  A3  Map ShareTapped to invite_shared
+  A4  Send satisfaction_prompt_answered
+To apply one, in Claude Code: "Fix A1 of the audit" (the area-fix skill).
+```
+
+- **D'abord, le score et quoi faire :** le résumé ; le Minimum Viable Tracking avec son détail et ce que chaque part veut dire ; les piliers avec leur KPI de référence, leur verdict et leur volume ; ce qui n'a pas été contrôlé ; le plan d'action, une ligne numérotée par point, son problème, sa correction, son code et son prompt repliés ; les questions du propriétaire, chacune avec les points qui la débloqueraient.
+- **Puis les détails, repliés :** les events à corriger ; les KPI pas entièrement mesurables ; les Fondations ; vos events face à AREA ; les events propres à l'app ; les constats ; les notes de l'audit ; les divergences de l'inventaire.
+- **Les numéros du plan d'action :** `A1`, `A2`…, ceux du diagnostic. Le skill `area-fix` les accepte : « Corrige A4 de l'audit ». Un diagnostic écrit avant la 0.8.0 peut avoir d'autres ids : ses points sont alors numérotés dans l'ordre du plan.
 - **Vos events face à AREA :** chaque event du catalogue, groupé par statut (AREA, mappé, proposé, propre à l'app, à renommer ou mapper), avec l'event AREA qu'il remplit. La section finit par « Encore manquants » : les events AREA attendus qu'aucun event de l'app ne remplit, avec la correspondance proposée quand il y en a une.
 - **Avec une projection :** un bandeau dit que la correspondance est une proposition que le propriétaire valide. Les cartes des piliers montrent chaque verdict « aujourd'hui → avec le mapping proposé », le Minimum Viable Tracking gagne une ligne avec le mapping, et le tableau des KPI une colonne.
 - **Avec un catalogue extrait :** un bandeau dit qu'`area-core catalog` l'a écrit, et compte ce qu'il n'a pas pu lire.
