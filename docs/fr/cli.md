@@ -210,7 +210,7 @@ Events to fix:
 | `--legacy <file>` | Une liste legacy proposée, pour projeter le score avec elle. Par défaut : `.area/legacy.draft.yaml`, tant que `.area/legacy.yaml` n'existe pas. |
 | `--out <file>` | Écrit le diagnostic en JSON, valide selon [`schemas/diagnostic.schema.json`](../../schemas/diagnostic.schema.json). |
 
-À côté du total, le Minimum Viable Tracking dit ce que sont les autres events : manquants (rien n'est envoyé), incomplets (une propriété requise manque), en couverture partielle (l'event ne part pas de chaque endroit où l'action se fait) ou faux (envoyés au mauvais moment, ou avec une mauvaise valeur). Les verdicts ne changent pas : un event incomplet n'est pas compté comme correct.
+À côté du total, le Minimum Viable Tracking dit ce que sont les autres events : manquants (rien n'est envoyé), incomplets (une propriété requise manque), avec un trou de couverture (l'event ne part pas de chaque endroit où l'action se fait) ou faux (envoyés au mauvais moment, ou avec une mauvaise valeur). Les verdicts ne changent pas : un event incomplet n'est pas compté comme correct.
 
 `score` sort toujours avec `0` : un score bas est un résultat. Les règles derrière chaque verdict sont dans [scoring.md](scoring.md).
 

@@ -140,7 +140,7 @@ Codes de sortie :
   - les Fondations (identité, propriétés communes, consentement, données de test séparées), chacune `met`, `incomplete`, `missing` ou `unchecked` ;
   - le verdict de chaque event AREA ;
   - le verdict AREA de chaque KPI (`measurable`, `partial`, `not_measurable`), avec ses raisons ;
-  - le score : la part des events attendus du Minimum Viable Tracking qui sont corrects, avec le nombre de ceux qui sont manquants, incomplets, en couverture partielle ou faux, et, par pilier, le verdict de son KPI de référence.
+  - le score : la part des events attendus du Minimum Viable Tracking qui sont corrects, avec le nombre de ceux qui sont manquants, incomplets, avec un trou de couverture ou faux, et, par pilier, le verdict de son KPI de référence.
 
   Un event legacy compte comme l'event AREA qu'il remplit. S'il lui manque une propriété requise, les KPI qui en ont besoin passent en `partial`. Sans inventaire d'audit, le diagnostic dit ce qu'il n'a pas pu contrôler (`unchecked`). Sans plan, il y ajoute les mécaniques que rien ne montre : elles sont non connues, jamais comptées comme absentes. Le score est entièrement public : il n'a pas de partie cachée.
 

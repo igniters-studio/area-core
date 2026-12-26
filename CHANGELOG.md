@@ -6,6 +6,41 @@ version as the notes of its GitHub release, and publishes no version that has no
 
 ## [Unreleased]
 
+### Added
+
+- **The action plan has numbers.** Each item is `A1`, `A2`…, shown by the report, printed by `area-core report`, and
+  accepted by the `area-fix` skill ("Fix A4 of the audit"). An item keeps its number from one audit to the next.
+  `validate` refuses a number used twice. The items of a diagnostic written before are numbered in the order of the
+  plan.
+- **The breakdown of Minimum Viable Tracking**, next to its total, in `score` and the report: how many events are
+  missing, incomplete, with a coverage gap or wrong. No verdict changes.
+- **The plan tells a fact from a choice**: `followed: false` on the `features` mechanic says that the app has features
+  and that its owner chose not to follow them. `feature_used` leaves the score, and the plan no longer has to say that
+  the app has none. `check plan` refuses it on any other mechanic (`invalid_followed`), and warns when `feature_used` is
+  sent all the same (`mechanic_unfollowed_but_sent`).
+- **What the owner reviewed, part by part**, in `context.yaml`: `validation.validated` and `validation.not_reviewed`.
+  `by_owner: true` now needs both a date and the list, and nothing left to review.
+
+### Changed
+
+- **The report starts with the score and what to do**: the summary, Minimum Viable Tracking, the pillars, the action
+  plan (one line per item, folded) and the owner's questions. The details come after, folded. What was repeated on
+  every row, such as "no question written in the plan", is said once.
+- **The skills check what they recommend.** `area-audit` compares each item with AREA's registry (when the event goes
+  out, its properties and values) and its suggested code with its own list of faults. `area-plan` says what each
+  refusal of the owner changes, and never turns an unticked proposal into "the app does not have it".
+- **The guides install the package first**, since `npx area-core` alone looks for a package that is not ours and
+  answers 404. They also say how to update an already added marketplace, what `analytics_guard` does, that the audit
+  runs in normal mode and not in plan mode, and that connecting the analytics tool is optional.
+- **The schemas are `0.6.0`.** Files of 0.1 to 0.5 stay valid: the stricter rules apply only to files that name 0.6.0.
+
+### Fixed
+
+- **An event whose mechanic the plan says is absent gives one warning**, no longer one more error per property and
+  value.
+- **An action no longer claims to improve a KPI that does not apply** or that is already measurable: `validate` refuses
+  it, and the report leaves it out for older diagnostics.
+
 ## [0.7.0] - 2026-12-21
 
 ### Added
