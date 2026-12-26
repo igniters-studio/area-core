@@ -142,7 +142,8 @@ closed_lists:
   user_plan: [free, pro]      # same values as business_model.paid_tiers in context.yaml
 
 # The app's own events, beyond Minimum Viable Tracking. Each one answers a question written here;
-# kpi names the KPI or metric that reads it, when it has one. Names pass check_name (MCP).
+# kpi names the KPI or metric that reads it, when it has one. New names pass
+# check_name (MCP); an event of the legacy list keeps its own.
 # An app that tracks its paywall or purchases does it here, as its own events: they are not AREA.
 app_events:
   paywall_shown:

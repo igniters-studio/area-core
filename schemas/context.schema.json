@@ -204,6 +204,10 @@
           "validated"
         ],
         "properties": {
+          "validated": {
+            "type": "array",
+            "minItems": 1
+          },
           "not_reviewed": {
             "type": "array",
             "maxItems": 0

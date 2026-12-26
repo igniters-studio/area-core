@@ -263,7 +263,8 @@ references/plan-template.md.
    `core_action.types`. Values in `snake_case`, the same as the code sends: `check plan` compares
    them.
 8. **Own events**, in `app_events`: each with the `question` it answers and, when it has one, the
-   `kpi` that reads it. Every name passes `check_name`. An own event without a question is
+   `kpi` that reads it. A new event's name, and its
+   properties, pass `check_name`; one of the legacy list keeps its own. An own event without a question is
    removed, not documented: volume never justifies an event. Before adding one, check whether an
    AREA event with a property answers the question (`feature_used` with `feature_name` often
    does).
@@ -275,8 +276,12 @@ For an update, change only the sections the new sources, answers or code call fo
 
 ## Step 6 — The legacy list (existing app, once)
 
-Only when the app already sends events and `.area/legacy.yaml` does not exist. The method is in
-references/legacy.md.
+Only when the app already sends events, in one of two cases:
+
+- `.area/legacy.yaml` does not exist: write it, as below. The method is in references/legacy.md.
+- It exists with an `area_version` before 0.5.0, and `check names` refuses events the app sent before
+  `adopted_at`: add those own events, once, and change nothing else
+  ([A list closed before AREA 0.5.0](references/legacy.md#a-list-closed-before-area-050)).
 
 **With a draft.** When the `area-audit` skill left `.area/legacy.draft.yaml`, validate it rather
 than write the list from nothing:

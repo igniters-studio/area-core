@@ -119,5 +119,6 @@ test('validate: by_owner is true only when nothing is left to review', () => {
   assert.deepEqual(issues({ by_owner: true, date: '2026-12-26', validated: ['core_action', 'app_events'] }), []);
   assert.equal(issues({ by_owner: true, date: '2026-12-26', validated: ['core_action'], not_reviewed: ['app_events'] }).length, 1);
   assert.equal(issues({ by_owner: true, date: '2026-12-26' }).length, 1, 'it says what was validated');
+  assert.equal(issues({ by_owner: true, date: '2026-12-26', validated: [] }).length, 1, 'an empty list validates nothing');
   assert.deepEqual(issues({ by_owner: true, date: '2026-12-26' }, '0.5.0'), [], 'an older file stays valid');
 });
