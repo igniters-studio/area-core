@@ -119,7 +119,8 @@ A recommendation the owner follows becomes the app's tracking. Take each item in
    varies?
 3. Does a proposal about the core action name an **outcome** the user repeats for the value it gives?
    Displaying a screen, opening the app or scrolling a list is navigation: never a core action, not
-   even as one option among others.
+   even as one option among others. A sync or an import never is either, and an outcome the app produces
+   on its own only is under AREA's three conditions (notes of `core_action_completed`).
 4. Does it respect the event's notes and the spec's rules for its pillar (the review prompt never
    behind a button or a satisfaction answer, one event per share, no event for a refusal of consent)?
 
@@ -147,17 +148,20 @@ Every item says the fix is a proposal. Applying it is the `area-fix` skill's job
 - The proposed mapping: a `document` item that sends the owner to the `area-plan` skill to validate
   `.area/legacy.draft.yaml`. Rank it with what it moves: when the projection turns a reference KPI
   from `not_measurable` to `partial` or `measurable`, it comes right after the Foundations.
-- An event left out of the draft because its meaning is wrong: a `fix` item, where the AREA event
-  replaces it.
+- An event whose meaning is wrong: a `fix` item that sends the AREA event on the right outcome. The old
+  event stays next to it as an own event, or goes, as the owner decides.
 - A proposed event that lacks a required property (`core_action_completed` without
   `core_action_type`): a `fix` item that adds the property, never a rename.
 - A catalog the audit wrote by hand: a `document` item to generate it from the code.
+- The app's own events that `check names` refuses: one `document` item for all of them, never one rename
+  each. `area-plan` goes through them with the owner: keep (`own: true`), or remove.
 - An app event with no question in the plan: a `document` item, or removing the event if no
   question justifies it.
 - A divergence between the plan and the code: a `document` item to settle it with the owner.
 
 The paywall, trials and purchases are not part of AREA's pillars. When the app tracks them, they
-are its own events: fix their naming and their question like any app event, never as an AREA gap.
+are its own events: they keep their names like any existing event and need a question, and are never an
+AREA gap.
 
 ## `questions`
 
@@ -195,7 +199,7 @@ language. The page shows them after the findings, in this order:
 3. **Limits of the score met**: a reset triggered at launch, mechanics the plan declares that the
    code contradicts.
 4. **The proposed mapping**: that the audit wrote `.area/legacy.draft.yaml`, how many events it
-   maps, what it would change (from `projection`), the events left out and why. When the app has
+   maps, how many it keeps as the app's own, and what it would change (from `projection`). When the app has
    `.area/legacy.yaml`: the roles played but not listed. Then the screens declared but not emitted
    (and the reverse).
 5. **Runtime check**: each step passed, failed or not run.

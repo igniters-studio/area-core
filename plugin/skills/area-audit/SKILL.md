@@ -1,7 +1,7 @@
 ---
 name: area-audit
 description: >
-  Audits the analytics tracking of a React Native / Expo app against the AREA Framework 0.4.1 and
+  Audits the analytics tracking of a React Native / Expo app against the AREA Framework 0.5.0 and
   writes .area/audit/inventory.json and .area/audit/diagnostic.json, rendered as .area/audit/report.html: the
   verdict of each pillar's reference KPI, today and with the proposed mapping of the app's existing
   events (.area/legacy.draft.yaml), the Foundations (identity, common properties, consent,
@@ -15,7 +15,7 @@ description: >
 
 # area-audit
 
-Audit an app's tracking against **AREA 0.4.1** and say, for each pillar, whether its reference KPI
+Audit an app's tracking against **AREA 0.5.0** and say, for each pillar, whether its reference KPI
 can be read. The deterministic part comes from `area-core`; this skill does what a program cannot:
 read the code to find where each action really happens, and whether the event tells the truth.
 
@@ -45,9 +45,10 @@ owner must read goes into `diagnostic.json`.
 - **Work from memory.** Events, properties, closed lists, mechanics and KPIs come from the registry
   AREA pins, read through the plugin's MCP server (`get_framework`, `get_entry`, `get_naming_rules`,
   `check_name`, `candidate_events`) or from `node_modules/area-framework/dist/registry.json`.
-- **Rename an event the app already sends.** An existing event that plays an AREA role keeps its
-  name; the legacy list says which role it plays, and the draft proposes it.
-- **Treat the paywall, trials or purchases as AREA.** AREA 0.4.1 has no such pillar or event. An
+- **Rename an event the app already sends.** It keeps its name: the legacy list says which AREA role
+  it plays (`as`), or that it is the app's own (`own: true`), and the draft proposes it. One
+  exception: an event that carries an AREA name with another meaning.
+- **Treat the paywall, trials or purchases as AREA.** AREA 0.5.0 has no such pillar or event. An
   app that tracks them does so with its own events, each with the question it answers.
 
 ## Running area-core
@@ -61,7 +62,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.7.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.8.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -175,7 +176,8 @@ Fix every error before going on.
 
 Only when the app already sends events and has no `.area/legacy.yaml`. Without this step, an event
 that plays an AREA role under its own name scores as `missing`, and the diagnostic says the app
-lacks what it already tracks. The method and a template are in
+lacks what it already tracks; and an event of the app's own whose name or property does not follow
+AREA stays an error in `check names`. The method and a template are in
 [reading-the-code.md](references/reading-the-code.md#mapping-the-existing-events).
 
 Write `.area/legacy.draft.yaml`, in AREA's legacy format:
@@ -187,7 +189,7 @@ Write `.area/legacy.draft.yaml`, in AREA's legacy format:
 - **Properties and values too.** Each app property and value that has an AREA equivalent is
   mapped to it. A required AREA property the event does not send is not invented: the score marks
   the event `incomplete`, and `area-fix` adds the property.
-- **At most one event fills `core_action_completed`.** AREA 0.4.1 has one core action per app. Pick
+- **At most one event fills `core_action_completed`.** AREA 0.5.0 has one core action per app. Pick
   it with AREA's test: does a user who only does this action come back for the app's value? An
   action done once or rarely is not a core action. The other candidates are mapped to their real
   role (a step toward the aha moment, `feature_used`) or stay the app's own events. One app event
@@ -195,23 +197,30 @@ Write `.area/legacy.draft.yaml`, in AREA's legacy format:
 - **An event that already has its AREA name takes no entry.** AREA's validator refuses it, even to
   map a property sent under another name: that property is a gap (`incomplete`), which `area-fix`
   closes.
+- **Then the app's own events, with `own: true`.** Every existing event that fills no AREA event,
+  when `check names` refuses its name **or one of its properties**. It keeps both: no `properties` key,
+  no mapping. Look for its AREA role first: an event marked `own` by mistake leaves its KPI not
+  measurable. An own event that passes `check names` needs no line. Never propose a rename.
 - **A wrong meaning is a finding, not a mapping.** An event that plays a role but fires before the
-  outcome, on a tap, on display rather than answer, or on a non-user path is not mapped: record
-  the issue in the inventory and the action plan.
+  outcome, on a tap, on display rather than answer, or on a non-user path never gets `as`: record the
+  issue in the inventory, and an action that sends the AREA event. The old event may stay next to it, as
+  an own event.
 - **The reasons go in YAML comments**, above each entry: the outcome, the evidence (`file:line`),
   and for the core action, the test. AREA's validator refuses any key it does not know.
 - **`adopted_at` is the date of the proposal.** `area-plan` replaces it with the adoption date when
   the owner validates the list.
 
 Then run `npx area-core validate .area/legacy.draft.yaml`: AREA's validator, and each error is a
-mistake to fix. A draft is a proposal: in `check` and `score` it only warns
+mistake to fix. Every event `check names` refuses must be in the draft, except one that carries an AREA
+name. A draft is a proposal: in `check` and `score` it only warns
 (`invalid_legacy_draft`), and `check legacy-closure` does not read it. Two more warnings are
 mistakes of the draft, to fix in it too: `proposed_filled_twice` (it fills an AREA event the app
 already sends, or one event twice) and `proposed_legacy_not_sent` (an entry names an event the
 catalog lacks).
 
 Never rename an event, and never write `.area/legacy.yaml`. When `.area/legacy.yaml` exists, skip
-this step: a role played but not listed there is a finding (reading-the-code.md).
+this step: a role played but not listed there, or an existing own event missing from a list closed
+before AREA 0.5.0, is a finding (reading-the-code.md).
 
 ## Step 4: score
 

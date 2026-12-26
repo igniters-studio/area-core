@@ -194,7 +194,7 @@ export type CatalogEventStatus = EventStatus | 'proposed';
 export interface CatalogEventEntry {
   name: string;
   status: CatalogEventStatus;
-  /** The AREA event it fills (area, legacy) or would fill (proposed). */
+  /** The AREA event it fills (area, legacy) or would fill (proposed); null for the app's own events. */
   fills: string | null;
   /** Defined in a function no code calls (extraction.unreferenced). */
   unreferenced?: boolean;
@@ -253,7 +253,8 @@ export interface Diagnostic {
     surfaces_expected?: number;
   }[];
   kpis: { id: string; pillar: Pillar; reference: boolean; verdict: KpiVerdict; reasons: string[]; volume?: string }[];
-  app_events: { name: string; status: 'app_defined' | 'error'; question: string | null }[];
+  /** `legacy`: an own event the legacy list keeps under its name (`own: true`). */
+  app_events: { name: string; status: 'legacy' | 'app_defined' | 'error'; question: string | null }[];
   /** Every event of the catalog, and how it stands against AREA. */
   catalog_events?: CatalogEventEntry[];
   /** When `area-core catalog` wrote the catalog: what it could not read. */

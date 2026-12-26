@@ -31,7 +31,7 @@ export interface Fill {
 export interface Mapping {
   /** Keyed by the AREA event. */
   readonly fills: Map<string, Fill>;
-  /** The legacy entry of each app event the list names. */
+  /** The AREA event each legacy event fills. The list's own events (`own: true`) fill none: they are not here. */
   readonly legacyOf: Map<string, string>;
   readonly findings: Finding[];
 }
@@ -51,7 +51,7 @@ function fillOf(event: CatalogEvent, status: Fill['status'], area: string, legac
 export function mapCatalog(catalog: Catalog, legacy?: LegacyList): Mapping {
   const fills = new Map<string, Fill>();
   const findings: Finding[] = [];
-  const legacyOf = new Map<string, string>(Object.entries(legacy?.events ?? {}).map(([name, entry]) => [name, entry.as]));
+  const legacyOf = new Map<string, string>(Object.entries(legacy?.events ?? {}).flatMap(([name, entry]) => (entry.own ? [] : [[name, entry.as] as const])));
   const sent = new Set(catalog.events.map((e) => e.name));
 
   for (const event of catalog.events) {
@@ -73,7 +73,7 @@ export function mapCatalog(catalog: Catalog, legacy?: LegacyList): Mapping {
     fills.set(area, fillOf(event, status, area, legacy));
   }
 
-  for (const name of legacyOf.keys()) {
+  for (const name of Object.keys(legacy?.events ?? {})) {
     if (!sent.has(name)) {
       findings.push({
         severity: 'warning',

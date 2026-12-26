@@ -194,7 +194,7 @@
               "string",
               "null"
             ],
-            "description": "The AREA event it fills: itself for area, the legacy entry's for legacy."
+            "description": "The AREA event it fills: itself for area, the legacy entry's for legacy; null for the app's own events, those the legacy list keeps (own: true) included."
           },
           "defined_at": {
             "type": "array",

@@ -6,7 +6,7 @@
 npx area-core <command> [options]
 ```
 
-These commands need the package in the app: `npm i -D -E @igniters/area-core`, or the form of your package manager ([getting-started.md](getting-started.md#1-install)). Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.7.0 <command>`.
+These commands need the package in the app: `npm i -D -E @igniters/area-core`, or the form of your package manager ([getting-started.md](getting-started.md#1-install)). Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.8.0 <command>`.
 
 The examples below run on Runlog, the fictional app of the test fixture ([`test/fixtures/runlog`](../test/fixtures/runlog)).
 
@@ -84,11 +84,11 @@ Gives each event of the catalog its status, then checks the names:
 
 ```
 $ npx area-core check names
-AREA 0.4.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
+AREA 0.5.0 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
 
 ✘ [names] paywall_shown: boolean "premium" does not start with is_ or has_
-✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
-✘ [names] "ShareTapped" does not end with an object then a verb of the vocabulary (started, completed, …). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
+✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. If it is new, rename it.
+✘ [names] "ShareTapped" does not end with an object then a verb of the vocabulary (started, completed, …). If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. If it is new, rename it.
 
 3 error(s), 0 warning(s), 0 to review
 ```
@@ -98,9 +98,11 @@ When several names break the same vocabulary rule, the message is said once, wit
 | Status | Meaning |
 | --- | --- |
 | `area` | An event AREA defines. |
-| `legacy` | Listed in `.area/legacy.yaml`. It keeps its name and counts as the AREA event it fills; its name is not checked. |
+| `legacy` | Listed in `.area/legacy.yaml`. It keeps its name and its properties, whose names are not checked. With `as`, it counts as the AREA event it fills. With `own: true`, it is the app's own and fills none. |
 | `app_defined` | The app's own event, named by AREA's rules. |
 | `error` | The app's own event, not in the legacy list, whose name breaks a rule. |
+
+**An error on an event the app already sent does not ask for a rename.** List the event in `.area/legacy.yaml`: with `as` when it plays an AREA role, with `own: true` when it plays none ([files.md](files.md#legacyyaml)). The same goes for an event whose name follows the rules and one of whose properties does not. An event added after adoption follows AREA's names.
 
 What it checks:
 
@@ -157,7 +159,10 @@ $ npx area-core check legacy-closure
   - a change of `area_version` or `adopted_at`;
   - a list that closed without being committed;
   - a shallow clone, or a folder outside git. The history is missing, so the check fails rather than pass silently.
-- **To review (`?`):** an added event, property or value, or a changed mapping. AREA allows these only for its own renames, and it does not publish renames as data yet: a person decides.
+  - an own event (`own: true`) added after `adopted_at`, in a list closed under AREA 0.5.0 or later: a new event follows AREA's names.
+- **To review (`?`):**
+  - an added event, property or value, or a changed mapping. AREA allows these only for its own renames, and it does not publish renames as data yet: a person decides;
+  - the own events added to a list closed before AREA 0.5.0, which could not hold them. AREA allows it once, for events the app already sent before `adopted_at`. They are named together, and `adopted_at` does not change. Those added in a later commit are named one by one.
 - **Warnings:** a removed event, property or value.
 
 Without `.area/legacy.yaml`, there is nothing to check. Before `adopted_at`, the list is still open, so no finding.
@@ -183,7 +188,7 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 
 ```
 $ npx area-core score --inventory .area/audit/inventory.json
-AREA 0.4.1 score · basis: inventory
+AREA 0.5.0 score · basis: inventory
 
 Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: example-model-1).
 area-core computes the verdicts without a model; what the agent read in the code decides them.
@@ -220,7 +225,7 @@ The `area-audit` skill proposes a mapping of the events the app already sends in
 
 ```
 $ npx area-core score
-AREA 0.4.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
+AREA 0.5.0 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
 Minimum Viable Tracking: 1/4 expected events correct (2 missing, 1 incomplete)
 

@@ -84,10 +84,11 @@ const LABELS = {
     extracted: (tool: string, unresolved: number, unreferenced: number, untyped: number) =>
       `The event catalog was extracted from the code${tool ? ` by ${tool}` : ''}: ${unresolved} call(s) it could not resolve, ${unreferenced} event(s) defined in code nothing calls, ${untyped} propert(y/ies) with no visible type.`,
     yourEvents: 'Your events against AREA',
-    yourEventsNote: 'Every event of the catalog, and the AREA event it fills. A proposed event fills it once the owner validates the mapping.',
+    yourEventsNote: "Every event of the catalog, and the AREA event it fills. An event that fills none is the app's own: an existing one keeps its name once the legacy list says so. A proposed line counts once the owner validates the list.",
     status: 'Status',
     fills: 'Fills',
-    catalogStatus: { area: 'AREA', legacy: 'mapped', proposed: 'proposed', app_defined: "the app's own", error: 'to rename or map' },
+    catalogStatus: { area: 'AREA', legacy: 'mapped', proposed: 'proposed', app_defined: "the app's own", error: 'to list or rename' },
+    kept: 'kept as is',
     unreferenced: 'defined, never called',
     stillMissing: 'Still missing',
     stillMissingProjected: 'The expected AREA events no event of the app fills, even with the proposed mapping: what the app really lacks.',
@@ -169,10 +170,11 @@ const LABELS = {
     extracted: (tool: string, unresolved: number, unreferenced: number, untyped: number) =>
       `Le catalogue d'events a été extrait du code${tool ? ` par ${tool}` : ''}\u00a0: ${unresolved} appel(s) non résolu(s), ${unreferenced} event(s) défini(s) dans du code que rien n'appelle, ${untyped} propriété(s) sans type visible.`,
     yourEvents: 'Vos events face à AREA',
-    yourEventsNote: "Chaque event du catalogue, et l'event AREA qu'il remplit. Un event proposé le remplit une fois le mapping validé par le propriétaire.",
+    yourEventsNote: "Chaque event du catalogue, et l'event AREA qu'il remplit. Un event qui n'en remplit aucun est propre à l'app\u00a0: s'il existait déjà, il garde son nom une fois inscrit dans la liste legacy. Une ligne proposée compte une fois la liste validée par le propriétaire.",
     status: 'Statut',
     fills: 'Remplit',
-    catalogStatus: { area: 'AREA', legacy: 'mappé', proposed: 'proposé', app_defined: "propre à l'app", error: 'à renommer ou mapper' },
+    catalogStatus: { area: 'AREA', legacy: 'mappé', proposed: 'proposé', app_defined: "propre à l'app", error: 'à lister ou renommer' },
+    kept: 'gardé tel quel',
     unreferenced: 'défini, jamais appelé',
     stillMissing: 'Encore manquants',
     stillMissingProjected: "Les events AREA attendus qu'aucun event de l'app ne remplit, même avec le mapping proposé\u00a0: ce qui manque vraiment à l'app.",
@@ -440,8 +442,8 @@ ${a.agent_prompt ? `<details><summary>${e(L.prompt)}</summary><pre>${e(a.agent_p
       .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.name.localeCompare(b.name))
       .map((x) => [
         `<code>${e(x.name)}</code>${x.unreferenced ? ` <span class="small">(${e(L.unreferenced)})</span>` : ''}`,
-        `<span class="badge ${STATUS_TONE[x.status]}">${e(L.catalogStatus[x.status])}</span>`,
-        x.fills ? `<code>${e(x.fills)}</code>` : '—',
+        `<span class="badge ${STATUS_TONE[x.status]}">${e(x.status === 'legacy' && !x.fills ? L.kept : L.catalogStatus[x.status])}</span>`,
+        x.fills ? `<code>${e(x.fills)}</code>` : x.status === 'legacy' || x.status === 'proposed' ? e(L.catalogStatus.app_defined) : '—',
       ]);
     const missing = p ? p.missing : d.events.filter((x) => x.verdict === 'missing').map((x) => x.event);
     parts.push(

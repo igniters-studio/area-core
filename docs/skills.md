@@ -57,13 +57,13 @@ What it does:
 
    It records what the owner really reviewed (`validated`) and what it wrote without their review (`not_reviewed`), part by part, in `context.yaml` and at the head of the plan.
 5. **Writes `plan.yaml`:** each of AREA's mechanics, present or absent; the conditional events skipped, with their reason; the app's closed lists; its own events, each with a question. Then it validates the file.
-6. **Writes `legacy.yaml`, once,** when an existing app adopts AREA. When the audit left `.area/legacy.draft.yaml`, it validates that draft rather than starting from nothing: it checks each entry against the code, presents it to the owner event by event, writes `.area/legacy.yaml` with the day of validation as `adopted_at`, and deletes the draft. Without a draft, it maps each event the app already sends to the AREA event it fills, with its properties and values. Either way, at most one event fills `core_action_completed`, and the list goes through AREA's own validator.
+6. **Writes `legacy.yaml`, once,** when an existing app adopts AREA. When the audit left `.area/legacy.draft.yaml`, it validates that draft rather than starting from nothing: it checks each entry against the code, presents it to the owner event by event, writes `.area/legacy.yaml` with the day of validation as `adopted_at`, and deletes the draft. Without a draft, it maps each event the app already sends to the AREA event it fills, with its properties and values. For each event of the app's own, the owner says which question it answers: they keep it under its name (`own: true`), or remove it. Renaming it is never required. Either way, at most one event fills `core_action_completed`, and the list goes through AREA's own validator.
 7. **The catalog.** If the code has no catalog generator, it proposes one: a single place that defines the events, a typed `track()`, and a script that writes the catalog. It never imposes one.
 8. **Checks and scores.** It runs `check` and `score`, sorts what is left into "fix in the plan" and "for `area-fix`", and gives the verdict of each pillar.
 
 References inside the skill:
 - a commented template of `plan.yaml` and `context.yaml`;
-- each of the 14 mechanics: how to tell it is present, and its traps;
+- each of the 14 mechanics: how to tell it is present, and its traps; when an outcome the app produces on its own counts as the core action;
 - how to validate the audit's draft, and how to map legacy events;
 - the catalog generator.
 
@@ -86,10 +86,11 @@ What it does:
    - by role, never by name resemblance: which event says the app opens, the core action is completed, the aha moment is reached;
    - each property and value mapped to its AREA equivalent;
    - at most one event for `core_action_completed`, chosen with AREA's test: does a user who only does this action come back for the app's value? The other candidates take their real role, a step toward the aha moment or `feature_used`;
-   - an event that plays a role with a wrong meaning, such as one sent before the outcome, is not mapped: it is a finding;
+   - an event that plays no AREA role, and whose name or property does not follow AREA, gets `own: true`: it keeps both. The role is looked for first;
+   - an event that plays a role with a wrong meaning, such as one sent before the outcome, never counts as the AREA event: it is a finding. The app sends the AREA event, and may keep its own next to it;
    - the reason of each mapping in a YAML comment.
 
-   It never renames an event, and never writes `.area/legacy.yaml`: the owner validates the draft with `area-plan`.
+   It never proposes to rename an event, and never writes `.area/legacy.yaml`: the owner validates the draft with `area-plan`.
 4. **Scores** with `score --inventory … --out .area/audit/diagnostic.json`. The score projects the draft by itself: next to today's verdicts, the diagnostic gets those the app would have with the mapping, and the AREA events still missing even with it ([scoring.md](scoring.md#7-the-projection)). It then adds what the program cannot write: a summary, an ordered action plan, the answers to the owner's questions, and its notes (a catalog written from the code, surfaces not traced, the runtime check). The action plan puts the Foundations first, then what moves a reference KPI, then the rest. Each item has its number (`A1`, `A2`…), its problem, its fix, suggested code and a prompt for a coding agent. Before writing an item, the skill checks it against AREA's registry (when the event goes out, its required properties and values) and its code against its own list of faults, so that it never suggests what it would report.
 5. **Renders the page** with `area-core report --lang <en|fr>`: `.area/audit/report.html`, one self-contained page that opens from disk. It shows:
    - first, the summary, and Minimum Viable Tracking with what the rest is made of: missing, incomplete, coverage gap, wrong;
@@ -125,7 +126,7 @@ In both modes:
 - **One adapter.** Calls go through the app's single analytics adapter, never through SDK calls spread across screens.
 - **From the code that runs the action,** so that every surface sends the event: a screen, a widget, a notification action, an extension. A button handler is too early when the outcome comes later.
 - **The right properties,** with values from the closed lists.
-- **Legacy names kept.** An event in the legacy list, or proposed in the audit's draft, keeps its name, and the list itself never changes after `adopted_at`. A legacy event that fills `core_action_completed` without `core_action_type` gets the property, not a new name.
+- **Legacy names kept.** An event in the legacy list, or proposed in the audit's draft, keeps its name, whether it fills an AREA event or is the app's own, and the list itself never changes after `adopted_at`. A legacy event that fills `core_action_completed` without `core_action_type` gets the property, not a new name.
 - **The versions.** When `check` warns that the command line, the plugin and the devDependency name different versions of area-core (`versions_differ`), it tells the owner which ones, and the command that aligns them.
 - **Before and after.** It ends with `check`, `score` and `scan --changed`, and shows the verdicts before and after.
 

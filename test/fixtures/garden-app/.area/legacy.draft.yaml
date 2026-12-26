@@ -1,0 +1,25 @@
+# Proposed by the audit, not yet validated. The events this app already sends.
+area_version: 0.5.0
+adopted_at: 2026-12-01
+events:
+  # app/index.tsx: the app comes to the foreground.
+  app_launched:
+    as: app_opened
+    properties:
+      origin:
+        as: entry_point
+        values: { home_icon: icon, push: notification }
+  # app/index.tsx: a plant is watered, what the app is for.
+  plant_watered:
+    as: core_action_completed
+    properties:
+      method: core_action_type
+  # app/settings.tsx: no AREA event signals a logout.
+  account_logout:
+    own: true
+  # app/settings.tsx: no AREA event signals a postponed reminder.
+  reminder_snoozed:
+    own: true
+  # app/index.tsx: the name follows AREA, the boolean "sorted" does not.
+  plant_list_viewed:
+    own: true

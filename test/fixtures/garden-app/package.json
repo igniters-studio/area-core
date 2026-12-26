@@ -1,0 +1,9 @@
+{
+  "name": "garden-app",
+  "private": true,
+  "dependencies": {
+    "expo": "*",
+    "expo-router": "*",
+    "mixpanel-react-native": "*"
+  }
+}

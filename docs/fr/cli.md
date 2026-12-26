@@ -6,7 +6,7 @@
 npx area-core <command> [options]
 ```
 
-Ces commandes demandent le package dans l'app : `npm i -D -E @igniters/area-core`, ou la forme de votre gestionnaire de paquets ([getting-started.md](getting-started.md#1-installer)). Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.7.0 <command>`.
+Ces commandes demandent le package dans l'app : `npm i -D -E @igniters/area-core`, ou la forme de votre gestionnaire de paquets ([getting-started.md](getting-started.md#1-installer)). Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.8.0 <command>`.
 
 Les exemples ci-dessous tournent sur Runlog, l'app fictive de la fixture de test ([`test/fixtures/runlog`](../../test/fixtures/runlog)).
 
@@ -84,11 +84,11 @@ Donne à chaque event du catalogue son statut, puis contrôle les noms :
 
 ```
 $ npx area-core check names
-AREA 0.4.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
+AREA 0.5.0 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
 
 ✘ [names] paywall_shown: boolean "premium" does not start with is_ or has_
-✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
-✘ [names] "ShareTapped" does not end with an object then a verb of the vocabulary (started, completed, …). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
+✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. If it is new, rename it.
+✘ [names] "ShareTapped" does not end with an object then a verb of the vocabulary (started, completed, …). If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. If it is new, rename it.
 
 3 error(s), 0 warning(s), 0 to review
 ```
@@ -98,9 +98,11 @@ Quand plusieurs noms enfreignent la même règle de vocabulaire, le message est 
 | Statut | Sens |
 | --- | --- |
 | `area` | Un event défini par AREA. |
-| `legacy` | Listé dans `.area/legacy.yaml`. Il garde son nom et compte comme l'event AREA qu'il remplit ; son nom n'est pas contrôlé. |
+| `legacy` | Listé dans `.area/legacy.yaml`. Il garde son nom et ses propriétés, dont les noms ne sont pas contrôlés. Avec `as`, il compte comme l'event AREA qu'il remplit. Avec `own: true`, il est propre à l'app et n'en remplit aucun. |
 | `app_defined` | Un event propre à l'app, nommé selon les règles d'AREA. |
 | `error` | Un event propre à l'app, hors de la liste legacy, dont le nom enfreint une règle. |
+
+**Une erreur sur un event que l'app envoyait déjà ne demande pas de le renommer.** Inscrivez l'event dans `.area/legacy.yaml` : avec `as` s'il joue un rôle d'AREA, avec `own: true` s'il n'en joue aucun ([files.md](files.md#legacyyaml)). Il en va de même pour un event dont le nom suit les règles, mais pas l'une de ses propriétés. Un event ajouté après l'adoption suit les noms d'AREA.
 
 Ce qu'il contrôle :
 
@@ -157,7 +159,10 @@ $ npx area-core check legacy-closure
   - un changement d'`area_version` ou d'`adopted_at` ;
   - une liste qui s'est fermée sans avoir été commitée ;
   - un clone superficiel, ou un dossier hors de git. L'historique manque, donc le contrôle échoue plutôt que de passer en silence.
-- **À relire (`?`) :** un event, une propriété ou une valeur ajoutés, ou une correspondance modifiée. AREA ne les permet que pour ses propres renommages, et il ne publie pas encore ses renommages en données : une personne décide.
+  - un event propre à l'app (`own: true`) ajouté après `adopted_at`, dans une liste fermée sous AREA 0.5.0 ou plus : un nouvel event suit les noms d'AREA.
+- **À relire (`?`) :**
+  - un event, une propriété ou une valeur ajoutés, ou une correspondance modifiée. AREA ne les permet que pour ses propres renommages, et il ne publie pas encore ses renommages en données : une personne décide ;
+  - les events propres à l'app ajoutés à une liste fermée avant AREA 0.5.0, qui ne pouvait pas les contenir. AREA le permet une fois, pour des events que l'app envoyait déjà avant `adopted_at`. Ils sont nommés ensemble, et `adopted_at` ne change pas. Ceux qu'ajoute un commit suivant sont nommés un par un.
 - **Les avertissements :** un event, une propriété ou une valeur retirés.
 
 Sans `.area/legacy.yaml`, il n'y a rien à contrôler. Avant `adopted_at`, la liste est encore ouverte, donc aucun constat.
@@ -183,7 +188,7 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 
 ```
 $ npx area-core score --inventory .area/audit/inventory.json
-AREA 0.4.1 score · basis: inventory
+AREA 0.5.0 score · basis: inventory
 
 Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: example-model-1).
 area-core computes the verdicts without a model; what the agent read in the code decides them.
@@ -220,7 +225,7 @@ Le skill `area-audit` propose une correspondance des events que l'app envoie dé
 
 ```
 $ npx area-core score
-AREA 0.4.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
+AREA 0.5.0 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
 Minimum Viable Tracking: 1/4 expected events correct (2 missing, 1 incomplete)
 

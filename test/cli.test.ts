@@ -101,7 +101,7 @@ test('scan --changed --hook never fails and stays silent outside a change', () =
 });
 
 test('--version names area-core and AREA', () => {
-  assert.match(cli('--version').stdout, /^area-core \d+\.\d+\.\d+ \(AREA 0\.4\.1\)/);
+  assert.match(cli('--version').stdout, /^area-core \d+\.\d+\.\d+ \(AREA 0\.5\.0\)/);
 });
 
 test('report prints the numbered action plan', () => {

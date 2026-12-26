@@ -1,8 +1,10 @@
 /**
  * `check legacy-closure`: the legacy list closes on `adopted_at`, and its git history proves it.
  * The reference is the list as committed on or before `adopted_at`. Since then, its header must not
- * change, and the only lines AREA allows are the old names of entries it renamed. AREA does not
- * publish its renames as data, so an addition is flagged for review: neither accepted nor refused.
+ * change, and AREA allows two additions. The old names of entries it renamed: it does not publish
+ * its renames as data, so an addition is flagged for review, neither accepted nor refused. And once,
+ * for a list closed before AREA 0.5.0, the own events the app already sent. An own event is never the
+ * old name of an AREA entry: added to a list closed since, it is an error.
  * A missing history (a shallow clone) fails the check: it never passes silently.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -30,8 +32,23 @@ function values(p: LegacyProperty): Record<string, string> {
   return typeof p === 'string' ? {} : (p.values ?? {});
 }
 
-/** Compares the list as it closed with the list today. */
-export function compareLegacy(before: LegacyList, now: LegacyList, adoptedAt: string): Finding[] {
+/** Whether the list closed under an AREA that had no own events (before 0.5.0). */
+function closedWithoutOwn(list: LegacyList): boolean {
+  const [major = 0, minor = 0] = String(list.area_version).split('.').map(Number);
+  return major === 0 && minor < 5;
+}
+
+/** The own events of a list that `before` does not have. */
+function ownAdded(before: LegacyList, list: LegacyList | undefined): string[] {
+  const old = before.events ?? {};
+  return Object.entries(list?.events ?? {}).filter(([name, entry]) => entry?.own && !old[name]).map(([name]) => name);
+}
+
+/**
+ * Compares the list as it closed with the list today. `ownBatch`: the own events of the one addition
+ * AREA allows to a list closed before 0.5.0. Default: all those added.
+ */
+export function compareLegacy(before: LegacyList, now: LegacyList, adoptedAt: string, ownBatch: readonly string[] = ownAdded(before, now)): Finding[] {
   const findings: Finding[] = [];
   if (before.area_version !== now.area_version) {
     findings.push(finding('error', 'area_version_changed', 'area_version', say('closure_area_version', { before: before.area_version, now: now.area_version })));
@@ -41,14 +58,34 @@ export function compareLegacy(before: LegacyList, now: LegacyList, adoptedAt: st
   }
   const old = before.events ?? {};
   const cur = now.events ?? {};
+  const batch = closedWithoutOwn(before) ? ownAdded(before, now).filter((name) => ownBatch.includes(name)) : [];
+  if (batch.length) {
+    findings.push(finding('review', 'own_events_added', LEGACY_FILE, say('closure_own_batch', { date: adoptedAt, events: batch.join(', ') })));
+  }
   for (const [name, entry] of Object.entries(cur)) {
     const was = old[name];
+    if (!was && entry?.own) {
+      if (batch.includes(name)) continue;
+      findings.push(
+        closedWithoutOwn(before)
+          ? finding('review', 'own_event_added_again', name, say('closure_own_again', { subject: name }))
+          : finding('error', 'own_event_added', name, say('closure_own_closed', { subject: name, date: adoptedAt })),
+      );
+      continue;
+    }
     if (!was) {
       findings.push(finding('review', 'event_added', name, say('closure_added', { subject: name, date: adoptedAt, rule })));
       continue;
     }
+    // An empty entry: AREA's validator refuses it, there is nothing to compare.
+    if (!entry) continue;
     if (was.as !== entry.as) {
-      findings.push(finding('review', 'event_target_changed', name, say('closure_target', { subject: name, now: entry.as, before: was.as, rule })));
+      const message = entry.own
+        ? say('closure_now_own', { subject: name, before: was.as ?? '', rule })
+        : was.own
+          ? say('closure_now_fills', { subject: name, now: entry.as, rule })
+          : say('closure_target', { subject: name, now: entry.as, before: was.as, rule });
+      findings.push(finding('review', 'event_target_changed', name, message));
     }
     const oldProps = was.properties ?? {};
     for (const [prop, mapped] of Object.entries(entry.properties ?? {})) {
@@ -138,7 +175,23 @@ export function checkLegacyClosure(root: string, file: string = LEGACY_FILE, tod
     reference = first;
     findings.push(finding('review', 'committed_after_adoption', file, say('closure_late', { file, date: first.date, adopted: adoptedAt })));
   }
-  const before = parse(tryGit(root, ['show', `${reference.commit}:./${file}`]) ?? '') as LegacyList;
-  findings.push(...compareLegacy(before, now, adoptedAt));
+  const at = (commit: string) => parse(tryGit(root, ['show', `${commit}:./${file}`]) ?? '') as LegacyList;
+  const before = at(reference.commit);
+  findings.push(...compareLegacy(before, now, adoptedAt, firstOwnBatch(before, commits.slice(0, commits.indexOf(reference)).reverse(), at)));
   return { findings, reference };
+}
+
+/** The own events of the first commit that added some after the list closed; undefined when none did yet. */
+function firstOwnBatch(before: LegacyList, later: readonly { readonly commit: string }[], at: (commit: string) => LegacyList): string[] | undefined {
+  for (const { commit } of later) {
+    let list: LegacyList;
+    try {
+      list = at(commit);
+    } catch {
+      continue; // A version that does not parse: the next one says what it became.
+    }
+    const added = ownAdded(before, list);
+    if (added.length) return added;
+  }
+  return undefined;
 }

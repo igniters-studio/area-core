@@ -4,7 +4,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.7.0` · AREA `0.4.1` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
+`v0.8.0` · AREA `0.5.0` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
 
 React Native and Expo first. It comes in three parts:
 
@@ -42,7 +42,7 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.8.0 …` | `yarn dlx @igniters/area-core@0.8.0 …` | `pnpm dlx @igniters/area-core@0.8.0 …` | `bunx @igniters/area-core@0.8.0 …` |
 
 The package is `@igniters/area-core`; `area-core` is only its command. Without the package in the app, `npx area-core` looks for a package that is not ours, and answers 404.
 
@@ -59,7 +59,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **For another agent**:
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes @igniters/area-core@0.7.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.8.0 mcp`, over stdio.
 
 ## The files of an app
 
@@ -138,7 +138,7 @@ Every event of the catalog gets one status:
 | Status | Meaning |
 | --- | --- |
 | `area` | an event AREA defines |
-| `legacy` | listed in `.area/legacy.yaml`: it keeps its name, and counts as the AREA event it fills |
+| `legacy` | listed in `.area/legacy.yaml`: it keeps its name and its properties. It counts as the AREA event it fills (`as`), or is the app's own and fills none (`own: true`) |
 | `app_defined` | the app's own event, named by AREA's rules |
 | `error` | the app's own event, not in the legacy list, and its name breaks a rule |
 
@@ -169,9 +169,10 @@ The legacy list closes on `adopted_at`, and its git history proves it.
 The reference is the list as committed on or before that day. Compared with it:
 - a change of `area_version` or `adopted_at` is an error;
 - a removal is a warning;
-- an added line is flagged **to review**.
+- an own event (`own: true`) added later is an error: a new event follows AREA's names;
+- any other added line is flagged **to review**.
 
-AREA allows an added line only as the old name of an entry it renamed. AREA does not publish its renames as data yet, so area-core can neither accept nor refuse an added line: a person checks it.
+AREA allows such a line only as the old name of an entry it renamed. AREA does not publish its renames as data yet, so area-core can neither accept nor refuse it: a person checks it. One exception: a list closed before AREA 0.5.0 could not hold own events. It may add once those the app already sent, and that addition is flagged to review, not refused.
 
 A shallow clone fails the check, because the history it needs is missing. It never passes silently. In CI, check out with `fetch-depth: 0`.
 
@@ -234,7 +235,7 @@ Reasoning stays with the agent: which mechanics a feature has, and what to name 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.7.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.8.0", "mcp"] } } }
 ```
 
 ## Contributing

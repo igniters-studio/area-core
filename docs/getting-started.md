@@ -10,9 +10,9 @@ In the app's repo, as a development dependency pinned to an exact version, so ev
 | --- | --- | --- | --- | --- |
 | Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
+| Run once, without adding it | `npx --yes @igniters/area-core@0.8.0 …` | `yarn dlx @igniters/area-core@0.8.0 …` | `pnpm dlx @igniters/area-core@0.8.0 …` | `bunx @igniters/area-core@0.8.0 …` |
 
-Then check it: `area-core --version` prints `area-core <version> (AREA 0.4.1)`. The examples of these guides write `npx area-core`: use the form of your package manager.
+Then check it: `area-core --version` prints `area-core <version> (AREA 0.5.0)`. The examples of these guides write `npx area-core`: use the form of your package manager.
 
 **Install it before any `npx area-core`.** The package is `@igniters/area-core`; `area-core` is only the name of its command. Without the package in the app, `npx area-core` looks on npm for a package named `area-core`, which is not ours: it answers 404. To try it without installing, use the full name, on the line "Run once" above.
 
@@ -66,11 +66,12 @@ npx area-core validate .area/plan.yaml
 
 ### An existing app: the legacy list
 
-An app that already sends events never renames them. Renaming would cut every series its dashboards read. Instead, at adoption, it lists them once in `.area/legacy.yaml`: each existing event, the AREA event it fills, and how its properties and values map to AREA's. The `area-audit` skill proposes this list in `.area/legacy.draft.yaml`; `area-plan` goes through it with you, event by event, writes `.area/legacy.yaml` and deletes the draft. Without a draft, `area-plan` writes the list in the same run as the plan.
+An app that already sends events never renames them. Renaming would cut every series its dashboards read. Instead, at adoption, it lists them once in `.area/legacy.yaml`: each existing event, the AREA event it fills, and how its properties and values map to AREA's; or `own: true` for an event of your own that fills none. The `area-audit` skill proposes this list in `.area/legacy.draft.yaml`; `area-plan` goes through it with you, event by event, writes `.area/legacy.yaml` and deletes the draft. Without a draft, `area-plan` writes the list in the same run as the plan.
 
 From then on:
 
 - a legacy event counts as the AREA event it fills, in every check and in the score;
+- an event of your own (`own: true`) keeps its name and its properties, and `check` no longer reports them;
 - the list closes on its `adopted_at` date. Every new event follows AREA's names, and `area-core check legacy-closure` proves it from the file's git history.
 
 ## 4. Check and score
@@ -150,7 +151,7 @@ Without the first line, `npx area-core` answers with a 404 from npm.
    npx area-core catalog
    ```
 
-2. **The audit maps the existing events.** In Claude Code, in normal mode and not in plan mode, ask *"Audit the tracking of this app"*. The `area-audit` skill reads the code and writes `.area/legacy.draft.yaml`: for each event the app sends, the AREA event it would fill, by role and never by name, with the reason in a comment.
+2. **The audit maps the existing events.** In Claude Code, in normal mode and not in plan mode, ask *"Audit the tracking of this app"*. The `area-audit` skill reads the code and writes `.area/legacy.draft.yaml`: for each event the app sends, the AREA event it would fill, by role and never by name, with the reason in a comment. An event that fills none, and whose name or property does not follow AREA, is proposed with `own: true`: it keeps its name.
 3. **The score shows today and with the mapping.**
 
    ```bash
@@ -159,7 +160,7 @@ Without the first line, `npx area-core` answers with a 404 from npm.
    ```
 
    Below today's verdicts, `score` prints those the app would get with the draft, and the AREA events still missing even with it. The page shows both side by side, and lists your events against AREA ([cli.md](cli.md#the-projection)).
-4. **`area-plan` validates the mapping.** Ask *"Write the AREA tracking plan of this app"*. The skill goes through the draft with you, event by event, writes `.area/legacy.yaml` with today as its adoption date, and deletes the draft. From then on, the mapped events count as the AREA events they fill, and the list is closed.
+4. **`area-plan` validates the mapping.** Ask *"Write the AREA tracking plan of this app"*. The skill goes through the draft with you, event by event. An event of your own is kept as it is, or removed if it answers no question: you never have to rename it. The skill then writes `.area/legacy.yaml` with today as its adoption date, and deletes the draft. From then on, the mapped events count as the AREA events they fill, `check names` accepts your own, and the list is closed.
 
 Then fix what is still missing with `area-fix`, as in [step 6](#6-fix-then-keep-it-right).
 

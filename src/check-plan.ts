@@ -4,6 +4,7 @@
  * inside AREA's closed lists; the app's own closed lists and events are written in the plan.
  */
 import { AREA_VERSION, areaEvent, areaMechanic, areaProperty, closedValues, eventProperties } from './registry.ts';
+import { isOwnEvent } from './check-names.ts';
 import type { NamedEvent } from './check-names.ts';
 import type { Fill, Mapping } from './mapping.ts';
 import { say } from './messages.ts';
@@ -135,7 +136,8 @@ export function checkPlan(mapping: Mapping, named: readonly NamedEvent[], plan?:
   for (const fill of mapping.fills.values()) if (!denied.has(fill.area)) findings.push(...propertyFindings(fill, plan));
 
   if (plan) {
-    const own = named.filter((e) => e.status === 'app_defined' || e.status === 'error');
+    // An own event the legacy list keeps still answers a question, or has no reason to be sent.
+    const own = named.filter(isOwnEvent);
     for (const e of own) {
       if (!plan.app_events?.[e.name]) {
         add('warning', 'app_event_undocumented', e.name, say('app_event_undocumented', { event: e.name }));

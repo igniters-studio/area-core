@@ -54,7 +54,7 @@ The schemas of area-core's own files are versioned with the package (`0.6.0` tod
 This is [AREA's format](https://github.com/igniters-studio/area-framework/blob/main/spec/mvt.md#adopting-area-in-an-existing-app), written once when an existing app adopts AREA:
 
 ```yaml
-area_version: 0.4.1      # the version of AREA at adoption
+area_version: 0.5.0      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends
@@ -68,7 +68,16 @@ events:
       origin:                          # different values: the name and the values
         as: entry_point
         values: { push: notification, home_icon: icon }
+  account_logout:                      # an event of the app's own
+    own: true                          # it keeps its name and its properties
 ```
+
+Each event takes one of two forms, never both:
+
+- **`as`:** the event plays an AREA role, even under a name that does not look like it. It counts as that AREA event.
+- **`own: true`:** the event plays no AREA role, and its name or one of its properties does not follow AREA's conventions. It keeps them all, and counts in no AREA KPI. An own event that follows the conventions throughout needs no line.
+
+Look for the role first: an event marked `own` by mistake leaves its KPI not measurable. An own event also has its question in the plan's `app_events`; one that answers none has no reason to be sent.
 
 `npx area-core validate legacy` runs AREA's validator on it. `npx area-core check legacy-closure` proves it stayed closed ([cli.md](cli.md#check-legacy-closure)).
 
@@ -84,7 +93,7 @@ The legacy list the `area-audit` skill proposes, before the owner validates it. 
 
 ```yaml
 # Proposed by the area-audit skill: not the app's list until the owner validates it (area-plan).
-area_version: 0.4.1
+area_version: 0.5.0
 adopted_at: 2026-12-04            # the day of the proposal
 events:
   # The core action: saving a run. Sent after the insert succeeds, src/features/workouts/save.ts:42.
@@ -163,7 +172,7 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 - the verdict of each AREA event;
 - the verdict of each KPI, with its reasons;
 - the app's own events, with their question;
-- `catalog_events`: every event of the catalog with its status (`area`, `legacy`, `proposed`, `app_defined`, `error`) and the AREA event it fills or would fill;
+- `catalog_events`: every event of the catalog with its status (`area`, `legacy`, `proposed`, `app_defined`, `error`) and the AREA event it fills or would fill (`null` for the app's own);
 - `extraction`, when `area-core catalog` wrote the catalog: how many calls, events and properties it could not fully read;
 - `projection`, while there is a proposed legacy list: the score and the pillar verdicts it would give, the KPIs it changes, and the expected AREA events still missing with it;
 - every finding of the checks.

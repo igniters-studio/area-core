@@ -46,8 +46,8 @@ npx area-core check legacy-closure                  # must show no addition: thi
 ```
 
 `check legacy-closure` reads the git history of `.area/legacy.yaml` since `adopted_at`. A changed
-header is an error, an addition is flagged for review, a removal is a warning, and a shallow clone
-cannot be checked.
+header or an added own event is an error, any other addition is flagged for review, a removal is a
+warning, and a shallow clone cannot be checked.
 
 ## Changed screens
 

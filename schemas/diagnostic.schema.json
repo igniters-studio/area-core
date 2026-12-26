@@ -414,9 +414,11 @@
           },
           "status": {
             "enum": [
+              "legacy",
               "app_defined",
               "error"
-            ]
+            ],
+            "description": "legacy: kept under its name by .area/legacy.yaml (own: true); app_defined: named by AREA's rules; error: neither."
           },
           "question": {
             "type": [
@@ -430,7 +432,7 @@
     },
     "catalog_events": {
       "type": "array",
-      "description": "Every event of the catalog and how it stands against AREA: area (an AREA event), legacy (mapped by .area/legacy.yaml), proposed (mapped by the proposed legacy list only), app_defined (the app's own, named by AREA's rules) or error (neither).",
+      "description": "Every event of the catalog and how it stands against AREA: area (an AREA event), legacy (listed in .area/legacy.yaml), proposed (listed in the proposed legacy list only), app_defined (the app's own, named by AREA's rules) or error (neither).",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -457,7 +459,7 @@
               "string",
               "null"
             ],
-            "description": "The AREA event it fills, or would fill when proposed."
+            "description": "The AREA event it fills, or would fill when proposed; null when it fills none: the app's own."
           },
           "unreferenced": {
             "const": true,

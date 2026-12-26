@@ -2,9 +2,16 @@
 
 An event the app already sends carries a history: its KPIs and dashboards read it over months.
 AREA never forces an app to rename it. On adoption, the app lists its existing events **once**, in
-`.area/legacy.yaml`, versioned with its code: for each one, the AREA event it fills, and how its
-properties and their values map to AREA's when the names differ. From `adopted_at`, the list is
-closed: every new event follows AREA strictly.
+`.area/legacy.yaml`, versioned with its code. Each line takes one of two forms, never both:
+
+- `as: <AREA event>` for an event that plays an AREA role, with how its properties and their values
+  map to AREA's when the names differ. It counts as that AREA event;
+- `own: true` for an event of the app's own, which fills no AREA event, when its name **or one of its
+  properties** does not follow AREA's conventions. It keeps its name and all its properties, takes no
+  `properties` key, and counts in no AREA KPI. An own event that follows the conventions throughout
+  needs no line.
+
+From `adopted_at`, the list is closed: every new event follows AREA strictly.
 
 The format belongs to AREA (`get_naming_rules`, `legacy_events`), and AREA's own validator checks
 it. area-core does not re-implement it.
@@ -21,23 +28,28 @@ validates it with the owner, writes `.area/legacy.yaml`, and deletes the draft.
 | New app, no event sent yet | No legacy file |
 | Existing app, `.area/legacy.draft.yaml`, no `.area/legacy.yaml` | Validate the draft with the owner ([below](#validating-the-audits-draft)), then close it |
 | Existing app, no draft, no `.area/legacy.yaml` | Write it once, with this method |
-| `.area/legacy.yaml` exists | Never rewrite it. One addition only: when AREA renames an entry (event, property or value) the app already sends, the old name enters the list. `check legacy-closure` flags any addition for a human to review |
+| `.area/legacy.yaml` exists | Never rewrite it. When AREA renames an entry (event, property or value) the app already sends, the old name enters the list. `check legacy-closure` flags that addition for a human to review |
+| `.area/legacy.yaml` exists, with an `area_version` before 0.5.0, and `check names` refuses events the app sent before `adopted_at` | Add those own events [once](#a-list-closed-before-area-050) |
 
 ## Validating the audit's draft
 
 The draft was written with the method below. Validating it is checking that method was followed,
 then letting the owner decide.
 
-1. **Check it against the code.** For each entry, the event fires where its comment says, on the
-   outcome of the AREA event it fills, with the property and value mappings it lists. An entry
-   that fails is corrected or removed before the owner sees it, and the report says so.
+1. **Check it against the code.** For each `as` entry, the event fires where its comment says, on the
+   outcome of the AREA event it fills, with the property and value mappings it lists. For each
+   `own: true` entry, no AREA event has that role: look for it again, since a role missed here leaves
+   its KPI not measurable. An entry that fails is corrected before the owner sees it, and the report
+   says so.
 2. **Check it against the plan.** The entry that fills `core_action_completed` is the core action
    the owner validated (step 4 of the skill), and the one for `aha_moment_reached` is the aha
    moment. When the owner picks another core action, the draft's entry goes: the event takes its
    real role.
 3. **Present it to the owner, event by event**: the app event, the AREA event it would fill, its
-   properties and values, the reason. Then the events left out, with why. The owner keeps,
-   corrects or removes each entry; "all good" for the whole list is not a review.
+   properties and values, the reason. Then the own events, each with the question it answers: the
+   owner **keeps** it under its name (`own: true`, and its question in the plan's `app_events`), or
+   **removes** it from the code when it answers no question. Renaming is never the condition for
+   keeping one. "All good" for the whole list is not a review.
 4. **Write `.area/legacy.yaml`**: the header ([§ 4](#4-the-header)) with `adopted_at` set to the
    day of validation, the validated entries, the comments that still hold.
 5. **Validate it** ([§ 5](#5-validate)), then **delete `.area/legacy.draft.yaml`**, and **close it**
@@ -66,18 +78,23 @@ For each event:
 |---|---|
 | Right meaning, another name | A legacy entry: `<app name>: { as: <AREA event> }` |
 | Right meaning, the AREA name already | No entry: it needs none, and the validator refuses one |
-| Wrong meaning: fires before the outcome, on a tap rather than the result, on a non-user path, on display rather than answer | Not in the list. The owner decides to replace it with the AREA event (a new name, so its history stops) or to keep it as an own event with a question |
-| An outcome AREA does not define, compliant name (`check_name`) | Not in the list: an own event in the plan's `app_events`, with its question |
-| An outcome AREA does not define, non-compliant name | Not in the list, and `check names` reports it as an error. Ask the owner: rename it (its history stops) or remove it if it answers no question |
-| Two events play the same AREA role | The validator accepts one app event per AREA event ("already filled by"). Map the one that covers the role best; the owner decides what the other becomes (replaced, or an own event), and the report says which part of the role it leaves uncovered |
-| Several events look like the core action | AREA 0.4.1 has one core action per app. Test each: does a user who only does this action come back for the app's value? An action done once or rarely is not one. Map the one that passes to `core_action_completed`; the others take their real role, a step toward the aha moment or `feature_used`, or stay own events. Types that bring the same value go in one event with `core_action_type`, never one event per type |
+| Wrong meaning: fires before the outcome, on a tap rather than the result, on a non-user path, on display rather than answer | It fills no AREA event: never `as`. The app sends the AREA event, on the right outcome. The owner keeps the old event next to it, as an own event with its question, or removes it |
+| An AREA name with another meaning | The one event that changes name: AREA's KPIs would count it. The validator refuses an entry for it. Rename it in the code, and send the AREA event on its own outcome |
+| An outcome AREA does not define, name and properties compliant (`check_name`) | No line needed: an own event in the plan's `app_events`, with its question |
+| An outcome AREA does not define, its name or one of its properties not compliant | `<app name>: { own: true }`, and its question in `app_events`. If it answers no question, the owner removes it from the code. Renaming it stops its history: only if the owner asks for it |
+| Two events play the same AREA role | The validator accepts one app event per AREA event ("already filled by"). Map the one that covers the role best; the other becomes an own event, or is removed, as the owner decides, and the report says which part of the role it leaves uncovered |
+| Several events look like the core action | AREA 0.5.0 has one core action per app. Test each: does a user who only does this action come back for the app's value? An action done once or rarely is not one. Map the one that passes to `core_action_completed`; the others take their real role, a step toward the aha moment or `feature_used`, or stay own events. An event the app sends without the user has its own rule: "Automatic outcomes" in mechanics.md. Types that bring the same value go in one event with `core_action_type`, never one event per type |
+
+**The role first, `own` last.** Mark an event `own: true` only after you have looked for its role among
+AREA's events and found none. When you hesitate between `as` and `own`, ask the owner.
 
 A mapped event is a mapping of names, not a verdict of conformity: whether it is sent from every
 surface is proven later by the `area-audit` skill. Never write that a mapped event is "compliant".
 
 ### 3. Map the properties, then the values
 
-Only the properties whose name differs from AREA's are listed:
+For an `as` entry. An `own: true` entry has no `properties`: AREA has nothing to map them to. Only the
+properties whose name differs from AREA's are listed:
 
 - Same values as AREA: the name is enough, `<app property>: <AREA property>`.
 - Different values: `<app property>: { as: <AREA property>, values: { <app value>: <AREA value> } }`.
@@ -91,7 +108,7 @@ Only the properties whose name differs from AREA's are listed:
 
 ### 4. The header
 
-- `area_version: 0.4.1`, the version the app follows at adoption.
+- `area_version: 0.5.0`, the version the app follows at adoption.
 - `adopted_at`: the day the list closes, as `YYYY-MM-DD`: the day the owner validates it. In a
   draft, it is the day of the proposal; replace it. Write the adoption in the plan's
   `setup_changes` too: cohort KPIs are read only on users who entered from that date.
@@ -109,14 +126,33 @@ It runs AREA's validator on `.area/legacy.yaml`. Fix every error and run it agai
 
 Tell the owner to commit the list in one commit, before or on `adopted_at`. From then on,
 `npx area-core check legacy-closure` reads the file's git history: a changed header is an error,
-an added line is flagged for review, a removed line is a warning. It needs the full history: in a
-shallow clone it fails.
+an own event added later is an error, any other added line is flagged for review, a removed line is a
+warning. It needs the full history: in a shallow clone it fails.
+
+The list names no property of an own event. A property added to one after adoption follows AREA's
+names, and no check can see it: `area-fix` checks each new property with `check_name`.
+
+### A list closed before AREA 0.5.0
+
+Such a list could not hold own events, so the app had to rename or remove them. AREA lets it add them
+**once**, when the app moves to 0.5.0 or later:
+
+1. Take the events `check names` refuses, for their name or for a property. For each one, prove in the
+   history of the code that the app sent it before `adopted_at`
+   (`git log -S'<event name>' --before=<adopted_at> --oneline`). An event that came later follows AREA.
+2. Look for its AREA role first, as in [§ 2](#2-map-by-role-not-by-name). A role found now is a finding
+   for the owner: the closed list takes no new `as`.
+3. Go through them with the owner: keep (`own: true`, with a question), or remove from the code.
+4. Add them all in one commit. `area_version` and `adopted_at` do not change.
+
+`check legacy-closure` then names them once, to review. Own events added in a later commit are named
+one by one.
 
 ## Template
 
 ```yaml
 # .area/legacy.yaml — the events this app already sent when it adopted AREA. Written once.
-area_version: 0.4.1          # the AREA version followed at adoption
+area_version: 0.5.0          # the AREA version followed at adoption
 adopted_at: 2026-12-01       # the day the list closes; every new event follows AREA from then on
 events:
   workout_saved:                     # the name the app already sends
@@ -129,6 +165,8 @@ events:
       kind:                          # different values: the AREA property and the value mapping
         as: notification_type
         values: { remind: reminder, digest: content_update }
+  account_logout:                    # the app's own: no AREA event has this role
+    own: true                        # it keeps its name and its properties
 ```
 
 ## What adoption also changes in the code

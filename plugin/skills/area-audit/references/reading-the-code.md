@@ -70,7 +70,8 @@ Surfaces a screen-by-screen read misses:
 | Share extension, watch app | a separate target: check it sends with the same user id (App Group on iOS) |
 | Quick action / shortcut | `expo-quick-actions` or a native handler |
 | A second screen doing the same thing | an edit screen that re-saves, a "duplicate" or "repeat" action |
-| Import, sync, restore, server-side creation | `non_user: true`: it must not send the event |
+| Import, sync, restore, migration, server-side creation | `non_user: true`: it must not send the event |
+| An outcome the app produces on its own (a run it detects) | a surface like another, without `non_user`, when AREA's three conditions hold: the user set the automation up, it has its own `core_action_type`, and it is sent when the user sees new results in the open app, once for all of them. Otherwise `non_user: true` |
 
 An event with an empty `surfaces` array is scored as if every surface sent it. So for every event a
 KPI reads, trace its surfaces; when you could not, say so in a note of the diagnostic ("surfaces not traced").
@@ -113,7 +114,7 @@ An event that exists and fires can still measure the wrong thing. One entry per 
 | --- | --- |
 | `fires_before_outcome` | sent before the `await` of the action, in an `onPress` before validation, on an optimistic update the server can reject, in a `finally` that also runs on failure; `permission_granted` sent when the dialog opens instead of from its answer; a satisfaction event sent when the question is shown instead of answered |
 | `cancel_on_dismiss` | a "cancelled" event sent from a sheet's or modal's dismiss handler: closing a screen is not cancelling the action. A cancel comes from the dedicated callback that says the user cancelled; without one, send nothing rather than a false cancel |
-| `fires_on_non_user_path` | a sync, restore, import, migration or background task goes through the same code and sends the event: the KPI counts actions nobody made |
+| `fires_on_non_user_path` | a sync, restore, import, migration or background task goes through the same code and sends the event: the KPI counts actions nobody made. An automatic outcome sent from the background, at each opening, or when nothing is new falls here too |
 | `duplicate` | two paths send the event for one action (the screen and the service both track; a listener registered twice; a React effect that runs twice) |
 | `wrong_property_value` | a value outside AREA's closed list or the plan's, a value hard-coded where it should vary (`entry_point: 'icon'` always), `is_first_launch` true after an update, a counter or free text sent as a property |
 | `other` | anything else that makes the event lie; say what in `note` |
@@ -140,7 +141,7 @@ The score still follows the plan, so the report must say which events the plan l
 
 ## 5. `foundations`
 
-The rules are those of AREA 0.4.1's Foundations page (`spec/foundations.md`); below is what to
+The rules are those of AREA 0.5.0's Foundations page (`spec/foundations.md`); below is what to
 observe for each field. Each one is `true`, `false`, or `null` when not observed.
 
 ### Identity
@@ -218,6 +219,7 @@ skill, which turns it into `.area/legacy.yaml`. The audit never renames an event
 | sends no event yet | No draft |
 | sends events, no `.area/legacy.yaml` | Write the draft, or rewrite the one an earlier audit left |
 | has `.area/legacy.yaml` | No draft: the list is closed. An event that plays a role but is not listed is reported under "Findings to review", with a `document` item for the owner: after `adopted_at`, the list takes no new event |
+| has `.area/legacy.yaml` with an `area_version` before 0.5.0, and own events `check names` refuses | No draft. A `document` item: AREA lets that list add once, with `own: true`, the own events the app sent before `adopted_at`. `area-plan` does it with the owner |
 
 ### Method
 
@@ -230,7 +232,7 @@ skill, which turns it into `.area/legacy.yaml`. The audit never renames an event
    granted". Then find, in the code you read in step 2, the app event that fires on that outcome.
    `session_began` can play `app_opened`; `plan_started` is not `onboarding_started` because the
    names look alike.
-3. **One core action.** AREA 0.4.1 has one core action per app. It can have several types if they
+3. **One core action.** AREA 0.5.0 has one core action per app. It can have several types if they
    bring the same value: they go in one event, told apart by `core_action_type`. Test each
    candidate: does a user who only does this action come back for the app's value? If not, it is a
    step toward the aha moment, or a feature (`feature_used`). An action done once or rarely (adding
@@ -247,15 +249,21 @@ skill, which turns it into `.area/legacy.yaml`. The audit never renames an event
    does not send is not invented: a legacy event that fills `core_action_completed` without
    `core_action_type` is accepted, scores `incomplete`, and `area-fix` adds the property to it
    without renaming the event.
-6. **A wrong meaning is not mapped.** An event that plays the role but fires before the outcome,
+6. **A wrong meaning gets no `as`.** An event that plays the role but fires before the outcome,
    on a tap, on display rather than answer, or on a non-user path would carry its error into every
-   KPI. Leave it out of the draft, record the issue in `semantic_issues`, and add a `fix` item to
-   the action plan: the AREA event replaces it.
-7. **Write the reasons as YAML comments.** Above each entry: the outcome it signals, where it
-   fires (`file:line`), and for the core action, the answer to the test. The events left out go in
-   a comment at the end, each with why. AREA's validator refuses any key it does not know, so a
-   reason is never a key.
-8. **Check it.** `npx area-core validate .area/legacy.draft.yaml` runs AREA's validator: fix every
+   KPI. Record the issue in `semantic_issues`, and add a `fix` item to the action plan: the app sends
+   the AREA event on the right outcome. The old event may stay next to it, as an own event (7). Only an
+   event that carries an **AREA name** with another meaning changes name.
+7. **The app's own events.** What is left fills no AREA event. When `check names` refuses its name
+   **or one of its properties** (a boolean without `is_` or `has_`), it enters the draft as
+   `<event>: { own: true }`, with nothing else: it keeps its name and its properties. One that passes
+   needs no line. Read `when` once more before writing `own`: an event that plays an AREA role goes in
+   with `as`, even under a name that does not look like it. Marked `own`, it would count in no KPI.
+8. **Write the reasons as YAML comments.** Above each `as` entry: the outcome it signals, where it
+   fires (`file:line`), and for the core action, the answer to the test. Above each `own` entry: what
+   it signals, and why no AREA event has that role. The compliant own events, which need no line, go in
+   a comment at the end. AREA's validator refuses any key it does not know, so a reason is never a key.
+9. **Check it.** `npx area-core validate .area/legacy.draft.yaml` runs AREA's validator: fix every
    error. An event that already has its AREA name takes no entry, even for a property sent under
    another name: AREA refuses it, and that property is a gap for `area-fix`. Then `score` projects
    the draft.
@@ -265,7 +273,7 @@ skill, which turns it into `.area/legacy.yaml`. The audit never renames an event
 ```yaml
 # .area/legacy.draft.yaml: proposed by the area-audit skill. Not the app's list until the owner
 # validates it with the area-plan skill, which writes .area/legacy.yaml and deletes this file.
-area_version: 0.4.1
+area_version: 0.5.0
 adopted_at: 2026-12-04            # the day of the proposal; area-plan sets the adoption date
 events:
   # The app comes to the foreground: cold start and AppState 'active', src/app/_layout.tsx:18.
@@ -281,10 +289,14 @@ events:
   # It sends no core_action_type: the score says incomplete, area-fix adds it.
   workout_saved:
     as: core_action_completed
-# Not mapped:
-# - goal_set: done once, at setup, so not the core action; the app's own event.
-# - plan_shared: fires on the tap, before the share sheet answers (src/features/share.ts:12):
-#   a wrong meaning, see the action plan.
+  # A goal is set, once, at setup: not the core action, and no AREA event. src/features/goals.ts:20.
+  goal_set:
+    own: true
+  # Shows the share menu, before anything is shared (src/features/share.ts:12): a wrong meaning for
+  # content_shared. The action plan sends content_shared when the share starts.
+  plan_share_menu:
+    own: true
+# No line needed: route_viewed, the app's own event, follows AREA's names.
 ```
 
 ## When the app has no event catalog
