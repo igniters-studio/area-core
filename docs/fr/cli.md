@@ -1,12 +1,14 @@
 # La ligne de commande
 
+🇬🇧 [Read in English](../cli.md) · 🇫🇷 Français
+
 `area-core` contrôle le tracking d'une app par rapport au framework AREA, sans LLM : la même entrée donne toujours la même sortie. Chaque version contrôle par rapport à une seule version d'AREA, et `area-core --version` nomme les deux.
 
 ```bash
 npx area-core <command> [options]
 ```
 
-Ces commandes demandent le package dans l'app : `npm i -D -E @igniters/area-core`, ou la forme de votre gestionnaire de paquets ([getting-started.md](getting-started.md#1-installer)). Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.8.0 <command>`.
+Ces commandes demandent le package dans l'app : [installez-le avec votre gestionnaire de paquets](getting-started.md#1-installer), puis utilisez sa forme de `npx area-core`. Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.8.0 <command>`.
 
 Les exemples ci-dessous tournent sur Runlog, l'app fictive de la fixture de test ([`test/fixtures/runlog`](../../test/fixtures/runlog)).
 
@@ -70,7 +72,7 @@ npx area-core check legacy-closure
 
 Chaque constat a une sévérité, le contrôle qui l'a trouvé, un code stable (dans `--json`) et un message qui dit quoi faire.
 
-`--plan-optional` sert à un repo qui n'a pas de `.area/plan.yaml` à dessein, comme un template dont les apps sont créées : il retire l'avertissement `no_plan`, et lui seul. Quand le plan existe, il ne change rien. Passez-le là où le repo est contrôlé, jamais dans un script dont une app hérite : une app sans plan doit garder l'avertissement.
+`--plan-optional` sert à un repo qui n'a pas de `.area/plan.yaml` à dessein, comme un template dont les apps sont créées : il retire l'avertissement `no_plan`, et lui seul. Quand le plan existe, il ne change rien. Passez-le là où le repo est contrôlé, jamais dans un script dont une app hérite : une app sans plan doit garder l'avertissement.
 
 ```bash
 npx area-core check --plan-optional --catalog docs/analytics/event-catalog.json

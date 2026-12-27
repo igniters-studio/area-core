@@ -1,10 +1,12 @@
 # area-core
 
+🇬🇧 English · 🇫🇷 **[Lire en français](README.fr.md)** · [Démarrer en français](docs/fr/getting-started.md)
+
 **The [AREA Framework](https://github.com/igniters-studio/area-framework), applied to a mobile app's repo.**
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.8.0` · AREA `0.5.0` · [Apache 2.0](LICENSE) · English · [Français](README.fr.md)
+`v0.8.0` · AREA `0.5.0` · [Apache 2.0](LICENSE)
 
 React Native and Expo first. It comes in three parts:
 
@@ -27,7 +29,7 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 
 | Guide | For |
 | --- | --- |
-| [Getting started](docs/getting-started.md) | From nothing to a plan, a score and checks in CI, for a new or an existing app |
+| [Getting started](docs/getting-started.md) | **Start here.** One path for an app that already tracks, one for an app with no tracking yet |
 | [The command line](docs/cli.md) | Every command and option, with real output, exit codes and a CI recipe |
 | [The skills](docs/skills.md) | What `area-plan`, `area-audit` and `area-fix` do, ask and write |
 | [The files](docs/files.md) | Everything in `.area/`, field by field |
@@ -38,13 +40,16 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 
 **In an app**, as a development dependency pinned to an exact version, so the checks run the same way in CI. With the app's package manager:
 
-| | npm | Yarn | pnpm | Bun |
-| --- | --- | --- | --- | --- |
-| Add it | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
-| Run it | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Run once, without adding it | `npx --yes @igniters/area-core@0.8.0 …` | `yarn dlx @igniters/area-core@0.8.0 …` | `pnpm dlx @igniters/area-core@0.8.0 …` | `bunx @igniters/area-core@0.8.0 …` |
+| | Install | Run |
+| --- | --- | --- |
+| **npm** | `npm i -D -E @igniters/area-core` | `npx area-core` |
+| **Yarn** | `yarn add -D -E @igniters/area-core` | `yarn area-core` |
+| **pnpm** | `pnpm add -D -E @igniters/area-core` | `pnpm exec area-core` |
+| **Bun** | `bun add -d --exact @igniters/area-core` | `bunx area-core` |
 
-The package is `@igniters/area-core`; `area-core` is only its command. Without the package in the app, `npx area-core` looks for a package that is not ours, and answers 404.
+The package is `@igniters/area-core`; `area-core` is only its command. Without the package in the app, `npx area-core` looks for a package that is not ours, and answers 404. To run it once without adding it: [Try it without installing](docs/getting-started.md#try-it-without-installing).
+
+The skills go in your coding agent, which follows them to audit the app, write the plan and fix the gaps.
 
 **In Claude Code**, as a plugin. It brings the skills, the MCP server and an optional warning:
 
@@ -57,7 +62,7 @@ To update it later: `claude plugin marketplace update area-core`, then `claude p
 
 The warning is a Stop hook. At the end of a turn, it flags a changed screen that adds interaction without any tracking call. It never blocks. To turn it off, set the plugin option `analytics_guard` to `false`.
 
-**For another agent**:
+**In Codex, Cursor or another agent** that reads [Agent Skills](https://agentskills.io):
 - the skills: `npx skills add igniters-studio/area-core`;
 - the MCP server: `npx --yes @igniters/area-core@0.8.0 mcp`, over stdio.
 

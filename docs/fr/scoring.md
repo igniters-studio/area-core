@@ -1,5 +1,7 @@
 # Comment le score est décidé
 
+🇬🇧 [Read in English](../scoring.md) · 🇫🇷 Français
+
 `area-core score` applique les règles d'AREA au catalogue d'events et au plan, et à l'inventaire de l'audit quand il y en a un. Chaque règle ci-dessous est dans [`src/score.ts`](../../src/score.ts) et couverte par des tests. Aucun verdict ne dépend d'un LLM. Le score est entièrement public : rien n'est réservé à un autre produit.
 
 ## 1. Quelles mécaniques l'app contient

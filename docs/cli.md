@@ -1,12 +1,14 @@
 # The command line
 
+🇬🇧 English · 🇫🇷 [Lire en français](fr/cli.md)
+
 `area-core` checks an app's tracking against the AREA Framework, without an LLM: the same input always gives the same output. Each version checks against one version of AREA, and `area-core --version` names both.
 
 ```bash
 npx area-core <command> [options]
 ```
 
-These commands need the package in the app: `npm i -D -E @igniters/area-core`, or the form of your package manager ([getting-started.md](getting-started.md#1-install)). Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.8.0 <command>`.
+These commands need the package in the app: [install it with your package manager](getting-started.md#1-install), then use its form of `npx area-core`. Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.8.0 <command>`.
 
 The examples below run on Runlog, the fictional app of the test fixture ([`test/fixtures/runlog`](../test/fixtures/runlog)).
 

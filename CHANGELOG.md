@@ -6,6 +6,17 @@ version as the notes of its GitHub release, and publishes no version that has no
 
 ## [Unreleased]
 
+### Changed
+
+- **The getting started guide opens on where to start.** A table sends each reader to one path, followed from top to
+  bottom: an app that already sends events, or an app with no tracking yet. What explains rather than guides moves to the
+  end. `skills.md` no longer gives one order for both: the audit comes first when the app already tracks.
+- **One install line per package manager**, in the guide and the READMEs, and no step written for npm alone. The guide
+  says why a recent Yarn or pnpm may install the previous version the day of a release.
+- **The guide speaks to every coding agent**, not to Claude Code alone: it says what the skills are for, then how to
+  install them in Claude Code, and in Codex, Cursor or another agent.
+- **French is one click away**: a language line under the title of the READMEs and of every guide.
+
 ## [0.8.0] - 2026-12-26
 
 This version follows AREA 0.5.0.
