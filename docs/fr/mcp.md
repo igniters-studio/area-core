@@ -1,5 +1,7 @@
 # Le serveur MCP
 
+🇬🇧 [Read in English](../mcp.md) · 🇫🇷 Français
+
 `area-core mcp` sert le registre AREA de sa version à tout agent qui parle le [Model Context Protocol](https://modelcontextprotocol.io).
 
 Il est en lecture seule :

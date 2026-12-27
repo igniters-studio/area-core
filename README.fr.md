@@ -1,10 +1,12 @@
 # area-core
 
+🇬🇧 **[Read in English](README.md)** · 🇫🇷 Français
+
 **Le [framework AREA](https://github.com/igniters-studio/area-framework), appliqué au repo d'une app mobile.**
 
 AREA dit quoi tracker et pourquoi. area-core vérifie qu'une app le fait, et dit quels KPI son tracking permet déjà de lire.
 
-`v0.8.0` · AREA `0.5.0` · [Apache 2.0](LICENSE) · [English](README.md) · Français
+`v0.8.0` · AREA `0.5.0` · [Apache 2.0](LICENSE)
 
 Pensé d'abord pour React Native et Expo, il a trois parties :
 
@@ -27,26 +29,25 @@ area-core lit AREA dans le package [`area-framework`](https://www.npmjs.com/pack
 
 | Guide | Contenu |
 | --- | --- |
-| [Démarrer](docs/fr/getting-started.md) | D'une app sans AREA à un plan, un score et des contrôles en CI, app neuve ou existante |
+| [Démarrer](docs/fr/getting-started.md) | **Commencez ici.** Un parcours pour une app qui tracke déjà, un autre pour une app sans tracking |
 | [La ligne de commande](docs/fr/cli.md) | Chaque commande et option, avec des sorties réelles, les codes de sortie et une recette de CI |
 | [Les skills](docs/fr/skills.md) | Ce que font, demandent et écrivent `area-plan`, `area-audit` et `area-fix` |
 | [Les fichiers](docs/fr/files.md) | Tout le contenu de `.area/`, champ par champ |
 | [Comment le score est décidé](docs/fr/scoring.md) | Les règles derrière chaque verdict |
 | [Le serveur MCP](docs/fr/mcp.md) | Ses outils, et comment l'ajouter à un agent |
 
-Les guides existent aussi [en anglais](docs/getting-started.md).
-
 ## Installation
 
 **Dans une app**, en dépendance de développement épinglée sur une version exacte, pour que les contrôles tournent de la même façon en CI. Avec le gestionnaire de paquets de l'app :
 
-| | npm | Yarn | pnpm | Bun |
-| --- | --- | --- | --- | --- |
-| L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
-| Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.8.0 …` | `yarn dlx @igniters/area-core@0.8.0 …` | `pnpm dlx @igniters/area-core@0.8.0 …` | `bunx @igniters/area-core@0.8.0 …` |
+| | Installer | Lancer |
+| --- | --- | --- |
+| **npm** | `npm i -D -E @igniters/area-core` | `npx area-core` |
+| **Yarn** | `yarn add -D -E @igniters/area-core` | `yarn area-core` |
+| **pnpm** | `pnpm add -D -E @igniters/area-core` | `pnpm exec area-core` |
+| **Bun** | `bun add -d --exact @igniters/area-core` | `bunx area-core` |
 
-Le package est `@igniters/area-core` ; `area-core` n'est que sa commande. Sans le package dans l'app, `npx area-core` cherche un package qui n'est pas le nôtre, et répond 404.
+Le package est `@igniters/area-core` ; `area-core` n'est que sa commande. Sans le package dans l'app, `npx area-core` cherche un package qui n'est pas le nôtre, et répond 404. Pour le lancer une fois sans l'ajouter : [Essayer sans installer](docs/fr/getting-started.md#essayer-sans-installer).
 
 **Dans Claude Code**, en plugin. Il apporte les skills, le serveur MCP et un avertissement facultatif :
 

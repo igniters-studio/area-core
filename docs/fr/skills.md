@@ -1,5 +1,7 @@
 # Les skills
 
+🇬🇧 [Read in English](../skills.md) · 🇫🇷 Français
+
 Trois skills couvrent ce qu'un programme ne peut pas faire seul : décider avec le propriétaire de l'app, lire le code pour trouver où une action se passe vraiment, et modifier ce code. Ils sont écrits au format [Agent Skills](https://agentskills.io), et chacun s'appuie sur la [ligne de commande](cli.md) pour chaque verdict. Un skill ne décide jamais un verdict à la main.
 
 | Skill | Pour | Il écrit | Il ne doit jamais |
@@ -8,7 +10,12 @@ Trois skills couvrent ce qu'un programme ne peut pas faire seul : décider avec
 | [`area-audit`](#area-audit) | dire ce que le tracking peut mesurer, et pourquoi | `.area/legacy.draft.yaml` (la correspondance proposée), `.area/audit/inventory.json`, `diagnostic.json`, et la page `report.html` | modifier le code de l'app, ni le plan, ni `.area/legacy.yaml` |
 | [`area-fix`](#area-fix) | corriger un manque, ou instrumenter une nouvelle feature | le code de l'app, le catalogue, les listes et les events du plan | ajouter une ligne à la liste legacy, ni renommer un event que l'app envoie déjà |
 
-L'ordre habituel est **plan, puis audit, puis correction**, chacun un point à la fois. Revenez ensuite à `area-fix` pour chaque nouvelle feature, et à `area-audit` quand le tracking a beaucoup changé.
+L'ordre dépend de l'app ([getting-started.md](getting-started.md#par-où-commencer)) :
+
+- **elle envoie déjà des events :** audit, puis plan, puis correction. L'audit propose la correspondance des events existants avec AREA, et le plan la valide ;
+- **elle n'a encore aucun tracking :** plan, puis correction, puis audit. Il n'y a rien à auditer avant l'envoi des premiers events.
+
+Dans les deux cas, `area-fix` prend un point à la fois. Revenez ensuite à `area-fix` pour chaque nouvelle feature, et à `area-audit` quand le tracking a beaucoup changé.
 
 ## Les installer
 

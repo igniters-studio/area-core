@@ -1,5 +1,7 @@
 # How the score is decided
 
+🇬🇧 English · 🇫🇷 [Lire en français](fr/scoring.md)
+
 `area-core score` applies AREA's rules to the event catalog and the plan, and to the audit's inventory when there is one. Every rule below is in [`src/score.ts`](../src/score.ts) and covered by tests. No verdict depends on an LLM. The whole score is public: nothing is held back for another product.
 
 ## 1. Which mechanics the app has

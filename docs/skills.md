@@ -1,5 +1,7 @@
 # The skills
 
+🇬🇧 English · 🇫🇷 [Lire en français](fr/skills.md)
+
 Three skills cover what a program cannot do alone: deciding with the app's owner, reading code to find where an action really happens, and changing that code. They are written in the [Agent Skills](https://agentskills.io) format, and each relies on the [command line](cli.md) for every verdict. A skill never decides a verdict by hand.
 
 | Skill | Use it to | It writes | It never |
@@ -8,7 +10,12 @@ Three skills cover what a program cannot do alone: deciding with the app's owner
 | [`area-audit`](#area-audit) | say what the tracking can measure, and why | `.area/legacy.draft.yaml` (the proposed mapping), `.area/audit/inventory.json`, `diagnostic.json`, and the page `report.html` | change the app's code, the plan, or `.area/legacy.yaml` |
 | [`area-fix`](#area-fix) | fix a gap, or instrument a new feature | the app's code, the catalog, the plan's lists and events | add a line to the legacy list, or rename an event the app already sends |
 
-The usual order is **plan, then audit, then fix**, each one item at a time. Then go back to `area-fix` for each new feature, and to `area-audit` when the tracking has changed a lot.
+The order depends on the app ([getting-started.md](getting-started.md#where-to-start)):
+
+- **it already sends events:** audit, then plan, then fix. The audit proposes how the existing events map to AREA, and the plan validates it;
+- **it has no tracking yet:** plan, then fix, then audit. There is nothing to audit before the first events are sent.
+
+In both, `area-fix` takes one item at a time. Then go back to `area-fix` for each new feature, and to `area-audit` when the tracking has changed a lot.
 
 ## Installing them
 

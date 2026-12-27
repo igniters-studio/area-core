@@ -1,5 +1,7 @@
 # Les fichiers d'une app
 
+🇬🇧 [Read in English](../files.md) · 🇫🇷 Français
+
 Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'app, et est versionné avec le code. Chaque format a un JSON Schema dans [`schemas/`](../../schemas) et un exemple complet dans [`schemas/examples/`](../../schemas/examples). Les exemples suivent Runlog, une app de course fictive. `npx area-core validate <file>` vérifie un fichier par rapport à son schéma.
 
 ```
