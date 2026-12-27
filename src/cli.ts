@@ -3,7 +3,7 @@
  * The area-core command line. Exit codes: 0 when no check finds an error (warnings and items to
  * review do not fail), 1 when one does, 2 when the command cannot run (bad usage, missing input).
  */
-import { existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -25,7 +25,7 @@ import { DEFAULT_CATALOG, DIAGNOSTIC_FILE, INVENTORY_FILE, LEGACY_DRAFT_FILE, lo
 import type { Project } from './project.ts';
 import { AREA_VERSION, registry } from './registry.ts';
 import { appNameOf, at, changedScreensWithoutTracking, scan } from './scan.ts';
-import { renderReport } from './report.ts';
+import { renderReport, reportLang } from './report.ts';
 import type { ReportLang } from './report.ts';
 import { score } from './score.ts';
 import { SCHEMA_NAMES, SCHEMAS_DIR, schemaForFile, validateAgainst } from './schemas.ts';
@@ -60,7 +60,7 @@ Options:
   --plan-optional       check: a repo with no .area/plan.yaml on purpose (a template): drop the no_plan
                         warning, and only it. Changes nothing when the plan exists
   --diagnostic <file>   report: the diagnostic to render (default .area/audit/diagnostic.json)
-  --lang <en|fr>        report: the language of the page (default en)
+  --lang <en|fr>        report: the language of the page (default: that of the page it replaces, else en)
   --schema <name>       validate: ${SCHEMA_NAMES.join(', ')}
   --force               scan --inventory: overwrite an existing file
   --hook                scan --changed: output for a Claude Code Stop hook, never fails
@@ -175,6 +175,17 @@ function printIndicative(d: Diagnostic) {
   console.log(`area-core computes the verdicts without a model; what the agent read in the code decides them.\n`);
 }
 
+/** Without --inventory, the total is not the audit's: say why, and how to read the audit's, with the paths given to this run. */
+function printAuditHint({ root, catalog }: { root: string; catalog?: string }) {
+  const inventory = join(root, INVENTORY_FILE);
+  if (!existsSync(inventory)) return;
+  console.log(`This score reads the event catalog, not the audit: its total can differ from the report's. The audit also knows`);
+  console.log(`the mechanics it found in the code, and when and from where each event is sent. For the audit's score:`);
+  const shown = (path: string) => relative(process.cwd(), path) || '.';
+  const given = [...(root === process.cwd() ? [] : [`--root ${shown(root)}`]), ...(catalog ? [`--catalog ${shown(catalog)}`] : [])];
+  console.log(`  ${['area-core score', ...given, `--inventory ${shown(inventory)}`].join(' ')}\n`);
+}
+
 function printScore(d: Diagnostic) {
   console.log(`AREA ${d.area_version} score · basis: ${d.basis}${d.unchecked.length ? ` · unchecked: ${d.unchecked.join(', ')}` : ''}\n`);
   printIndicative(d);
@@ -185,6 +196,7 @@ function printScore(d: Diagnostic) {
     const name = registry.pillars.pillars.find((x) => x.id === pillar)!.name;
     console.log(`${name.padEnd(11)} ${p.reference_kpi.padEnd(22)} ${VERDICT_LABEL[p.verdict].padEnd(15)} (${p.measurable} measurable, ${p.partial} partial, ${p.not_measurable} not measurable, ${p.not_applicable} n/a)`);
   }
+  if (d.kpis.some((k) => k.counts === 'installs')) console.log('\nThe app has no accounts: its KPIs count installs, not people, and retention is underestimated on each reinstall.');
   const unknown = d.mechanics.filter((m) => m.present === null).map((m) => m.id);
   if (unknown.length) console.log(`\nMechanics not known: ${unknown.join(', ')}\n  Their events are left out of the score. Say in .area/plan.yaml whether the app has them.`);
   console.log(`\nFoundations: ${d.foundations.map((f) => `${f.id.replace('_', ' ')} ${f.verdict}`).join(' · ')}`);
@@ -232,6 +244,7 @@ function scoreCommand(args: { root: string; catalog?: string; inventory?: string
   }
   if (args.json) console.log(JSON.stringify(diagnostic, null, 2));
   else {
+    if (!args.inventory) printAuditHint(args);
     printScore(diagnostic);
     if (args.out) console.log(`\nDiagnostic written to ${args.out}`);
   }
@@ -281,7 +294,9 @@ function validateExamples() {
 }
 
 function reportCommand(args: { root: string; diagnostic?: string; inventory?: string; out?: string; lang?: string }) {
-  const lang = (args.lang ?? 'en') as ReportLang;
+  const out = args.out ?? join(args.root, '.area/audit/report.html');
+  // Without --lang, the page keeps its language: the audit rendered it in the owner's.
+  const lang = (args.lang ?? (existsSync(out) ? reportLang(readFileSync(out, 'utf8')) : undefined) ?? 'en') as ReportLang;
   if (lang !== 'en' && lang !== 'fr') throw new UsageError(`unknown language "${args.lang}": en or fr`);
   const file = args.diagnostic ?? join(args.root, DIAGNOSTIC_FILE);
   const { data, error } = readDocument(file);
@@ -295,7 +310,6 @@ function reportCommand(args: { root: string; diagnostic?: string; inventory?: st
   const appName = inventory?.app.name ?? loadProject(args.root).context?.app.name ?? appNameOf(args.root);
   const diagnostic = data as Diagnostic;
   const html = renderReport(diagnostic, { lang, appName, inventory, version: VERSION });
-  const out = args.out ?? join(args.root, '.area/audit/report.html');
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, html);
   const actions = numberedActions(diagnostic);

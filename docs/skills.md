@@ -84,10 +84,10 @@ What it does:
 2. **Reads the code and completes the inventory:**
    - `sent`: whether a call site really sends each event the catalog defines;
    - `surfaces`: every place the action happens, found through the code that runs the action, never through the event name. Paths the user does not trigger are marked;
-   - `semantic_issues`: an event that fires before the outcome, a cancel sent on dismiss, a duplicate, a wrong value;
+   - `semantic_issues`, for every event sent, your own included: an event that fires before the outcome, a cancel sent on dismiss, a duplicate, an event sent at each display of a screen when it means an action, a wrong value;
    - the mechanics, each with its evidence;
    - the four Foundations. What was not observed stays `null`, never a guess;
-   - the divergences between the plan and the code;
+   - the divergences between the plan and the code, and the decisions your project's docs record about its tracking: the audit cites them instead of reporting the gap as if nobody had seen it;
    - its own model, in `agent.model`.
 3. **Maps the existing events,** when the app sends events and has no `.area/legacy.yaml`. It writes `.area/legacy.draft.yaml`, in AREA's legacy format:
    - by role, never by name resemblance: which event says the app opens, the core action is completed, the aha moment is reached;

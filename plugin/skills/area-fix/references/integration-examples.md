@@ -48,7 +48,7 @@ import { runs } from './repository';
 import { firstLaunchAt } from '@/analytics/app-opened';
 
 /** The hypothesis in force, as in .area/plan.yaml: a second run within 7 days of the first launch. */
-const AHA_VERSION = 'second-run-7d';
+const AHA_VERSION = 'second-run-first-week';
 const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function checkAhaMoment(run: Run): void {
@@ -70,10 +70,11 @@ went out twice (data deleted and logged again), the KPI would still read only th
 // src/analytics/app-opened.ts: in the adapter folder, never in a screen
 import { AppState } from 'react-native';
 import * as Linking from 'expo-linking';
-import { hasConsent, setConsent, track } from './index';
+import { hasConsent, identify, setConsent, track } from './index';
 import { storage } from './storage'; // the app's synchronous key-value store
 import { storeConsent } from './consent';
 import { hasDataFromPreviousVersion } from '@/features/migration'; // the app's own check
+import { currentUserId } from '@/features/auth/session'; // null when nobody is signed in; an app without accounts drops it
 
 type EntryPoint = 'icon' | 'notification' | 'link' | 'widget' | 'shortcut' | 'other';
 
@@ -82,11 +83,15 @@ const FIRST_LAUNCH_AT = 'analytics.first_launch_at';
 const ENTRY_SETTLE_MS = 1000; // time for the notification and link handlers to note the entry point
 const LAUNCH_LINK_TIMEOUT_MS = 3000;
 
-/** A notification that opens a link stays a notification; a widget that opens a link stays a widget. */
-const PRIORITY: Record<EntryPoint, number> = { notification: 3, widget: 2, shortcut: 2, link: 1, other: 0, icon: 0 };
+/**
+ * A notification that opens a link stays a notification; a widget that opens a link stays a widget; a
+ * link the app gave itself, noted as 'other', is not an incoming link.
+ */
+const PRIORITY: Record<EntryPoint, number> = { notification: 3, widget: 2, shortcut: 2, other: 2, link: 1, icon: 0 };
 
 let noted: EntryPoint | null = null;
-let coldOpenSent = false;
+let inForeground = false;
+let openOwed = false; // the app came to the foreground, and its app_opened has not gone out yet
 
 /** Called by the handler that brought the app up: notification, link, widget, shortcut. */
 export function noteEntryPoint(entry: EntryPoint): void {
@@ -104,10 +109,10 @@ export function firstLaunchAt(): number | undefined {
   return storage.getNumber(FIRST_LAUNCH_AT);
 }
 
-/** Once per process, as soon as the gate is open. is_first_launch stays true until it goes out. */
-export function sendColdOpen(): void {
-  if (coldOpenSent || !hasConsent()) return;
-  coldOpenSent = true;
+/** One app_opened per opening, as soon as the gate is open. is_first_launch stays true until it goes out. */
+export function sendOwedOpen(): void {
+  if (!openOwed || !hasConsent()) return;
+  openOwed = false;
   const firstSend = !storage.getBoolean(FIRST_LAUNCH_SENT);
   const is_first_launch = firstSend && !hasDataFromPreviousVersion(); // an update is not an install
   track('app_opened', { entry_point: takeEntryPoint(), is_first_launch });
@@ -117,29 +122,30 @@ export function sendColdOpen(): void {
 
 export function startAppOpenedTracking(): void {
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), LAUNCH_LINK_TIMEOUT_MS));
-  Promise.race([Linking.getInitialURL(), timeout])
+  const launchLink = Promise.race([Linking.getInitialURL(), timeout])
     .then((url) => {
       if (url) noteEntryPoint('link');
     })
-    .catch(() => undefined)
-    .finally(() => setTimeout(sendColdOpen, ENTRY_SETTLE_MS));
+    .catch(() => undefined);
 
-  // A return is background then active. 'inactive' alone (control center, app switcher, a system
-  // dialog) is not an open.
-  let wasInBackground = false;
+  // The process starting is not an opening: the system also starts the app in the background, with
+  // nobody in front of it (a silent push, a background task, a health data delivery). An opening is
+  // the first 'active' of the process, then each 'active' that follows a 'background'. 'inactive'
+  // alone (control center, app switcher, a system dialog) is not one.
+  const onActive = () => {
+    if (inForeground) return;
+    inForeground = true;
+    openOwed = true;
+    void launchLink.then(() => setTimeout(sendOwedOpen, ENTRY_SETTLE_MS));
+  };
   AppState.addEventListener('change', (state) => {
+    if (state === 'active') onActive();
     if (state === 'background') {
-      wasInBackground = true;
+      inForeground = false;
       noted = null;
     }
-    if (state === 'active' && wasInBackground) {
-      wasInBackground = false;
-      setTimeout(() => {
-        if (!coldOpenSent) return sendColdOpen(); // the gate was closed at launch
-        track('app_opened', { entry_point: takeEntryPoint(), is_first_launch: false });
-      }, ENTRY_SETTLE_MS);
-    }
   });
+  if (AppState.currentState === 'active') onActive(); // already in front when this runs
 }
 
 /**
@@ -149,7 +155,9 @@ export function startAppOpenedTracking(): void {
 export function onConsentGranted(consent_source: 'prompt' | 'settings'): void {
   storeConsent(true);
   setConsent(true); // opens the gate and sets the properties again
-  sendColdOpen();
+  const userId = currentUserId();
+  if (userId) identify(userId); // the identify of an earlier sign-in was dropped at the closed gate
+  sendOwedOpen();
   track('analytics_consent_granted', { consent_source });
 }
 
@@ -163,6 +171,10 @@ export function onConsentWithdrawn(): void {
 update, not an install. In an app that adopts AREA, it is what keeps every existing user from
 counting as new. The same rule keeps `FIRST_LAUNCH_AT` unset for them, so they never get an aha
 moment rebuilt.
+
+An app the system starts in the background sends nothing until the user opens it: its state is then
+`background`, not `active`. Sent as soon as the code runs, `app_opened` would count people who did not
+open the app: more active users, a better open retention, a first launch on the wrong day.
 
 ## Start-up
 
@@ -330,6 +342,14 @@ import { noteEntryPoint } from '@/analytics/app-opened';
 
 type LinkSource = 'email' | 'social' | 'qr_code' | 'other';
 const SOURCES: readonly LinkSource[] = ['email', 'social', 'qr_code'];
+/** Links the app gives itself through its URL scheme: nobody gave them out, so they are not incoming links. */
+const OWN_PATHS = ['/auth/callback'];
+
+/** Expo Router passes the whole URL: in runlog://auth/callback, 'auth' is the host, not the path. */
+function routeOf(url: URL): string {
+  const web = url.protocol === 'https:' || url.protocol === 'http:';
+  return web ? url.pathname : `/${url.host}${url.pathname}`.replace(/^\/+/, '/');
+}
 
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
   try {
@@ -338,8 +358,13 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
       noteEntryPoint('widget'); // the app's own widget: not an external link
       return path;
     }
+    const route = routeOf(url);
+    if (OWN_PATHS.includes(route)) {
+      noteEntryPoint('other'); // the return from a sign-in page: no deep_link_opened
+      return path;
+    }
     noteEntryPoint('link');
-    if (url.pathname.startsWith('/r/')) {
+    if (route.startsWith('/r/')) {
       track('referral_link_opened', {}); // a referral link, never also deep_link_opened
     } else {
       const source = url.searchParams.get('src');
@@ -501,6 +526,11 @@ import { identify, reset } from '@/analytics';
 export async function signIn(credentials: Credentials): Promise<void> {
   const session = await auth.signIn(credentials); // confirmed by the authentication system
   identify(session.user.id); // an internal id, never the email
+}
+
+/** Read again when consent is given (onConsentGranted). */
+export function currentUserId(): string | null {
+  return auth.currentSession()?.user.id ?? null;
 }
 
 /** The sign-out action, the transition, is the only place that resets. */

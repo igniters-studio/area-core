@@ -154,10 +154,10 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 - **`screens`:** the screens declared and the screen names sent.
 - **`sdk_imports`:** imports of an analytics SDK outside the adapter.
 - **`foundations`:**
-  - identity: the source of the id, the use of an email, the resets;
+  - identity: whether the app has accounts, the source of the id, the use of an email, the resets;
   - common properties, and whether they stay up to date;
   - consent: the gate, and the bypasses that send before consent;
-  - test data: the `environment` property, whether the environment is detected at runtime, and `is_internal`.
+  - test data: the `environment` property or one project per environment, whether the environment is detected at runtime, and `is_internal`.
 - **`divergences`:** where the plan or the owner says one thing and the code shows another.
 
 ## `audit/diagnostic.json`

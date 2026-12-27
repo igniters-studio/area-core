@@ -41,9 +41,11 @@ product really needs sessions, define them yourself as app events, with a questi
 ## JavaScript mode and native mode
 
 In JavaScript mode (`useNative = false`, the constructor's third argument, for instance in Expo Go
-or a build without the native module), Mixpanel does not capture the device and app defaults
-(`$app_version_string`, `$os`…). Sending `app_version` and `platform` as super properties is then
-required, not redundant. Check which mode the app runs in.
+or a build without the native module), Mixpanel does not capture the app defaults
+(`$app_version_string`…): sending `app_version` as a super property is then required, not redundant.
+The system (`$os`) depends on the version of the SDK: 3.3.0 adds it to each event in this mode too. Read
+`getMetaData` in the installed package, and send `platform` when it is not there. Check which mode the
+app runs in.
 
 ## Identity and reset
 

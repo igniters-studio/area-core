@@ -7,11 +7,11 @@ data. Each rule below comes from tracking that shipped and had to be fixed.
 
 | Event | Where to send it |
 | --- | --- |
-| `app_opened` | In the adapter's start-up module: once at launch, then on each return from the background. `entry_point` is noted by the handler that brought the app up (notification, link, widget, shortcut) |
+| `app_opened` | In the adapter's start-up module: on the first `active` state of the process, then on each return from the background. Never because the code starts to run: the system also starts the app in the background, with no user. `entry_point` is noted by the handler that brought the app up (notification, link, widget, shortcut) |
 | `analytics_consent_granted` | Right after the grant, after the `app_opened` the grant unblocks |
 | `core_action_completed` | In the code that executes the core action, after it succeeds, so every surface sends |
 | `aha_moment_reached` | Where the current hypothesis is met, usually right after the core action that meets it |
-| `onboarding_started`, `onboarding_step_completed`, `onboarding_completed` | In the onboarding flow's own state: on start, on every exit of each step (skip included), on the end |
+| `onboarding_started`, `onboarding_step_completed`, `onboarding_completed` | In the onboarding flow's own state: on start (once, when the user starts it, not at each display of its first screen), on every exit of each step (skip included), on the end |
 | `permission_granted`, `permission_denied` | In the one function that requests permissions, on the system's answer |
 | `feature_used` | In the function that runs the feature, on success |
 | `screen_viewed` | One navigation listener, never in each screen |
@@ -35,8 +35,9 @@ several ways in, and the tap says nothing about the result.
   call) and send after its success. Every caller then sends, including those you did not list.
 - A button whose action resolves later (a request, a system dialog, a share sheet, a purchase
   flow, a navigation that may be cancelled) never sends the outcome from its `onPress`.
-- When the executor is shared by surfaces that need a different property value (`entry_point`,
-  `trigger_context`), pass the value in as an argument of the executor, never as a second event.
+- When the executor is shared by surfaces that need a different property value (`trigger_context`),
+  pass the value in as an argument of the executor, never as a second event. `entry_point` is not one
+  of them: it says what opened the app, on `app_opened` only, not where an action started.
 
 ## Every surface
 
@@ -56,12 +57,18 @@ consent, it sends nothing.
 
 Paths the user does not trigger are not user actions: a background sync, a restore, an import from
 a health store, a data migration. They send no `core_action_completed`, or the core usage rate
-counts the sync job as a user.
+counts the sync job as a user. A launch by the system in the background is one of them: it sends no
+`app_opened`.
 
 ## Moments that are not outcomes
 
 - **The display is not the answer.** A satisfaction question sends when the user answers, with the
   answer. A question shown and ignored sends nothing.
+- **A mounted screen is not an action.** An effect that sends when a screen mounts sends again each
+  time the user comes back to it, and for everyone who passes through, whatever they do next: a
+  welcome screen also shows to a user who signs in. Send from the handler of the action. When the
+  display is what the event means (an offer shown), send it once the screen is really shown, not
+  before the call that presents it.
 - **The invite screen is not the invitation.** `invite_shared` sends when the share starts, not
   when the screen opens.
 - **Triggered is not shown.** The store decides whether its review dialog appears, and never says

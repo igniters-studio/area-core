@@ -91,8 +91,13 @@
     },
     {
       "id": "review_prompt",
-      "present": false,
-      "evidence": []
+      "present": true,
+      "evidence": [
+        {
+          "file": "src/features/feedback/review.ts",
+          "line": 9
+        }
+      ]
     },
     {
       "id": "referral",

@@ -58,7 +58,9 @@ never from memory. Take the surfaces from the inventory: each one is a path to d
    the second account inherits nothing from the first.
 4. **`app_opened`**: `is_first_launch` true only on the first send after a fresh install, false on
    the next launch and after an update (install the previous version, then update over it).
-   `entry_point` matches what opened the app: open it from a notification, a link, a widget.
+   `entry_point` matches what opened the app: open it from a notification, a link, a widget. When the
+   system can start the app in the background, kill it and wake it that way (a silent push, a background
+   task): nothing arrives until the user opens it.
 5. **`aha_moment_reached`** fires when the plan's aha moment is reached, with its `aha_version`. It
    may fire more than once: that is not a defect.
 6. **The core action** (`core_action_completed`, or the event that plays its role) arrives on every
@@ -67,8 +69,9 @@ never from memory. Take the surfaces from the inventory: each one is a path to d
    An automatic type is sent once when the app shows new results, and not when nothing is new.
 7. **Each present mechanic**, one pass per event: grant **and** deny each permission (on Android,
    after two denials the system answers without a dialog: `permission_denied` is still sent); open
-   a notification with the app killed and in the background; open a deep link the same two ways;
-   answer the satisfaction question (the answer is sent, not the display).
+   a notification with the app killed, in the background, and already in the foreground; open a deep
+   link with the app killed and in the background; answer the satisfaction question (the answer is
+   sent, not the display).
 8. **Environment.** The local build sends `development`. A TestFlight or internal-testing build
    must send `staging`: if none was tested, write "not checked".
 9. **The configuration reaches the release build** (below).

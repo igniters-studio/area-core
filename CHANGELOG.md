@@ -6,6 +6,48 @@ version as the notes of its GitHub release, and publishes no version that has no
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
+This version follows AREA 0.5.0. Every rule was compared with AREA's, and some verdicts change: run `score` again.
+
+### Added
+
+- **An app without accounts is no longer penalized**, as AREA asks. The inventory says it with `accounts: false`: the
+  identity is judged without them, and each KPI says that it counts installs.
+- **One project per environment is recognized** (`separate_projects` in the inventory): the `environment` property is
+  then not expected.
+- **An issue can name the property at fault** (`property` in `semantic_issues`).
+
+An inventory written before stays valid.
+
+### Fixed
+
+- **A wrong value makes partial only the KPIs that need the property.** An `entry_point` outside the closed list made
+  partial every KPI that reads `app_opened`.
+- **A surface that does not send the event always makes its KPIs partial.** When the event also lacked a required
+  property, the missing surface was hidden, and the KPIs stayed measurable.
+- **A repeated `aha_moment_reached` is no longer wrong**: the KPIs read the first one only.
+- **Consent given by a user who is already signed in** now identifies them, in the adapter examples. They stayed
+  anonymous until their next sign-in. If you copied `onConsentGranted` into your app, copy it again.
+- **The return from a sign-in page is no longer sent as `deep_link_opened`** by the incoming links example.
+- **An app used once a week reads its retention by window** (week 1, week 4, month 3) in the plan template, not day by
+  day.
+- **The `app_opened` example no longer counts a start by the system as an opening.** A silent push, a background task or
+  a health data delivery starts the app with nobody in front of it. The example sent `app_opened` then, and could use up
+  `is_first_launch`. It now waits for the first `active` state. If you copied it into your app, copy it again. A test runs
+  the example as written.
+- **A URL scheme alone no longer makes the audit expect `deep_link_opened`.** Expo Router requires a scheme, so every app
+  that uses it was asked for the event. The incoming links mechanic now needs a link given out outside the app.
+- **The audit finds events sent each time a screen shows**, such as an `onboarding_started` that also counts a user who
+  signs in, and checks the moment of the app's own events too.
+- **The audit reads the decisions written in the project's docs** about its tracking, and cites them.
+- **`area-core report` keeps the language of the page it replaces.** Without `--lang`, it turned a French report into an
+  English one.
+- **`area-core score` says when an audit exists** and why its total can differ from the report's. The guide explains it,
+  and gives the command that prints the audit's score.
+- **Clearer instructions for the audit**: an event whose name says only a part of a role, a property sent under another
+  name, the reset that follows an account deletion, a rare defect, and what Mixpanel adds by itself in JavaScript mode.
+
 ### Changed
 
 - **The getting started guide opens on where to start.** A table sends each reader to one path, followed from top to
@@ -206,7 +248,8 @@ This version follows AREA 0.5.0.
 - **A read-only MCP server** over the AREA registry.
 - Published on npm as `@igniters/area-core`, with provenance.
 
-[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/igniters-studio/area-core/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/igniters-studio/area-core/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/igniters-studio/area-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/igniters-studio/area-core/compare/v0.5.0...v0.6.0

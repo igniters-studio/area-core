@@ -86,7 +86,7 @@ real-time view ([providers/](providers/)) on a development build with the provid
    identifier. A new user per launch means a reset outside sign-out.
 5. **`app_opened`**: `is_first_launch` true only on the first send after a fresh install, false
    on the next launch and after an update; `entry_point` right when the app opens from a
-   notification, a link or a widget.
+   notification, a link or a widget; nothing when the system starts the app in the background.
 6. **`aha_moment_reached`** arrives when the current hypothesis is met, with the right
    `aha_version`.
 7. **Environment**: a distributed test build sends `environment: staging`, a local build

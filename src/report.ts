@@ -20,6 +20,7 @@ const LABELS = {
     uncheckedNote: 'Its verdicts hold only for what was checked.',
     uncheckedItems: { plan: 'the tracking plan', mechanics: 'some mechanics', foundations: 'the Foundations', surfaces: 'the surfaces', semantics: 'the semantics' },
     pillars: 'Pillars',
+    installs: 'The app has no accounts, so its KPIs count installs, not people: a reinstall or a new phone counts as a new user, and retention is underestimated. That is a limit of an app without accounts, not a tracking flaw.',
     referenceKpi: 'Reference KPI',
     readWith: 'Read with',
     kpiCounts: (m: number, p: number, n: number, na: number) => `${m} measurable · ${p} partial · ${n} not measurable · ${na} n/a`,
@@ -106,6 +107,7 @@ const LABELS = {
     uncheckedNote: 'Ses verdicts ne valent que pour ce qui a été vérifié.',
     uncheckedItems: { plan: 'le plan de tracking', mechanics: 'certaines mécaniques', foundations: 'les Fondations', surfaces: 'les surfaces', semantics: 'la sémantique' },
     pillars: 'Piliers',
+    installs: "L'app n'a pas de compte\u00a0: ses KPI comptent des installations, pas des personnes. Une réinstallation ou un nouveau téléphone compte pour un nouvel utilisateur, et la rétention est sous-estimée. C'est la limite d'une app sans compte, pas un défaut de tracking.",
     referenceKpi: 'KPI de référence',
     readWith: 'Se lit avec',
     kpiCounts: (m: number, p: number, n: number, na: number) => `${m} mesurables · ${p} partiels · ${n} non mesurables · ${na} non applicables`,
@@ -263,6 +265,12 @@ function table(headers: string[], rows: string[][]): string {
     .join('')}</tbody></table></div>`;
 }
 
+/** The language of a page `renderReport` wrote, from its `lang` attribute; undefined for any other content. */
+export function reportLang(html: string): ReportLang | undefined {
+  const lang = /^<!doctype html>\s*<html lang="([a-z]+)">/i.exec(html)?.[1];
+  return lang === 'en' || lang === 'fr' ? lang : undefined;
+}
+
 /** Renders a diagnostic (valid against schemas/diagnostic.schema.json) as an HTML page. */
 export function renderReport(d: Diagnostic, options: ReportOptions = {}): string {
   const lang = options.lang ?? 'en';
@@ -331,7 +339,7 @@ ${unknown.length ? `<div class="small">${e(L.mechanicsUnknown)}${colon} ${unknow
 ${ref?.volume ? `<div class="small">${e(L.readWith)}${colon} ${t(ref.volume)}</div>` : ''}
 <div class="small">${e(L.kpiCounts(s.measurable, s.partial, s.not_measurable, s.not_applicable))}</div></div>`;
   });
-  parts.push(`<h2>${e(L.pillars)}</h2><div class="grid">${cards.join('')}</div>`);
+  parts.push(`<h2>${e(L.pillars)}</h2><div class="grid">${cards.join('')}</div>${d.kpis.some((k) => k.counts === 'installs') ? `<p class="small">${e(L.installs)}</p>` : ''}`);
 
   // How far the score holds.
   if (indicative) parts.push(`<div class="banner"><strong>${e(L.indicative)}.</strong> ${e(L.indicativeNote(model))}</div>`);

@@ -66,10 +66,10 @@ export function inventorySkeleton(project: Project, named: readonly NamedEvent[]
     screens: { declared: [...new Set(scanned.screens.map((s) => s.route))], emitted: [...new Set(emitted)] },
     sdk_imports: scanned.sdkImports,
     foundations: {
-      identity: { identifies_from_auth: null, links_previous_id: null, uses_email: null, resets: [] },
+      identity: { accounts: null, identifies_from_auth: null, links_previous_id: null, uses_email: null, resets: [] },
       common_properties: null,
       consent: { gate: { present: null }, bypasses: [] },
-      test_data: { environment_property: null, detected_at_runtime: null, is_internal: null },
+      test_data: { environment_property: null, separate_projects: null, detected_at_runtime: null, is_internal: null },
     },
     divergences: [],
   };

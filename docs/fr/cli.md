@@ -8,7 +8,7 @@
 npx area-core <command> [options]
 ```
 
-Ces commandes demandent le package dans l'app : [installez-le avec votre gestionnaire de paquets](getting-started.md#1-installer), puis utilisez sa forme de `npx area-core`. Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.8.0 <command>`.
+Ces commandes demandent le package dans l'app : [installez-le avec votre gestionnaire de paquets](getting-started.md#1-installer), puis utilisez sa forme de `npx area-core`. Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.9.0 <command>`.
 
 Les exemples ci-dessous tournent sur Runlog, l'app fictive de la fixture de test ([`test/fixtures/runlog`](../../test/fixtures/runlog)).
 
@@ -213,7 +213,7 @@ Events to fix:
 
 | Option | Sens |
 | --- | --- |
-| `--inventory <file>` | L'inventaire d'un audit : ajoute les Fondations, les surfaces et la sémantique, et rend le score indicatif, avec le modèle de l'agent qui l'a écrit. Sans lui, elles sont listées sous `unchecked`, et le score est déterministe. |
+| `--inventory <file>` | L'inventaire d'un audit : ajoute les Fondations, les surfaces et la sémantique, et rend le score indicatif, avec le modèle de l'agent qui l'a écrit. Sans lui, elles sont listées sous `unchecked`, et le score est déterministe. Quand l'app a un audit, `score` dit alors que son total peut différer de celui du rapport, et affiche la commande qui lit celui de l'audit. |
 | `--legacy <file>` | Une liste legacy proposée, pour projeter le score avec elle. Par défaut : `.area/legacy.draft.yaml`, tant que `.area/legacy.yaml` n'existe pas. |
 | `--out <file>` | Écrit le diagnostic en JSON, valide selon [`schemas/diagnostic.schema.json`](../../schemas/diagnostic.schema.json). |
 
@@ -296,11 +296,12 @@ Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'
 
 ```
 $ npx area-core report
-Action plan, 4 item(s):
+Action plan, 5 item(s):
   A1  Detect the environment at runtime
   A2  Send workout_saved from the quick-log widget
   A3  Map ShareTapped to invite_shared
   A4  Send satisfaction_prompt_answered
+  A5  Send the permission events from the system's answer
 To apply one, in Claude Code: "Fix A1 of the audit" (the area-fix skill).
 ```
 
@@ -313,7 +314,7 @@ To apply one, in Claude Code: "Fix A1 of the audit" (the area-fix skill).
 - **Avec un inventaire :** un bandeau présente le score comme indicatif (« Score indicatif ») et nomme le modèle de l'agent, repris dans la ligne d'en-tête. Un diagnostic écrit avant la 0.7.0 est indicatif lui aussi, son modèle « non nommé ». Sans inventaire, la page n'a ni l'un ni l'autre.
 - **Comment elle est faite :** CSS en ligne, clair et sombre, sans script ni ressource externe. Chaque texte du diagnostic est échappé.
 - **Ses entrées :** le diagnostic est d'abord validé contre son schéma. L'inventaire (`--inventory`, par défaut `.area/audit/inventory.json` quand il existe) donne les divergences et le nom de l'app.
-- **La langue :** `--lang` fixe la langue de la page, `en` ou `fr` : ses libellés, et chaque raison et constat qu'area-core écrit. Les textes des autres (l'audit, le propriétaire, le validateur d'AREA) sont rendus tels quels.
+- **La langue :** `--lang` fixe la langue de la page, `en` ou `fr` : ses libellés, et chaque raison et constat qu'area-core écrit. Sans elle, la page garde la langue de celle qu'elle remplace : rendre un audit de nouveau ne change pas sa langue. Une première page est en anglais. Les textes des autres (l'audit, le propriétaire, le validateur d'AREA) sont rendus tels quels.
 
 La page ne se modifie jamais à la main : on change le diagnostic et on la rend de nouveau.
 

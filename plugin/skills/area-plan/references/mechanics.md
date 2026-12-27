@@ -1,7 +1,8 @@
 # The mechanics, one by one
 
 A mechanic is a feature an app may or may not have. When it is present, its events become
-required; when it is absent, it asks for nothing and the audit counts no gap. The plan declares
+required; when it is absent, it asks for nothing and the audit counts no gap. One exception:
+`referral`, sharing the app itself, which AREA expects in every app. The plan declares
 every mechanic of the registry, present or not, with a `note` that gives the evidence.
 
 This page says how to decide, in a React Native / Expo codebase, and what goes wrong. It does not
@@ -105,7 +106,8 @@ see the results. Say so to the owner, and note it in `core_action.description`.
   steps; `step_index` is the position in that list, `step_total` its length, and variant screens
   are not steps. A step fires on every exit, skip paths included, or the funnel shows a phantom
   drop. A step the user did not see (a screen bypassed for some users) never fires. The end of
-  onboarding is never the aha moment.
+  onboarding is never the aha moment. `onboarding_started` goes out when the user starts the flow,
+  once: not each time its first screen mounts, nor for a user who signs in from it.
 
 ## permissions — Permissions (Activation)
 
@@ -148,7 +150,8 @@ see the results. Say so to the owner, and note it in `core_action.description`.
 - **Signals:** the product's feature list in the sources, then the functions that run each
   feature in the code.
 - **Closed list:** `feature_name`, the features the owner wants to follow, validated with them.
-  `feature_used` also carries `user_plan`, a copy of the user property at the time of use.
+  When the app has a paid offer, `feature_used` also carries `user_plan`, a copy of the user property
+  at the time of use.
 - **Traps:** `feature_used` fires when the feature is used, never when its screen is displayed. The
   core action is not a feature. A list of every button is not a feature list: each entry needs a
   reason to follow its adoption.
@@ -170,10 +173,17 @@ see the results. Say so to the owner, and note it in `core_action.description`.
 
 ## deep_links — Incoming links (Retention)
 
-- **Present when** the app can be opened from an external link.
-- **Signals:** a `scheme` in `app.json`, associated domains (iOS) or intent filters (Android),
-  `expo-linking` listeners, Expo Router's `+native-intent` file. Expo Router opens links without
-  app code, so their presence is in the config, not in a call site.
+- **Present when** a link given out outside the app opens it: on a website, in an email, a social
+  post, a QR code.
+- **Signals:** associated domains (iOS) or intent filters on a web address (Android), a link to the
+  app in what its site or its server sends, code that reads the campaign or the content of an
+  incoming link. Expo Router opens links without app code, so look in the config too, not only for a
+  call site.
+- **Not enough alone:** a `scheme` in `app.json`. Expo Router requires one, and project templates write
+  it. Sign-in returns, the app's own widgets and its notifications use it, and none of them is an
+  external link. An `expo-linking` listener that only serves those does not prove the mechanic either.
+  With nothing else, ask the owner whether they give out links that open the app. Until they say so,
+  the mechanic is absent, and the `note` says what was found and what was searched.
 - **Plan:** `deep_link_opened`, with the link's source from AREA's closed list.
 - **Traps:** a referral link sends `referral_link_opened` instead, and a notification that opens a
   link sends `notification_opened`: the same return is never counted twice. A cold start

@@ -6,7 +6,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.8.0` · AREA `0.5.0` · [Apache 2.0](LICENSE)
+`v0.9.0` · AREA `0.5.0` · [Apache 2.0](LICENSE)
 
 React Native and Expo first. It comes in three parts:
 
@@ -64,7 +64,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **In Codex, Cursor or another agent** that reads [Agent Skills](https://agentskills.io):
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes @igniters/area-core@0.8.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.9.0 mcp`, over stdio.
 
 ## The files of an app
 
@@ -240,7 +240,7 @@ Reasoning stays with the agent: which mechanics a feature has, and what to name 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.8.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.9.0", "mcp"] } } }
 ```
 
 ## Contributing

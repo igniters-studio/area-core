@@ -54,7 +54,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.8.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.9.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -117,7 +117,7 @@ the report.
    | `coverage_gap` | Find the surfaces that run the action and do not send; send from the executor they share, or from each surface that has its own executor |
    | `wrong` | The event fires on something other than the outcome (a tap, a screen shown, a dismiss, a non-user path): move it to the outcome. If its meaning is wrong, send the AREA event on the right outcome; the old event may stay next to it as an own event ([conventions](#legacy-and-names)) |
    | A Foundation `incomplete` or `missing` | Fix it in the adapter: identity, common properties, consent gate, environment. [references/adapter.md](references/adapter.md) |
-   | A KPI `not_measurable` because the core action or the aha moment is not defined | A product decision, not code: ask the owner, then record it in the plan (the `area-plan` skill) |
+   | A KPI `partial` because there is no plan: the core action or the aha moment is not written down | A product decision, not code: ask the owner, then record it in the plan (the `area-plan` skill) |
 
 3. **Re-read the surfaces yourself.** The audit's inventory lists the surfaces it found, but the
    code may have moved. Search for the code that executes the action, not for the event name.

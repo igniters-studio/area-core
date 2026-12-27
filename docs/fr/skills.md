@@ -53,12 +53,12 @@ Ce qu'il fait :
 3. **Distille `context.yaml` :** l'app, son modèle économique, les objectifs et les questions du propriétaire de l'app.
 4. **Propose, puis demande.** Il ne demande au propriétaire de l'app que ce que le code et les sources ne peuvent pas dire :
    - l'action cœur, une seule par app, avec sa liste de types ;
-   - le moment aha, avec son `aha_version` ;
+   - l'aha moment, avec son `aha_version` ;
    - les objectifs de chaque pilier ;
    - les fenêtres ;
    - la question à laquelle répond chaque event propre à l'app.
 
-   Il ne décide jamais seul de l'action cœur ni du moment aha. Quand personne ne répond, il les écrit comme des hypothèses (`validation.by_owner: false`).
+   Il ne décide jamais seul de l'action cœur ni de l'aha moment. Quand personne ne répond, il les écrit comme des hypothèses (`validation.by_owner: false`).
 
    Il sépare les faits des choix. Qu'une mécanique existe dans l'app se lit dans le code, et aucune réponse n'y change rien. Les features à suivre sont un choix : « aucune » est l'une des réponses, elle s'écrit `followed: false`, jamais « l'app n'a pas de features », et le skill dit ce que chaque refus change dans le score.
 
@@ -84,15 +84,15 @@ Ce qu'il fait :
 2. **Lit le code et complète l'inventaire :**
    - `sent` : si un site d'appel envoie vraiment chaque event que définit le catalogue ;
    - `surfaces` : chaque endroit où l'action se fait, trouvé par le code qui exécute l'action, jamais par le nom de l'event. Les chemins que l'utilisateur ne déclenche pas sont marqués ;
-   - `semantic_issues` : un event qui part avant le résultat, une annulation envoyée à la simple fermeture, un doublon, une valeur fausse ;
+   - `semantic_issues`, pour chaque event envoyé, les vôtres compris : un event qui part avant le résultat, une annulation envoyée à la simple fermeture, un doublon, un event envoyé à chaque affichage d'un écran alors qu'il désigne une action, une valeur fausse ;
    - les mécaniques, chacune avec sa preuve ;
    - les quatre Fondations. Ce qui n'a pas été observé reste `null`, jamais une supposition ;
-   - les divergences entre le plan et le code ;
+   - les divergences entre le plan et le code, et les décisions que les docs du projet notent sur son tracking : l'audit les cite, au lieu de signaler l'écart comme si personne ne l'avait vu ;
    - son propre modèle, dans `agent.model`.
 3. **Mappe les events existants,** quand l'app envoie des events et n'a pas de `.area/legacy.yaml`. Il écrit `.area/legacy.draft.yaml`, au format legacy d'AREA :
-   - par rôle, jamais par ressemblance de nom : quel event dit que l'app s'ouvre, que l'action cœur est accomplie, que le moment aha est atteint ;
+   - par rôle, jamais par ressemblance de nom : quel event dit que l'app s'ouvre, que l'action cœur est accomplie, que l'aha moment est atteint ;
    - chaque propriété et chaque valeur rapprochée de son équivalent AREA ;
-   - un seul event au plus pour `core_action_completed`, choisi avec le test d'AREA : un utilisateur qui ne fait que cette action revient-il pour la valeur de l'app ? Les autres candidats prennent leur vrai rôle, une étape vers le moment aha ou `feature_used` ;
+   - un seul event au plus pour `core_action_completed`, choisi avec le test d'AREA : un utilisateur qui ne fait que cette action revient-il pour la valeur de l'app ? Les autres candidats prennent leur vrai rôle, une étape vers l'aha moment ou `feature_used` ;
    - un event qui ne joue aucun rôle d'AREA, et dont le nom ou une propriété ne suit pas AREA, reçoit `own: true` : il garde les deux. Le rôle est cherché d'abord ;
    - un event qui joue un rôle avec un sens faux, par exemple envoyé avant le résultat, ne compte jamais comme l'event AREA : c'est un constat. L'app envoie l'event AREA, et peut garder le sien à côté ;
    - la raison de chaque correspondance dans un commentaire YAML.

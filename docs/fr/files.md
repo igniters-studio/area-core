@@ -154,10 +154,10 @@ L'inventaire contient des faits et aucun verdict. `scan --inventory` en écrit l
 - **`screens` :** les écrans déclarés et les noms d'écran envoyés.
 - **`sdk_imports` :** les imports d'un SDK d'analytics hors de l'adaptateur.
 - **`foundations` :**
-  - l'identité : la source de l'identifiant, l'usage d'un email, les réinitialisations ;
+  - l'identité : si l'app a des comptes, la source de l'identifiant, l'usage d'un email, les réinitialisations ;
   - les propriétés communes, et si elles restent à jour ;
-  - le consentement : le verrou, et les contournements qui envoient avant le consentement ;
-  - les données de test : la propriété `environment`, si l'environnement est détecté à l'exécution, et `is_internal`.
+  - le consentement : la barrière, et les contournements qui envoient avant le consentement ;
+  - les données de test : la propriété `environment` ou un projet par environnement, si l'environnement est détecté à l'exécution, et `is_internal`.
 - **`divergences` :** là où le plan ou le propriétaire de l'app dit une chose et le code en montre une autre.
 
 ## `audit/diagnostic.json`

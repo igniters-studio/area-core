@@ -57,8 +57,8 @@ aha_moment:
 # record the change in setup_changes.
 #
 #   frequency (context.yaml) | activation_days | recommendation_days | core_usage | advocacy | retention_read_at
-#   daily                    | 1 to 7          | 30                  | week (day) | month    | [d1, d7, d30]
-#   weekly                   | 7               | 30                  | week       | month    | [d1, d7, d30]
+#   daily                    | 1 to 7          | 30                  | week       | month    | [d1, d7, d30]
+#   weekly                   | 7               | 30                  | week       | month    | [week_1, week_4, month_3]
 #   occasional               | 14 to 30        | more than 30        | month      | quarter  | [week_1, week_4, month_3]
 #
 # recommendation_days is the time an activated user has, from their first aha moment, to share the
@@ -66,14 +66,15 @@ aha_moment:
 # content_share_rate).
 #
 # AREA's defaults are a 7-day activation window, a 30-day recommendation window, the week for core
-# usage, the month for advocacy, and D1/D7/D30. An app used less than weekly reads retention by window (the user counts if they come
-# back at least once in it), not day by day.
+# usage, the month for advocacy, and D1/D7/D30. An app used once a week or less reads retention by window (the
+# user counts if they come back at least once in it), not day by day: day by day, it looks bad even
+# when every user comes back.
 windows:
   activation_days: 7
   recommendation_days: 30
   core_usage: week
   advocacy: month
-  retention_read_at: [d1, d7, d30]
+  retention_read_at: [week_1, week_4, month_3]   # a weekly app; [d1, d7, d30] for a daily one
   # power_user_threshold: set only after looking at the distribution of core-action days per
   # period, e.g. "3 days a week". Never before.
 
@@ -106,7 +107,7 @@ mechanics:
     note: Local watering reminders (expo-notifications), no push.
   deep_links:
     present: false
-    note: No scheme, no associated domains in app.json.
+    note: No associated domains or web intent filters; the scheme only serves the sign-in return. The owner gives out no link to the app.
   satisfaction_prompt:
     present: false
     note: No satisfaction question in the app.
@@ -148,7 +149,7 @@ closed_lists:
 app_events:
   paywall_shown:
     question: Which limits make gardeners see the paywall, and how many of them activate after?
-  garden_plan_exported:
+  garden_plan_export_completed:
     question: Do gardeners who export their plan log more tasks the following month?
     kpi: core_action_frequency
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -108,7 +108,49 @@ test('report prints the numbered action plan', () => {
   const out = join(mkdtempSync(join(tmpdir(), 'area-core-cli-')), 'report.html');
   const run = cli('report', '--root', RUNLOG, '--diagnostic', join(ROOT, 'schemas/examples/diagnostic.json'), '--out', out);
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /Action plan, 4 item\(s\):\n  A1  .+\n  A2  .+\n  A3  .+\n  A4  .+\nTo apply one, in Claude Code: "Fix A1 of the audit"/);
+  assert.match(run.stdout, /Action plan, 5 item\(s\):\n  A1  .+\n  A2  .+\n  A3  .+\n  A4  .+\n  A5  .+\nTo apply one, in Claude Code: "Fix A1 of the audit"/);
+});
+
+test('report keeps the language of the page it replaces, unless --lang says otherwise', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'area-core-cli-')), 'report.html');
+  const report = (...args: string[]) => {
+    const run = cli('report', '--root', RUNLOG, '--diagnostic', join(ROOT, 'schemas/examples/diagnostic.json'), '--out', out, ...args);
+    assert.equal(run.status, 0, run.stderr);
+    return /<html lang="(\w+)">/.exec(readFileSync(out, 'utf8'))?.[1];
+  };
+  assert.equal(report(), 'en', 'a first page');
+  assert.equal(report('--lang', 'fr'), 'fr');
+  assert.equal(report(), 'fr');
+  assert.equal(report('--lang', 'en'), 'en');
+});
+
+test('score without --inventory says an audit exists, and how to read its score', () => {
+  const root = join(mkdtempSync(join(tmpdir(), 'area-core-cli-')), 'app');
+  cpSync(RUNLOG, root, { recursive: true });
+  const run = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'src/cli.ts'), 'score', ...args], { encoding: 'utf8', cwd: root });
+  assert.doesNotMatch(run().stdout, /not the audit/, 'no audit, nothing to say');
+  mkdirSync(join(root, '.area/audit'), { recursive: true });
+  copyFileSync(join(ROOT, 'schemas/examples/inventory.json'), join(root, '.area/audit/inventory.json'));
+  assert.match(run().stdout, /its total can differ from the report's[^]*area-core score --inventory \.area\/audit\/inventory\.json/);
+  assert.doesNotMatch(run('--inventory', '.area/audit/inventory.json').stdout, /not the audit/);
+  assert.doesNotThrow(() => JSON.parse(run('--json').stdout), 'the JSON stays JSON');
+});
+
+test('the command that score prints for the audit runs as printed, from another folder too', () => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'area-core-cli-')));
+  const root = join(cwd, 'apps/mobile');
+  cpSync(RUNLOG, root, { recursive: true });
+  mkdirSync(join(root, '.area/audit'), { recursive: true });
+  copyFileSync(join(ROOT, 'schemas/examples/inventory.json'), join(root, '.area/audit/inventory.json'));
+  const run = (args: string[]) => spawnSync(process.execPath, [join(ROOT, 'src/cli.ts'), ...args], { encoding: 'utf8', cwd });
+  const catalog = 'apps/mobile/.area/catalog.json';
+  for (const given of [['--root', 'apps/mobile'], ['--root', 'apps/mobile', '--catalog', catalog]]) {
+    const printed = /^  area-core (score .+)$/m.exec(run(['score', ...given]).stdout)?.[1];
+    assert.equal(printed, `score ${given.join(' ')} --inventory apps/mobile/.area/audit/inventory.json`);
+    const again = run(printed!.split(' '));
+    assert.equal(again.status, 0, again.stderr);
+    assert.match(again.stdout, /basis: inventory/);
+  }
 });
 
 test('validate: by_owner is true only when nothing is left to review', () => {

@@ -2,7 +2,7 @@
 
 🇬🇧 [Read in English](../getting-started.md) · 🇫🇷 Français
 
-area-core contrôle le tracking d'une app par rapport au [framework AREA](https://github.com/igniters-studio/area-framework/blob/main/README.fr.md), et dit ce qu'il permet de mesurer. AREA lui-même n'est pas expliqué ici : lisez d'abord son README si les quatre piliers, l'action cœur et le moment aha sont nouveaux pour vous.
+area-core contrôle le tracking d'une app par rapport au [framework AREA](https://github.com/igniters-studio/area-framework/blob/main/README.fr.md), et dit ce qu'il permet de mesurer. AREA lui-même n'est pas expliqué ici : lisez d'abord son README si les quatre piliers, l'action cœur et l'aha moment sont nouveaux pour vous.
 
 ## Par où commencer
 
@@ -101,12 +101,13 @@ Vous obtenez :
 
 ### Étape 3 : lire le score, aujourd'hui et avec la correspondance
 
+Ouvrez le rapport, `.area/audit/report.html`. Il montre chaque verdict d'aujourd'hui, à côté de celui qu'aurait l'app avec la correspondance, puis vos events face à AREA, et les events AREA qui manquent même avec elle. Pour lire le même score dans le terminal :
+
 ```bash
-npx area-core score
-npx area-core report   # the same, as a page: .area/audit/report.html
+npx area-core score --inventory .area/audit/inventory.json
 ```
 
-Sous les verdicts d'aujourd'hui, `score` affiche ceux qu'aurait l'app avec la correspondance, et les events AREA qui manquent même avec elle. La page montre les deux côte à côte, et liste vos events face à AREA ([cli.md](cli.md#la-projection)).
+**Sans `--inventory`, le total n'est pas le même**, par exemple 1 sur 11 au lieu de 1 sur 14. Aucun des deux n'est une erreur. `score` seul lit la liste de vos events, et rien d'autre de votre app que quelques appels : il ne connaît pas toutes les mécaniques de l'app, donc il attend moins d'events. L'audit, lui, a lu le code : il a trouvé ces mécaniques, et vérifié quand et d'où part chaque event. Fiez-vous au score de l'audit ([cli.md](cli.md#score)).
 
 ### Étape 4 : écrire le plan, et valider la correspondance
 
@@ -114,7 +115,7 @@ Demandez :
 
 > Écris le plan de tracking AREA de cette app.
 
-Le skill `area-plan` ne vous demande que ce que le code ne peut pas dire, comme l'action cœur, le moment aha et les objectifs. Il parcourt ensuite la correspondance avec vous, event par event. Un event qui vous est propre est gardé tel quel, ou retiré s'il ne répond à aucune question : vous n'avez jamais à le renommer.
+Le skill `area-plan` ne vous demande que ce que le code ne peut pas dire, comme l'action cœur, l'aha moment et les objectifs. Il parcourt ensuite la correspondance avec vous, event par event. Un event qui vous est propre est gardé tel quel, ou retiré s'il ne répond à aucune question : vous n'avez jamais à le renommer.
 
 Vous obtenez `.area/plan.yaml`, le plan de tracking, `.area/context.yaml`, ce que le code ne montre pas, et `.area/legacy.yaml`, la correspondance validée, avec la date du jour comme date d'adoption. Le brouillon est supprimé. Dès lors, les events mappés comptent comme les events AREA qu'ils remplissent, `check names` accepte ceux qui vous sont propres, et [la liste est fermée](#la-liste-legacy).
 
@@ -130,7 +131,7 @@ Si vous avez un PRD ou des notes, mettez-les dans `.area/sources/`, ou nommez le
 
 > Écris le plan de tracking AREA de cette app à partir de docs/PRD.md.
 
-Le skill `area-plan` lit ces documents et le code. Il ne vous demande que ce qu'aucun des deux ne peut dire, comme l'action cœur, le moment aha et les objectifs.
+Le skill `area-plan` lit ces documents et le code. Il ne vous demande que ce qu'aucun des deux ne peut dire, comme l'action cœur, l'aha moment et les objectifs.
 
 Vous obtenez `.area/plan.yaml`, le plan de tracking, `.area/context.yaml`, ce que le code ne montre pas, et un premier score. Tous les events attendus manquent : c'est normal à ce stade.
 
@@ -196,7 +197,7 @@ Les contrôles lisent les events dans un catalogue que génère le code, jamais 
 Le plan, `.area/plan.yaml`, dit ce que l'app tracke et pourquoi :
 
 - l'objectif de chaque pilier ;
-- l'action cœur et le moment aha ;
+- l'action cœur et l'aha moment ;
 - les fenêtres ;
 - les mécaniques d'AREA que l'app contient ;
 - les listes fermées et les events propres à l'app.
@@ -234,7 +235,7 @@ npx area-core score     # what the tracking can measure, pillar by pillar
 - les surfaces : l'event part-il de chaque endroit où l'action se fait ?
 - la sémantique : l'event part-il au bon moment ?
 
-Sans plan, il liste aussi `mechanics` : celles que ni le catalogue ni un appel dans le code ne montrent sont non connues, et leurs events restent hors du score.
+Sans plan, il liste aussi `mechanics` : celles que ni le catalogue ni un appel dans le code ne montrent sont non connues, et leurs events restent hors du score. Son total peut alors compter moins d'events que celui de l'audit.
 
 L'audit les couvre.
 
@@ -252,10 +253,10 @@ Son score est indicatif : il part de ce que votre agent a lu dans le code. La p
 
 | | Lancer une fois |
 | --- | --- |
-| **npm** | `npx --yes @igniters/area-core@0.8.0 …` |
-| **Yarn** (2 ou plus) | `yarn dlx @igniters/area-core@0.8.0 …` |
-| **pnpm** | `pnpm dlx @igniters/area-core@0.8.0 …` |
-| **Bun** | `bunx @igniters/area-core@0.8.0 …` |
+| **npm** | `npx --yes @igniters/area-core@0.9.0 …` |
+| **Yarn** (2 ou plus) | `yarn dlx @igniters/area-core@0.9.0 …` |
+| **pnpm** | `pnpm dlx @igniters/area-core@0.9.0 …` |
+| **Bun** | `bunx @igniters/area-core@0.9.0 …` |
 
 ### Les autres guides
 

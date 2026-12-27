@@ -6,7 +6,7 @@
 
 AREA dit quoi tracker et pourquoi. area-core vérifie qu'une app le fait, et dit quels KPI son tracking permet déjà de lire.
 
-`v0.8.0` · AREA `0.5.0` · [Apache 2.0](LICENSE)
+`v0.9.0` · AREA `0.5.0` · [Apache 2.0](LICENSE)
 
 Pensé d'abord pour React Native et Expo, il a trois parties :
 
@@ -64,7 +64,7 @@ L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modi
 
 **Dans Codex, Cursor ou un autre agent** qui lit les [Agent Skills](https://agentskills.io) :
 - les skills : `npx skills add igniters-studio/area-core` ;
-- le serveur MCP : `npx --yes @igniters/area-core@0.8.0 mcp`, en stdio.
+- le serveur MCP : `npx --yes @igniters/area-core@0.9.0 mcp`, en stdio.
 
 ## Les fichiers d'une app
 
@@ -84,7 +84,7 @@ Tout ce qu'area-core lit ou écrit vit dans `.area/`, à la racine du repo de l'
 
 Le plan de tracking contient :
 - l'objectif de chaque pilier ;
-- l'action cœur et le moment aha ;
+- l'action cœur et l'aha moment ;
 - les fenêtres de mesure ;
 - les mécaniques présentes ;
 - les listes fermées et les events propres à l'app, chacun avec la question à laquelle il répond.
