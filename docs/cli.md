@@ -8,7 +8,7 @@
 npx area-core <command> [options]
 ```
 
-These commands need the package in the app: [install it with your package manager](getting-started.md#1-install), then use its form of `npx area-core`. Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.8.0 <command>`.
+These commands need the package in the app: [install it with your package manager](getting-started.md#1-install), then use its form of `npx area-core`. Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.8.1 <command>`.
 
 The examples below run on Runlog, the fictional app of the test fixture ([`test/fixtures/runlog`](../test/fixtures/runlog)).
 
@@ -213,7 +213,7 @@ Events to fix:
 
 | Option | Meaning |
 | --- | --- |
-| `--inventory <file>` | An audit's inventory: adds the Foundations, the surfaces and the semantics, and makes the score indicative, with the model of the agent that wrote it. Without it, they are listed as `unchecked`, and the score is deterministic. |
+| `--inventory <file>` | An audit's inventory: adds the Foundations, the surfaces and the semantics, and makes the score indicative, with the model of the agent that wrote it. Without it, they are listed as `unchecked`, and the score is deterministic. When the app has an audit, `score` then says that its total can differ from the report's, and prints the command that reads the audit's. |
 | `--legacy <file>` | A proposed legacy list to project the score with. Default: `.area/legacy.draft.yaml`, while `.area/legacy.yaml` does not exist. |
 | `--out <file>` | Writes the diagnostic as JSON, valid against [`schemas/diagnostic.schema.json`](../schemas/diagnostic.schema.json). |
 
@@ -313,7 +313,7 @@ To apply one, in Claude Code: "Fix A1 of the audit" (the area-fix skill).
 - **With an inventory:** a banner says the score is indicative (« Score indicatif » in French) and names the agent's model, also given in the header line. A diagnostic written before 0.7.0 is indicative too, its model "not named". Without an inventory, the page has neither.
 - **How it is built:** inline CSS, light and dark, no script, no external resource. Every text of the diagnostic is escaped.
 - **Its inputs:** the diagnostic is validated against its schema first. The inventory (`--inventory`, default `.area/audit/inventory.json` when it exists) gives the divergences and the app's name.
-- **The language:** `--lang` sets the language of the page, `en` or `fr`: its labels, and every reason and finding area-core writes. The texts of others (the audit, the owner, AREA's validator) are shown as written.
+- **The language:** `--lang` sets the language of the page, `en` or `fr`: its labels, and every reason and finding area-core writes. Without it, the page keeps the language of the one it replaces, so rendering an audit again does not change its language. A first page is in English. The texts of others (the audit, the owner, AREA's validator) are shown as written.
 
 The page is never edited by hand: change the diagnostic and render it again.
 

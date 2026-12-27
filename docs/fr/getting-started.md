@@ -101,12 +101,13 @@ Vous obtenez :
 
 ### Étape 3 : lire le score, aujourd'hui et avec la correspondance
 
+Ouvrez le rapport, `.area/audit/report.html`. Il montre chaque verdict d'aujourd'hui, à côté de celui qu'aurait l'app avec la correspondance, puis vos events face à AREA, et les events AREA qui manquent même avec elle. Pour lire le même score dans le terminal :
+
 ```bash
-npx area-core score
-npx area-core report   # the same, as a page: .area/audit/report.html
+npx area-core score --inventory .area/audit/inventory.json
 ```
 
-Sous les verdicts d'aujourd'hui, `score` affiche ceux qu'aurait l'app avec la correspondance, et les events AREA qui manquent même avec elle. La page montre les deux côte à côte, et liste vos events face à AREA ([cli.md](cli.md#la-projection)).
+**Sans `--inventory`, le total n'est pas le même**, par exemple 1 sur 11 au lieu de 1 sur 14. Aucun des deux n'est une erreur. `score` seul lit la liste de vos events, et rien d'autre de votre app que quelques appels : il ne connaît pas toutes les mécaniques de l'app, donc il attend moins d'events. L'audit, lui, a lu le code : il a trouvé ces mécaniques, et vérifié quand et d'où part chaque event. Fiez-vous au score de l'audit ([cli.md](cli.md#score)).
 
 ### Étape 4 : écrire le plan, et valider la correspondance
 
@@ -234,7 +235,7 @@ npx area-core score     # what the tracking can measure, pillar by pillar
 - les surfaces : l'event part-il de chaque endroit où l'action se fait ?
 - la sémantique : l'event part-il au bon moment ?
 
-Sans plan, il liste aussi `mechanics` : celles que ni le catalogue ni un appel dans le code ne montrent sont non connues, et leurs events restent hors du score.
+Sans plan, il liste aussi `mechanics` : celles que ni le catalogue ni un appel dans le code ne montrent sont non connues, et leurs events restent hors du score. Son total peut alors compter moins d'events que celui de l'audit.
 
 L'audit les couvre.
 
@@ -252,10 +253,10 @@ Son score est indicatif : il part de ce que votre agent a lu dans le code. La p
 
 | | Lancer une fois |
 | --- | --- |
-| **npm** | `npx --yes @igniters/area-core@0.8.0 …` |
-| **Yarn** (2 ou plus) | `yarn dlx @igniters/area-core@0.8.0 …` |
-| **pnpm** | `pnpm dlx @igniters/area-core@0.8.0 …` |
-| **Bun** | `bunx @igniters/area-core@0.8.0 …` |
+| **npm** | `npx --yes @igniters/area-core@0.8.1 …` |
+| **Yarn** (2 ou plus) | `yarn dlx @igniters/area-core@0.8.1 …` |
+| **pnpm** | `pnpm dlx @igniters/area-core@0.8.1 …` |
+| **Bun** | `bunx @igniters/area-core@0.8.1 …` |
 
 ### Les autres guides
 

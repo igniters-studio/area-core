@@ -79,7 +79,10 @@ KPI reads, trace its surfaces; when you could not, say so in a note of the diagn
 ### Surfaces of the core events
 
 - `app_opened`: the cold start and every return to the foreground (`AppState` going `active`),
-  including opens from a notification, a link, a widget or a shortcut. Check `entry_point` is set
+  including opens from a notification, a link, a widget or a shortcut. Check that a start in the
+  background sends nothing: when the app can be woken by the system (background modes in its config, a
+  health data delivery, a silent push, a background task), an event sent as soon as the code runs is a
+  `fires_on_non_user_path`. Check `entry_point` is set
   from what actually opened the app, and that `is_first_launch` is true only after a real install:
   an app that adopts AREA must not mark its existing users as new after an update (it knows them
   from local data of a previous version), and the flag stays true until that first `app_opened`
@@ -98,7 +101,7 @@ Places to look, by mechanic:
 | --- | --- |
 | permissions | every `request…PermissionsAsync` / `requestPermission` call, and the result it returns |
 | notifications | the response listener **and** the "last response" read at cold start: an app opened from a notification while killed only goes through the second one |
-| deep_links | the link listener **and** the initial URL at cold start; with Expo Router, the `+native-intent` file or the root layout |
+| deep_links | the link listener **and** the initial URL at cold start; with Expo Router, the `+native-intent` file or the root layout. A `scheme` alone does not make the mechanic present (§ 4) |
 | review_prompt | every call to the store review API |
 | referral | every place that shares the app itself: its link or store page, an invitation, a referral link (share sheet, link copy, in-app share) |
 | content_sharing | every share sheet call, link copy and in-app share of content; an export of the user's own data is not one |
@@ -107,17 +110,35 @@ Places to look, by mechanic:
 
 ## 3. `semantic_issues`: wired, but wrong
 
-An event that exists and fires can still measure the wrong thing. One entry per problem, with its
-`kind`, `location` and a `note` that says what happens:
+An event that exists and fires can still measure the wrong thing. Check **every event the app sends**,
+its own events included: an own event sent at the wrong moment misleads the owner as much as an AREA
+one. One entry per problem, with its `kind`, `location` and a `note` that says what happens:
 
 | Kind | What it looks like |
 | --- | --- |
-| `fires_before_outcome` | sent before the `await` of the action, in an `onPress` before validation, on an optimistic update the server can reject, in a `finally` that also runs on failure; `permission_granted` sent when the dialog opens instead of from its answer; a satisfaction event sent when the question is shown instead of answered |
+| `fires_before_outcome` | sent before the `await` of the action, in an `onPress` before validation, on an optimistic update the server can reject, in a `finally` that also runs on failure; `permission_granted` sent when the dialog opens instead of from its answer; a satisfaction event sent when the question is shown instead of answered; an event that says something was shown, sent before the call that shows it, which can fail; a "started" event sent when a screen mounts, also for people who leave it without starting |
 | `cancel_on_dismiss` | a "cancelled" event sent from a sheet's or modal's dismiss handler: closing a screen is not cancelling the action. A cancel comes from the dedicated callback that says the user cancelled; without one, send nothing rather than a false cancel |
-| `fires_on_non_user_path` | a sync, restore, import, migration or background task goes through the same code and sends the event: the KPI counts actions nobody made. An automatic outcome sent from the background, at each opening, or when nothing is new falls here too |
-| `duplicate` | two paths send the event for one action (the screen and the service both track; a listener registered twice; a React effect that runs twice) |
+| `fires_on_non_user_path` | a sync, restore, import, migration or background task goes through the same code and sends the event: the KPI counts actions nobody made. An automatic outcome sent from the background, at each opening, or when nothing is new falls here too, and so does an `app_opened` sent when the system starts the app in the background |
+| `duplicate` | two paths send the event for one action (the screen and the service both track; a listener registered twice; a React effect that runs twice); an effect that sends each time a screen mounts, when the user can come back to that screen |
 | `wrong_property_value` | a value outside AREA's closed list or the plan's, a value hard-coded where it should vary (`entry_point: 'icon'` always), `is_first_launch` true after an update, a counter or free text sent as a property |
 | `other` | anything else that makes the event lie; say what in `note` |
+
+### Events sent when a screen shows
+
+List every event sent from an effect or a screen's life cycle (`useEffect`, `useFocusEffect`, a
+"mounted" callback) rather than from the handler of an action. Count them, then answer three questions
+for each:
+
+1. **How many times can it go out for one action?** Follow the navigation: can the user come back to the
+   screen (back button, a step reopened, a sheet closed, a sign-out)? Each mount sends again, unless
+   something kept beyond the component prevents it. A `useRef` does not: it dies with the screen.
+2. **Who passes through this screen without doing what the event says?** A welcome screen also shows to
+   a user who taps "Sign in": `onboarding_started` then counts people who start no onboarding.
+3. **Is it sent once the thing has happened?** An event sent on the line before the call that shows an
+   offer goes out even when the offer cannot load.
+
+A wrong answer is an issue: `duplicate` for the first, `fires_before_outcome` for the two others. An
+event whose name says a screen is displayed, sent once per display, is right.
 
 A non-user path that **emits** is both a surface with `non_user: true, emits: true` and a
 `fires_on_non_user_path` issue. The score reads the first issue of each event: put the most
@@ -131,7 +152,10 @@ Replace each entry with what the code shows: `present`, and
 `evidence` (the locations that prove it: the API call, the screen, the native target). Absent
 with an empty `evidence` when a full search found nothing: write in `note` what you searched for.
 Leave `null` a mechanic you did not search for: the score then says it is not known, instead of
-absent. Search for `referral` in every audit: AREA expects every app to let users share it, so
+absent. A `scheme` in the app's config does not prove `deep_links`: Expo Router requires one. Look for a
+link given out outside the app that opens it (associated domains, web intent filters, links in its site
+or its emails). When a full search finds only the scheme, `present: false`, with a `note` that says so
+and asks the owner whether they give out such links. Search for `referral` in every audit: AREA expects every app to let users share it, so
 `present: false` costs the app a point (`invite_shared` is `missing`), and `null` hides it. `consent` means that regulation requires consent, which no code shows: without a plan that
 says so, leave it `null` unless the app has a gate, and ask the owner.
 The list of mechanics and their ids comes from the registry (`get_framework`, section mechanics).
@@ -201,6 +225,9 @@ is `{ topic, plan_says, code_shows, evidence }`. Look for:
   no `is_trial`, a platform declared that the code does not build;
 - the core action or aha moment of the plan, and what the event that plays the role actually
   fires on;
+- a decision written in the project's own docs (see "Before starting" in the skill) and AREA, or the
+  code: `plan_says` quotes the decision with its place (`docs/analytics.md:42`), `code_shows` says what
+  AREA expects or what the code does instead;
 - a closed list of the plan (`screen_name`, `feature_name`…) and the values the code sends;
 - an event of the plan's `app_events` that the code never sends.
 

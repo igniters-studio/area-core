@@ -84,10 +84,10 @@ Ce qu'il fait :
 2. **Lit le code et complète l'inventaire :**
    - `sent` : si un site d'appel envoie vraiment chaque event que définit le catalogue ;
    - `surfaces` : chaque endroit où l'action se fait, trouvé par le code qui exécute l'action, jamais par le nom de l'event. Les chemins que l'utilisateur ne déclenche pas sont marqués ;
-   - `semantic_issues` : un event qui part avant le résultat, une annulation envoyée à la simple fermeture, un doublon, une valeur fausse ;
+   - `semantic_issues`, pour chaque event envoyé, les vôtres compris : un event qui part avant le résultat, une annulation envoyée à la simple fermeture, un doublon, un event envoyé à chaque affichage d'un écran alors qu'il désigne une action, une valeur fausse ;
    - les mécaniques, chacune avec sa preuve ;
    - les quatre Fondations. Ce qui n'a pas été observé reste `null`, jamais une supposition ;
-   - les divergences entre le plan et le code ;
+   - les divergences entre le plan et le code, et les décisions que les docs du projet notent sur son tracking : l'audit les cite, au lieu de signaler l'écart comme si personne ne l'avait vu ;
    - son propre modèle, dans `agent.model`.
 3. **Mappe les events existants,** quand l'app envoie des events et n'a pas de `.area/legacy.yaml`. Il écrit `.area/legacy.draft.yaml`, au format legacy d'AREA :
    - par rôle, jamais par ressemblance de nom : quel event dit que l'app s'ouvre, que l'action cœur est accomplie, que le moment aha est atteint ;

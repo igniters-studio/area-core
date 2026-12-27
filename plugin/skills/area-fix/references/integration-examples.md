@@ -86,7 +86,8 @@ const LAUNCH_LINK_TIMEOUT_MS = 3000;
 const PRIORITY: Record<EntryPoint, number> = { notification: 3, widget: 2, shortcut: 2, link: 1, other: 0, icon: 0 };
 
 let noted: EntryPoint | null = null;
-let coldOpenSent = false;
+let inForeground = false;
+let openOwed = false; // the app came to the foreground, and its app_opened has not gone out yet
 
 /** Called by the handler that brought the app up: notification, link, widget, shortcut. */
 export function noteEntryPoint(entry: EntryPoint): void {
@@ -104,10 +105,10 @@ export function firstLaunchAt(): number | undefined {
   return storage.getNumber(FIRST_LAUNCH_AT);
 }
 
-/** Once per process, as soon as the gate is open. is_first_launch stays true until it goes out. */
-export function sendColdOpen(): void {
-  if (coldOpenSent || !hasConsent()) return;
-  coldOpenSent = true;
+/** One app_opened per opening, as soon as the gate is open. is_first_launch stays true until it goes out. */
+export function sendOwedOpen(): void {
+  if (!openOwed || !hasConsent()) return;
+  openOwed = false;
   const firstSend = !storage.getBoolean(FIRST_LAUNCH_SENT);
   const is_first_launch = firstSend && !hasDataFromPreviousVersion(); // an update is not an install
   track('app_opened', { entry_point: takeEntryPoint(), is_first_launch });
@@ -117,29 +118,30 @@ export function sendColdOpen(): void {
 
 export function startAppOpenedTracking(): void {
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), LAUNCH_LINK_TIMEOUT_MS));
-  Promise.race([Linking.getInitialURL(), timeout])
+  const launchLink = Promise.race([Linking.getInitialURL(), timeout])
     .then((url) => {
       if (url) noteEntryPoint('link');
     })
-    .catch(() => undefined)
-    .finally(() => setTimeout(sendColdOpen, ENTRY_SETTLE_MS));
+    .catch(() => undefined);
 
-  // A return is background then active. 'inactive' alone (control center, app switcher, a system
-  // dialog) is not an open.
-  let wasInBackground = false;
+  // The process starting is not an opening: the system also starts the app in the background, with
+  // nobody in front of it (a silent push, a background task, a health data delivery). An opening is
+  // the first 'active' of the process, then each 'active' that follows a 'background'. 'inactive'
+  // alone (control center, app switcher, a system dialog) is not one.
+  const onActive = () => {
+    if (inForeground) return;
+    inForeground = true;
+    openOwed = true;
+    void launchLink.then(() => setTimeout(sendOwedOpen, ENTRY_SETTLE_MS));
+  };
   AppState.addEventListener('change', (state) => {
+    if (state === 'active') onActive();
     if (state === 'background') {
-      wasInBackground = true;
+      inForeground = false;
       noted = null;
     }
-    if (state === 'active' && wasInBackground) {
-      wasInBackground = false;
-      setTimeout(() => {
-        if (!coldOpenSent) return sendColdOpen(); // the gate was closed at launch
-        track('app_opened', { entry_point: takeEntryPoint(), is_first_launch: false });
-      }, ENTRY_SETTLE_MS);
-    }
   });
+  if (AppState.currentState === 'active') onActive(); // already in front when this runs
 }
 
 /**
@@ -149,7 +151,7 @@ export function startAppOpenedTracking(): void {
 export function onConsentGranted(consent_source: 'prompt' | 'settings'): void {
   storeConsent(true);
   setConsent(true); // opens the gate and sets the properties again
-  sendColdOpen();
+  sendOwedOpen();
   track('analytics_consent_granted', { consent_source });
 }
 
@@ -163,6 +165,10 @@ export function onConsentWithdrawn(): void {
 update, not an install. In an app that adopts AREA, it is what keeps every existing user from
 counting as new. The same rule keeps `FIRST_LAUNCH_AT` unset for them, so they never get an aha
 moment rebuilt.
+
+An app the system starts in the background sends nothing until the user opens it: its state is then
+`background`, not `active`. Sent as soon as the code runs, `app_opened` would count people who did not
+open the app: more active users, a better open retention, a first launch on the wrong day.
 
 ## Start-up
 

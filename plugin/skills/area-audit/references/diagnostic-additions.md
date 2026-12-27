@@ -131,7 +131,15 @@ would the audit accuse this code if it read it in the app? In particular:
   `wrong_property_value`. The example of `app_opened` notes what opened the app
   (`noteEntryPoint`), then reads it when the event goes out;
 - an event sent before its outcome, or twice for one action;
-- a path the user does not trigger that sends the event.
+- a path the user does not trigger that sends the event. An `app_opened` sent as soon as the code runs
+  also goes out when the system starts the app in the background: it waits for the first `active` state,
+  as the example does;
+- an event sent from an effect at each mount of a screen, when it means an action.
+
+**Against the owner's decisions** written in the project's docs: does the item touch one? Then `problem`
+quotes it, with its place and its reason, and says what it leaves open. `fix` starts from it: what holds,
+what AREA still asks for, and the condition the owner set for coming back to it, when they set one. Never
+propose the opposite as if nobody had decided.
 
 **Against the diagnostic**: does it agree with the verdicts, the other items and the notes? Two items
 never propose two different fixes for one event.
@@ -150,6 +158,9 @@ Every item says the fix is a proposal. Applying it is the `area-fix` skill's job
   from `not_measurable` to `partial` or `measurable`, it comes right after the Foundations.
 - An event whose meaning is wrong: a `fix` item that sends the AREA event on the right outcome. The old
   event stays next to it as an own event, or goes, as the owner decides.
+- An event of the app's own that goes out at the wrong moment (an offer said shown before it is, an
+  event sent at each mount): a `fix` item, with no `events` since no AREA event changes. No verdict
+  shows it: without this item, the owner never learns it.
 - A proposed event that lacks a required property (`core_action_completed` without
   `core_action_type`): a `fix` item that adds the property, never a rename.
 - A catalog the audit wrote by hand: a `document` item to generate it from the code.

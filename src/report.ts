@@ -263,6 +263,12 @@ function table(headers: string[], rows: string[][]): string {
     .join('')}</tbody></table></div>`;
 }
 
+/** The language of a page `renderReport` wrote, from its `lang` attribute; undefined for any other content. */
+export function reportLang(html: string): ReportLang | undefined {
+  const lang = /^<!doctype html>\s*<html lang="([a-z]+)">/i.exec(html)?.[1];
+  return lang === 'en' || lang === 'fr' ? lang : undefined;
+}
+
 /** Renders a diagnostic (valid against schemas/diagnostic.schema.json) as an HTML page. */
 export function renderReport(d: Diagnostic, options: ReportOptions = {}): string {
   const lang = options.lang ?? 'en';

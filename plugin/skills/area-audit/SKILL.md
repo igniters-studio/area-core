@@ -62,7 +62,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.8.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.8.1 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -88,6 +88,13 @@ Read what exists:
   When it exists, the app has adopted AREA: no draft (step 3).
 - `.area/legacy.draft.yaml`: a mapping proposed by an earlier audit, not validated yet. Step 3
   rewrites it from this audit's reading.
+- **What the project's own docs say about its tracking**: `docs/`, the README, the instructions for
+  coding agents (`CLAUDE.md`, `AGENTS.md`), decision records, the comments of the analytics code. Search
+  for "analytics", "tracking" and the name of the analytics tool: count, then read every match. The app
+  may have settled on purpose what looks like a gap (how test data is set apart, an event left out),
+  with a reason and a condition for coming back to it. Cite such a decision where it matters, in the
+  `divergences` and in the action plan item it touches: never report the gap as if nobody had seen it. It
+  does not change a verdict, which follows AREA.
 - A previous `.area/audit/diagnostic.json`: before `score` overwrites it, note its score, to say what
   changed, and its `action_plan` with each number, which the new plan keeps (step 5).
 
@@ -148,13 +155,15 @@ fill, in `.area/audit/inventory.json`:
    list every caller. Each surface says whether it `emits`. A path the user does not trigger
    (import, sync, restore, background task) is `non_user: true`. An event left with no surfaces is
    scored as fully covered: trace them, or list the event in a note "Surfaces not traced".
-3. **`semantic_issues`**: an event that fires before the outcome, a cancel sent on a dismiss, an
-   event on a non-user path, a duplicate, a wrong property value.
+3. **`semantic_issues`**, for every event sent, the app's own included: an event that fires before the
+   outcome, a cancel sent on a dismiss, an event on a non-user path, a duplicate, an event sent at each
+   display of a screen when it means an action, a wrong property value.
 4. **`mechanics`**: present or absent in the code, each with its evidence.
 5. **`foundations`**: identity (id from the auth system, no email, previous id linked, every reset
    and its trigger), common properties (and whether user properties are kept up to date), the
    consent gate and its bypasses, test-data separation. `null` for what was not observed.
-6. **`divergences`**: where the plan or the owner says one thing and the code shows another.
+6. **`divergences`**: where the plan, the owner or the project's docs say one thing and the code, or
+   AREA, says another.
 7. **`agent.model`**: your own model's id, as you know it (the id your API takes, for example).
    The skeleton leaves it `null`; leave it `null` when you cannot tell: never guess one, never
    another model's id. `score` carries it into the diagnostic, and the page shows it next to the
@@ -295,6 +304,8 @@ npx area-core validate .area/audit/diagnostic.json
 ```bash
 npx area-core report --lang <the owner's language: en or fr>
 ```
+
+Rendered again later without `--lang`, the page keeps this language.
 
 It renders `.area/audit/diagnostic.json`, with the divergences of the inventory, as
 `.area/audit/report.html`: one self-contained page, with no external resource, that opens from disk.

@@ -106,7 +106,7 @@ mechanics:
     note: Local watering reminders (expo-notifications), no push.
   deep_links:
     present: false
-    note: No scheme, no associated domains in app.json.
+    note: No associated domains or web intent filters; the scheme only serves the sign-in return. The owner gives out no link to the app.
   satisfaction_prompt:
     present: false
     note: No satisfaction question in the app.

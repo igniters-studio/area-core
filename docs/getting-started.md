@@ -101,12 +101,13 @@ You get:
 
 ### Step 3: read the score, today and with the mapping
 
+Open the report, `.area/audit/report.html`. It shows each verdict today, next to the one the app would get with the mapping, then your events against AREA, and the AREA events still missing even with the mapping. To read the same score in the terminal:
+
 ```bash
-npx area-core score
-npx area-core report   # the same, as a page: .area/audit/report.html
+npx area-core score --inventory .area/audit/inventory.json
 ```
 
-Below today's verdicts, `score` prints those the app would get with the mapping, and the AREA events still missing even with it. The page shows both side by side, and lists your events against AREA ([cli.md](cli.md#the-projection)).
+**Without `--inventory`, the total is not the same**, for example 1 of 11 instead of 1 of 14. Neither is a mistake. `score` alone reads the list of your events, and nothing else in your app but a few calls: it does not know every mechanic the app has, so it expects fewer events. The audit read the code: it found those mechanics, and checked when and from where each event is sent. Go by the audit's score ([cli.md](cli.md#score)).
 
 ### Step 4: write the plan, and validate the mapping
 
@@ -234,7 +235,7 @@ From the catalog and the plan alone, `score` cannot see three things, and says s
 - the surfaces: is the event sent from every place the action happens?
 - the semantics: does the event fire at the right moment?
 
-Without a plan, it also lists `mechanics`: those that neither the catalog nor a call in the code shows are not known, and their events stay out of the score.
+Without a plan, it also lists `mechanics`: those that neither the catalog nor a call in the code shows are not known, and their events stay out of the score. Its total can then count fewer events than the audit's.
 
 The audit covers them.
 
@@ -252,10 +253,10 @@ Its score is indicative: it starts from what your agent read in the code. The pa
 
 | | Run once |
 | --- | --- |
-| **npm** | `npx --yes @igniters/area-core@0.8.0 …` |
-| **Yarn** (2 or later) | `yarn dlx @igniters/area-core@0.8.0 …` |
-| **pnpm** | `pnpm dlx @igniters/area-core@0.8.0 …` |
-| **Bun** | `bunx @igniters/area-core@0.8.0 …` |
+| **npm** | `npx --yes @igniters/area-core@0.8.1 …` |
+| **Yarn** (2 or later) | `yarn dlx @igniters/area-core@0.8.1 …` |
+| **pnpm** | `pnpm dlx @igniters/area-core@0.8.1 …` |
+| **Bun** | `bunx @igniters/area-core@0.8.1 …` |
 
 ### The other guides
 
