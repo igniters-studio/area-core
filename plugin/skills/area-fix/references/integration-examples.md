@@ -83,8 +83,11 @@ const FIRST_LAUNCH_AT = 'analytics.first_launch_at';
 const ENTRY_SETTLE_MS = 1000; // time for the notification and link handlers to note the entry point
 const LAUNCH_LINK_TIMEOUT_MS = 3000;
 
-/** A notification that opens a link stays a notification; a widget that opens a link stays a widget. */
-const PRIORITY: Record<EntryPoint, number> = { notification: 3, widget: 2, shortcut: 2, link: 1, other: 0, icon: 0 };
+/**
+ * A notification that opens a link stays a notification; a widget that opens a link stays a widget; a
+ * link the app gave itself, noted as 'other', is not an incoming link.
+ */
+const PRIORITY: Record<EntryPoint, number> = { notification: 3, widget: 2, shortcut: 2, other: 2, link: 1, icon: 0 };
 
 let noted: EntryPoint | null = null;
 let inForeground = false;
@@ -342,6 +345,12 @@ const SOURCES: readonly LinkSource[] = ['email', 'social', 'qr_code'];
 /** Links the app gives itself through its URL scheme: nobody gave them out, so they are not incoming links. */
 const OWN_PATHS = ['/auth/callback'];
 
+/** Expo Router passes the whole URL: in runlog://auth/callback, 'auth' is the host, not the path. */
+function routeOf(url: URL): string {
+  const web = url.protocol === 'https:' || url.protocol === 'http:';
+  return web ? url.pathname : `/${url.host}${url.pathname}`.replace(/^\/+/, '/');
+}
+
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
   try {
     const url = new URL(path, 'https://app.invalid');
@@ -349,12 +358,13 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
       noteEntryPoint('widget'); // the app's own widget: not an external link
       return path;
     }
-    if (OWN_PATHS.some((own) => url.pathname.startsWith(own))) {
+    const route = routeOf(url);
+    if (OWN_PATHS.includes(route)) {
       noteEntryPoint('other'); // the return from a sign-in page: no deep_link_opened
       return path;
     }
     noteEntryPoint('link');
-    if (url.pathname.startsWith('/r/')) {
+    if (route.startsWith('/r/')) {
       track('referral_link_opened', {}); // a referral link, never also deep_link_opened
     } else {
       const source = url.searchParams.get('src');

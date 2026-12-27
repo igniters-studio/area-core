@@ -74,7 +74,7 @@ windows:
   recommendation_days: 30
   core_usage: week
   advocacy: month
-  retention_read_at: [d1, d7, d30]
+  retention_read_at: [week_1, week_4, month_3]   # a weekly app; [d1, d7, d30] for a daily one
   # power_user_threshold: set only after looking at the distribution of core-action days per
   # period, e.g. "3 days a week". Never before.
 
