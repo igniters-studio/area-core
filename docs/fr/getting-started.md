@@ -16,7 +16,14 @@ Trouvez votre app dans le tableau, puis suivez son parcours de haut en bas. Vous
 
 ## 1. Installer
 
-**Le package**, dans le repo de l'app, avec le gestionnaire de paquets de l'app :
+area-core se compose de deux parties, et les parcours ci-dessous utilisent les deux :
+
+- **une ligne de commande**, qui liste les events, les contrôle et calcule le score ;
+- **trois skills pour votre agent de code** (Claude Code, Codex, Cursor…). Auditer l'app, écrire le plan et corriger un manque demandent de lire votre code et de vous poser des questions : c'est votre agent qui le fait, et un skill est le mode d'emploi qu'il suit.
+
+### La ligne de commande
+
+Dans le repo de l'app, avec le gestionnaire de paquets de l'app :
 
 | | Installer | Lancer |
 | --- | --- | --- |
@@ -29,27 +36,41 @@ C'est une dépendance de développement épinglée sur une version exacte, pour 
 
 La suite de ces guides écrit `npx area-core` : utilisez la forme de votre gestionnaire. Vérifiez l'installation avec `npx area-core --version` : la commande affiche `area-core <version> (AREA 0.5.0)`.
 
-**Le plugin**, si vous utilisez Claude Code. Il est le même pour tous les gestionnaires de paquets, et appelle la ligne de commande par `npx`, livré avec Node :
+### Les skills, pour votre agent de code
+
+Installez-les aussi dans le repo de l'app. La commande dépend de votre agent, pas de votre gestionnaire de paquets.
+
+**Claude Code**, sous forme de plugin, limité à ce repo par `--scope project` :
 
 ```bash
 claude plugin marketplace add igniters-studio/area-core
 claude plugin install area-core@area-core --scope project
 ```
 
-Il apporte les trois skills qu'appellent ces guides (`area-audit`, `area-plan` et `area-fix`), le serveur MCP et un avertissement facultatif sur les écrans modifiés. Installez-le à la portée du projet : à la portée utilisateur, il se chargerait aussi dans des repos qui ne sont pas des apps. Avec un autre agent, voir [skills.md](skills.md#les-installer).
+**Codex, Cursor ou un autre agent** qui lit les [Agent Skills](https://agentskills.io) :
 
-**Si quelque chose cloche :**
+```bash
+npx skills add igniters-studio/area-core
+```
+
+La commande les installe pour l'agent qu'elle détecte. Pour choisir, ajoutez son nom : `-a codex`, `-a cursor`.
+
+Dans les deux cas, votre agent a ensuite les trois mêmes skills : `area-audit`, `area-plan` et `area-fix`. Vous lui demandez avec vos mots, et les parcours ci-dessous donnent chaque phrase. Le plugin Claude Code ajoute deux choses : un serveur où l'agent lit AREA, que les autres agents peuvent [ajouter aussi](mcp.md#configuration), et [un avertissement sur les écrans modifiés](#3-corriger-puis-garder-le-tracking-juste).
+
+**Pas d'agent de code ?** La ligne de commande marche seule : elle liste, contrôle et note vos events. Vous [écrivez alors le plan à la main](#le-plan-de-tracking), et vous vous passez de l'audit.
+
+### Si quelque chose cloche
 
 - **`npx area-core` répond 404.** Le package n'est pas installé dans l'app. Il s'appelle `@igniters/area-core` ; `area-core` n'est que sa commande, et npm n'a aucun package à nous sous ce nom.
 - **Une version plus ancienne s'installe.** Les versions récentes de Yarn et de pnpm retiennent un package publié depuis moins d'un jour. Relancez la commande d'installation le lendemain.
-- **La marketplace est déjà sur le disque (« already on disk »).** Vous l'aviez ajoutée avant, et elle garde son ancienne copie. Mettez-la à jour, puis le plugin, et relancez Claude Code :
+- **Claude Code dit que la marketplace est déjà sur le disque (« already on disk »).** Vous l'aviez ajoutée avant, et elle garde son ancienne copie. Mettez-la à jour, puis le plugin, et relancez Claude Code :
 
   ```bash
   claude plugin marketplace update area-core
   claude plugin update area-core@area-core
   ```
 
-- **L'installation mentionne l'option `analytics_guard`.** Elle ne demande aucune réponse. C'est l'avertissement sur les écrans modifiés, actif par défaut ([plus bas](#3-corriger-puis-garder-le-tracking-juste)).
+- **Claude Code mentionne l'option `analytics_guard`.** Elle ne demande aucune réponse. C'est l'avertissement sur les écrans modifiés, actif par défaut ([plus bas](#3-corriger-puis-garder-le-tracking-juste)).
 
 ## 2A. Votre app envoie déjà des events
 
@@ -65,7 +86,7 @@ La commande extrait les events du code dans `.area/catalog.json`, et affiche com
 
 ### Étape 2 : auditer
 
-Dans Claude Code, en **mode normal, pas en mode plan**, demandez :
+Demandez à votre agent, en **mode normal, pas en mode plan** :
 
 > Audite le tracking de cette app.
 
@@ -105,7 +126,7 @@ Vous décidez d'abord quoi mesurer, puis vous envoyez les events un par un.
 
 ### Étape 1 : écrire le plan
 
-Si vous avez un PRD ou des notes, mettez-les dans `.area/sources/`, ou nommez le fichier dans votre demande. Dans Claude Code, demandez :
+Si vous avez un PRD ou des notes, mettez-les dans `.area/sources/`, ou nommez le fichier dans votre demande. Demandez à votre agent :
 
 > Écris le plan de tracking AREA de cette app à partir de docs/PRD.md.
 
@@ -132,7 +153,7 @@ Le skill `area-fix` écrit l'appel à travers un adaptateur d'analytics unique, 
 
 ### Étape 4 : auditer
 
-Une fois les premiers events envoyés, demandez, en **mode normal, pas en mode plan** :
+Une fois les premiers events envoyés, demandez à votre agent, en **mode normal, pas en mode plan** :
 
 > Audite le tracking de cette app.
 

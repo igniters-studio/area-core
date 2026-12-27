@@ -28,7 +28,7 @@ claude plugin install area-core@area-core --scope project
 
 The skills are then named `area-core:area-plan`, `area-core:area-audit` and `area-core:area-fix`. They load when a request matches their description, or when you name them. The first command says the marketplace is "already on disk" when you added it before, and keeps its old copy: run `claude plugin marketplace update area-core`, then `claude plugin update area-core@area-core`, and restart Claude Code. The option `analytics_guard` is the one of [the Stop hook](#the-stop-hook).
 
-**In another agent** that reads Agent Skills:
+**In Codex, Cursor or another agent** that reads Agent Skills:
 
 ```bash
 npx skills add igniters-studio/area-core

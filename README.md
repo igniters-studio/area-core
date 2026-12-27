@@ -49,6 +49,8 @@ area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/a
 
 The package is `@igniters/area-core`; `area-core` is only its command. Without the package in the app, `npx area-core` looks for a package that is not ours, and answers 404. To run it once without adding it: [Try it without installing](docs/getting-started.md#try-it-without-installing).
 
+The skills go in your coding agent, which follows them to audit the app, write the plan and fix the gaps.
+
 **In Claude Code**, as a plugin. It brings the skills, the MCP server and an optional warning:
 
 ```bash
@@ -60,7 +62,7 @@ To update it later: `claude plugin marketplace update area-core`, then `claude p
 
 The warning is a Stop hook. At the end of a turn, it flags a changed screen that adds interaction without any tracking call. It never blocks. To turn it off, set the plugin option `analytics_guard` to `false`.
 
-**For another agent**:
+**In Codex, Cursor or another agent** that reads [Agent Skills](https://agentskills.io):
 - the skills: `npx skills add igniters-studio/area-core`;
 - the MCP server: `npx --yes @igniters/area-core@0.8.0 mcp`, over stdio.
 
