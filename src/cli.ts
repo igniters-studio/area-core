@@ -175,13 +175,15 @@ function printIndicative(d: Diagnostic) {
   console.log(`area-core computes the verdicts without a model; what the agent read in the code decides them.\n`);
 }
 
-/** Without --inventory, the total is not the audit's: say why, and how to read the audit's. */
-function printAuditHint(root: string) {
+/** Without --inventory, the total is not the audit's: say why, and how to read the audit's, with the paths given to this run. */
+function printAuditHint({ root, catalog }: { root: string; catalog?: string }) {
   const inventory = join(root, INVENTORY_FILE);
   if (!existsSync(inventory)) return;
   console.log(`This score reads the event catalog, not the audit: its total can differ from the report's. The audit also knows`);
   console.log(`the mechanics it found in the code, and when and from where each event is sent. For the audit's score:`);
-  console.log(`  area-core score --inventory ${relative(process.cwd(), inventory)}\n`);
+  const shown = (path: string) => relative(process.cwd(), path) || '.';
+  const given = [...(root === process.cwd() ? [] : [`--root ${shown(root)}`]), ...(catalog ? [`--catalog ${shown(catalog)}`] : [])];
+  console.log(`  ${['area-core score', ...given, `--inventory ${shown(inventory)}`].join(' ')}\n`);
 }
 
 function printScore(d: Diagnostic) {
@@ -242,7 +244,7 @@ function scoreCommand(args: { root: string; catalog?: string; inventory?: string
   }
   if (args.json) console.log(JSON.stringify(diagnostic, null, 2));
   else {
-    if (!args.inventory) printAuditHint(args.root);
+    if (!args.inventory) printAuditHint(args);
     printScore(diagnostic);
     if (args.out) console.log(`\nDiagnostic written to ${args.out}`);
   }

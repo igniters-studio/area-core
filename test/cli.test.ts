@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -134,6 +134,23 @@ test('score without --inventory says an audit exists, and how to read its score'
   assert.match(run().stdout, /its total can differ from the report's[^]*area-core score --inventory \.area\/audit\/inventory\.json/);
   assert.doesNotMatch(run('--inventory', '.area/audit/inventory.json').stdout, /not the audit/);
   assert.doesNotThrow(() => JSON.parse(run('--json').stdout), 'the JSON stays JSON');
+});
+
+test('the command that score prints for the audit runs as printed, from another folder too', () => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'area-core-cli-')));
+  const root = join(cwd, 'apps/mobile');
+  cpSync(RUNLOG, root, { recursive: true });
+  mkdirSync(join(root, '.area/audit'), { recursive: true });
+  copyFileSync(join(ROOT, 'schemas/examples/inventory.json'), join(root, '.area/audit/inventory.json'));
+  const run = (args: string[]) => spawnSync(process.execPath, [join(ROOT, 'src/cli.ts'), ...args], { encoding: 'utf8', cwd });
+  const catalog = 'apps/mobile/.area/catalog.json';
+  for (const given of [['--root', 'apps/mobile'], ['--root', 'apps/mobile', '--catalog', catalog]]) {
+    const printed = /^  area-core (score .+)$/m.exec(run(['score', ...given]).stdout)?.[1];
+    assert.equal(printed, `score ${given.join(' ')} --inventory apps/mobile/.area/audit/inventory.json`);
+    const again = run(printed!.split(' '));
+    assert.equal(again.status, 0, again.stderr);
+    assert.match(again.stdout, /basis: inventory/);
+  }
 });
 
 test('validate: by_owner is true only when nothing is left to review', () => {
