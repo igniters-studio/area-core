@@ -250,8 +250,11 @@ function kpiVerdict(
     const fill = input.mapping.fills.get(name)!;
     // An issue names the property under AREA's name or the app's.
     const areaName = (property: string) => [...fill.params].find(([, p]) => p.appName === property)?.[0] ?? property;
+    // A name nobody knows excuses no KPI: the issue then holds for the whole event.
+    const known = (property: string) => fill.params.has(property) || eventProperties(areaEvent(name)!).some((p) => p.name === property);
     for (const issue of issuesOf(fill, input)) {
-      if (!issue.property || reads(name, areaName(issue.property))) reasons.push(say('about', { subject: name, message: issueReason(issue) }));
+      const property = issue.property && areaName(issue.property);
+      if (!property || !known(property) || reads(name, property)) reasons.push(say('about', { subject: name, message: issueReason(issue) }));
     }
     for (const f of wrongValues(fill, input)) if (reads(name, f.subject!.slice(fill.appEvent.length + 1))) reasons.push(f.message);
     const { surfaces_covered: covered, surfaces_expected: total } = entry;

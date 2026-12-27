@@ -326,6 +326,9 @@ test('score: a wrong value makes partial only the KPIs that need the property', 
   const seen = clean((inv) => (event(inv, 'app_opened').semantic_issues = [{ kind: 'wrong_property_value', property: 'entry_point', location: { file: 'a.ts' }, note: 'always icon' }])).d;
   assert.equal(verdicts(seen, 'events').app_opened, 'wrong');
   assert.deepEqual(partial(seen), partial(d));
+
+  const typo = clean((inv) => (event(inv, 'app_opened').semantic_issues = [{ kind: 'wrong_property_value', property: 'entrypoint', location: { file: 'a.ts' } }])).d;
+  assert.equal(verdicts(typo, 'kpis').activation_rate, 'partial', 'an unknown property excuses no KPI');
 });
 
 test('score: an app without accounts is not penalized, and its KPIs say they count installs', () => {
