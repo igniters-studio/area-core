@@ -137,11 +137,12 @@ You get `.area/plan.yaml`, the tracking plan, `.area/context.yaml`, what the cod
 ### Step 2: read what is missing
 
 ```bash
+npx area-core catalog
 npx area-core check
 npx area-core score
 ```
 
-`check` lists each event the plan expects and the code does not send. That is your to-do list. `score` says what each one would let you measure.
+`catalog` lists the events the code sends, none for now, and the two others read that list. `check` lists each event the plan expects and the code does not send. That is your to-do list. `score` says what each one would let you measure.
 
 ### Step 3: send the first events
 

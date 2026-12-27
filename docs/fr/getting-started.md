@@ -137,11 +137,12 @@ Vous obtenez `.area/plan.yaml`, le plan de tracking, `.area/context.yaml`, ce qu
 ### Étape 2 : lire ce qui manque
 
 ```bash
+npx area-core catalog
 npx area-core check
 npx area-core score
 ```
 
-`check` liste chaque event que le plan attend et que le code n'envoie pas. C'est votre liste de travail. `score` dit ce que chacun permettrait de mesurer.
+`catalog` liste les events que le code envoie, aucun pour l'instant, et les deux autres lisent cette liste. `check` liste chaque event que le plan attend et que le code n'envoie pas. C'est votre liste de travail. `score` dit ce que chacun permettrait de mesurer.
 
 ### Étape 3 : envoyer les premiers events
 
