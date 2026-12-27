@@ -177,19 +177,19 @@ test('the total comes with what the rest is made of', () => {
 test('actions carry their number; a diagnostic from before 0.6.0 is numbered by rank', () => {
   const numbers = (d: Diagnostic) => [...renderReport(d).matchAll(/<span class="num">([^<]+)<\/span>/g)].map((m) => m[1]);
   const d = example();
-  assert.deepEqual(numbers(d), ['A1', 'A2', 'A3', 'A4']);
-  // The next audit: A1 is done, A3 now comes first, A5 is new. Each keeps its number.
-  d.action_plan = [{ ...d.action_plan![1]!, rank: 2 }, { ...d.action_plan![2]!, rank: 1 }, { ...d.action_plan![3]!, id: 'A5', rank: 3 }];
+  assert.deepEqual(numbers(d), ['A1', 'A2', 'A3', 'A4', 'A5']);
+  // The next audit: A1 is done, A3 now comes first, A6 is new. Each keeps its number.
+  d.action_plan = [{ ...d.action_plan![1]!, rank: 2 }, { ...d.action_plan![2]!, rank: 1 }, { ...d.action_plan![3]!, id: 'A6', rank: 3 }];
   d.questions = [];
   assert.deepEqual(validateAgainst('diagnostic', d), []);
-  assert.deepEqual(numbers(d), ['A3', 'A2', 'A5']);
+  assert.deepEqual(numbers(d), ['A3', 'A2', 'A6']);
 
   const old = example();
   old.version = '0.5.0';
   old.action_plan!.forEach((a) => (a.id = `fix-${a.rank}`));
   old.questions![0]!.unlocked_by = ['fix-2'];
   assert.deepEqual(validateAgainst('diagnostic', old), []);
-  assert.deepEqual(numbers(old), ['A1', 'A2', 'A3', 'A4']);
+  assert.deepEqual(numbers(old), ['A1', 'A2', 'A3', 'A4', 'A5']);
   assert.ok(renderReport(old).includes('Unlocked by: A2'));
 });
 

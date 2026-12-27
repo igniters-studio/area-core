@@ -393,6 +393,12 @@
           "volume": {
             "type": "string",
             "description": "The volume this KPI is read with."
+          },
+          "counts": {
+            "enum": [
+              "installs"
+            ],
+            "description": "installs: the app has no accounts, so this KPI counts installs, not people. A reinstall or a new phone is a new user, and retention is underestimated. Absent otherwise."
           }
         }
       }

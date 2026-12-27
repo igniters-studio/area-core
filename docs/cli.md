@@ -8,7 +8,7 @@
 npx area-core <command> [options]
 ```
 
-These commands need the package in the app: [install it with your package manager](getting-started.md#1-install), then use its form of `npx area-core`. Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.8.1 <command>`.
+These commands need the package in the app: [install it with your package manager](getting-started.md#1-install), then use its form of `npx area-core`. Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.9.0 <command>`.
 
 The examples below run on Runlog, the fictional app of the test fixture ([`test/fixtures/runlog`](../test/fixtures/runlog)).
 
@@ -296,11 +296,12 @@ Renders a diagnostic as one self-contained HTML page, to open from disk in any b
 
 ```
 $ npx area-core report
-Action plan, 4 item(s):
+Action plan, 5 item(s):
   A1  Detect the environment at runtime
   A2  Send workout_saved from the quick-log widget
   A3  Map ShareTapped to invite_shared
   A4  Send satisfaction_prompt_answered
+  A5  Send the permission events from the system's answer
 To apply one, in Claude Code: "Fix A1 of the audit" (the area-fix skill).
 ```
 

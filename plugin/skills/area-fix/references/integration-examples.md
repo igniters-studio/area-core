@@ -48,7 +48,7 @@ import { runs } from './repository';
 import { firstLaunchAt } from '@/analytics/app-opened';
 
 /** The hypothesis in force, as in .area/plan.yaml: a second run within 7 days of the first launch. */
-const AHA_VERSION = 'second-run-7d';
+const AHA_VERSION = 'second-run-first-week';
 const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function checkAhaMoment(run: Run): void {
@@ -70,10 +70,11 @@ went out twice (data deleted and logged again), the KPI would still read only th
 // src/analytics/app-opened.ts: in the adapter folder, never in a screen
 import { AppState } from 'react-native';
 import * as Linking from 'expo-linking';
-import { hasConsent, setConsent, track } from './index';
+import { hasConsent, identify, setConsent, track } from './index';
 import { storage } from './storage'; // the app's synchronous key-value store
 import { storeConsent } from './consent';
 import { hasDataFromPreviousVersion } from '@/features/migration'; // the app's own check
+import { currentUserId } from '@/features/auth/session'; // null when nobody is signed in; an app without accounts drops it
 
 type EntryPoint = 'icon' | 'notification' | 'link' | 'widget' | 'shortcut' | 'other';
 
@@ -151,6 +152,8 @@ export function startAppOpenedTracking(): void {
 export function onConsentGranted(consent_source: 'prompt' | 'settings'): void {
   storeConsent(true);
   setConsent(true); // opens the gate and sets the properties again
+  const userId = currentUserId();
+  if (userId) identify(userId); // the identify of an earlier sign-in was dropped at the closed gate
   sendOwedOpen();
   track('analytics_consent_granted', { consent_source });
 }
@@ -336,12 +339,18 @@ import { noteEntryPoint } from '@/analytics/app-opened';
 
 type LinkSource = 'email' | 'social' | 'qr_code' | 'other';
 const SOURCES: readonly LinkSource[] = ['email', 'social', 'qr_code'];
+/** Links the app gives itself through its URL scheme: nobody gave them out, so they are not incoming links. */
+const OWN_PATHS = ['/auth/callback'];
 
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
   try {
     const url = new URL(path, 'https://app.invalid');
     if (url.searchParams.get('from') === 'widget') {
       noteEntryPoint('widget'); // the app's own widget: not an external link
+      return path;
+    }
+    if (OWN_PATHS.some((own) => url.pathname.startsWith(own))) {
+      noteEntryPoint('other'); // the return from a sign-in page: no deep_link_opened
       return path;
     }
     noteEntryPoint('link');
@@ -507,6 +516,11 @@ import { identify, reset } from '@/analytics';
 export async function signIn(credentials: Credentials): Promise<void> {
   const session = await auth.signIn(credentials); // confirmed by the authentication system
   identify(session.user.id); // an internal id, never the email
+}
+
+/** Read again when consent is given (onConsentGranted). */
+export function currentUserId(): string | null {
+  return auth.currentSession()?.user.id ?? null;
 }
 
 /** The sign-out action, the transition, is the only place that resets. */

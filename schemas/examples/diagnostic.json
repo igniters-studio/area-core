@@ -911,6 +911,21 @@
         "declared_satisfaction"
       ],
       "fix": "Send it when the runner answers, with satisfaction_answer and trigger_context."
+    },
+    {
+      "id": "A5",
+      "rank": 5,
+      "title": "Send the permission events from the system's answer",
+      "kind": "fix",
+      "events": [
+        "permission_granted",
+        "permission_denied"
+      ],
+      "kpis": [
+        "permission_acceptance_rate"
+      ],
+      "problem": "permission_granted goes out when the dialog opens, before the runner answers, and permission_denied does not say which permission it is about.",
+      "fix": "In src/features/permissions/request.ts, send permission_granted or permission_denied from the answer the system returns, both with permission_type."
     }
   ],
   "questions": [
@@ -929,7 +944,7 @@
       "verdict": "partial",
       "reason": "permission_granted fires before the answer and permission_denied lacks permission_type.",
       "unlocked_by": [
-        "A2"
+        "A5"
       ]
     }
   ],

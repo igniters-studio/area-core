@@ -44,7 +44,9 @@ owner must read goes into `diagnostic.json`.
 - **Guess.** What was not observed stays `null` in the inventory, and the page lists it as not checked.
 - **Work from memory.** Events, properties, closed lists, mechanics and KPIs come from the registry
   AREA pins, read through the plugin's MCP server (`get_framework`, `get_entry`, `get_naming_rules`,
-  `check_name`, `candidate_events`) or from `node_modules/area-framework/dist/registry.json`.
+  `check_name`, `candidate_events`) or, without the server, from
+  `node_modules/area-framework/dist/registry.json`, where each list sits under its own name twice
+  (`events.events`, `kpis.kpis`, `mechanics.mechanics`, `properties.properties`).
 - **Rename an event the app already sends.** It keeps its name: the legacy list says which AREA role
   it plays (`as`), or that it is the app's own (`own: true`), and the draft proposes it. One
   exception: an event that carries an AREA name with another meaning.
@@ -62,7 +64,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.8.1 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.9.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 

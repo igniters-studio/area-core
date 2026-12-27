@@ -1,7 +1,8 @@
 # The mechanics, one by one
 
 A mechanic is a feature an app may or may not have. When it is present, its events become
-required; when it is absent, it asks for nothing and the audit counts no gap. The plan declares
+required; when it is absent, it asks for nothing and the audit counts no gap. One exception:
+`referral`, sharing the app itself, which AREA expects in every app. The plan declares
 every mechanic of the registry, present or not, with a `note` that gives the evidence.
 
 This page says how to decide, in a React Native / Expo codebase, and what goes wrong. It does not
@@ -149,7 +150,8 @@ see the results. Say so to the owner, and note it in `core_action.description`.
 - **Signals:** the product's feature list in the sources, then the functions that run each
   feature in the code.
 - **Closed list:** `feature_name`, the features the owner wants to follow, validated with them.
-  `feature_used` also carries `user_plan`, a copy of the user property at the time of use.
+  When the app has a paid offer, `feature_used` also carries `user_plan`, a copy of the user property
+  at the time of use.
 - **Traps:** `feature_used` fires when the feature is used, never when its screen is displayed. The
   core action is not a feature. A list of every button is not a feature list: each entry needs a
   reason to follow its adoption.

@@ -138,6 +138,8 @@ export interface InventoryEvent {
   semantic_issues?: {
     kind: 'fires_before_outcome' | 'fires_on_non_user_path' | 'cancel_on_dismiss' | 'duplicate' | 'wrong_property_value' | 'other';
     location: Location;
+    /** The property at fault, when the rest of the event is right: only the KPIs that read it suffer. */
+    property?: string;
     note?: string;
   }[];
 }
@@ -168,6 +170,8 @@ export interface Inventory {
   sdk_imports?: { package: string; location: Location }[];
   foundations: {
     identity: {
+      /** false: the app has no accounts. AREA does not penalize it: its KPIs count installs. */
+      accounts?: boolean | null;
       identifies_from_auth: boolean | null;
       links_previous_id?: boolean | null;
       uses_email: boolean | null;
@@ -181,7 +185,7 @@ export interface Inventory {
         location: Location;
       }[];
     };
-    test_data: { environment_property: boolean | null; detected_at_runtime: boolean | null; is_internal: boolean | null };
+    test_data: { environment_property: boolean | null; separate_projects?: boolean | null; detected_at_runtime: boolean | null; is_internal: boolean | null };
   };
   divergences?: { topic: string; plan_says: string; code_shows: string; evidence?: Location[] }[];
 }
@@ -252,7 +256,7 @@ export interface Diagnostic {
     surfaces_covered?: number;
     surfaces_expected?: number;
   }[];
-  kpis: { id: string; pillar: Pillar; reference: boolean; verdict: KpiVerdict; reasons: string[]; volume?: string }[];
+  kpis: { id: string; pillar: Pillar; reference: boolean; verdict: KpiVerdict; reasons: string[]; volume?: string; counts?: 'installs' }[];
   /** `legacy`: an own event the legacy list keeps under its name (`own: true`). */
   app_events: { name: string; status: 'legacy' | 'app_defined' | 'error'; question: string | null }[];
   /** Every event of the catalog, and how it stands against AREA. */

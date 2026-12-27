@@ -14,7 +14,7 @@
 import { isOwnEvent } from './check-names.ts';
 import type { NamedEvent } from './check-names.ts';
 import { propertyFindings } from './check-plan.ts';
-import type { Mapping } from './mapping.ts';
+import type { Fill, Mapping } from './mapping.ts';
 import { say } from './messages.ts';
 import { expectations, mechanicStates } from './mvt.ts';
 import type { Expectation, MechanicSignal, MechanicState } from './mvt.ts';
@@ -46,6 +46,33 @@ export interface ScoreInput {
 type EventEntry = Diagnostic['events'][number];
 type FoundationEntry = Diagnostic['foundations'][number];
 
+const observed = (fill: Fill, input: ScoreInput) => input.inventory?.events.find((e) => e.name === fill.appEvent);
+
+/**
+ * The issues that make the event wrong. KPIs read the first aha_moment_reached of each user, so AREA
+ * says that a repeated one does no harm: a duplicate of it is not one.
+ */
+const issuesOf = (fill: Fill, input: ScoreInput) =>
+  (observed(fill, input)?.semantic_issues ?? []).filter((i) => !(fill.area === 'aha_moment_reached' && i.kind === 'duplicate'));
+
+function issueReason(issue: ReturnType<typeof issuesOf>[number]): string {
+  const kind = issue.kind.replaceAll('_', ' ');
+  const where = at(issue.location);
+  return issue.note ? say('issue_note', { kind, where, note: issue.note }) : say('issue', { kind, where });
+}
+
+const wrongValues = (fill: Fill, input: ScoreInput) =>
+  propertyFindings(fill, input.plan).filter((f) => f.code === 'value_outside_closed_list' || f.code === 'property_type');
+
+/** The surfaces where a user makes the action: a sync or an import is not one. */
+const surfacesOf = (fill: Fill, input: ScoreInput) => (observed(fill, input)?.surfaces ?? []).filter((s) => !s.non_user);
+
+function gapReason(fill: Fill, input: ScoreInput): string {
+  const surfaces = surfacesOf(fill, input);
+  const gaps = surfaces.filter((s) => !s.emits).map((s) => s.location.file);
+  return say('surfaces_missing', { gaps: gaps.length, total: surfaces.length, files: gaps.join(', ') });
+}
+
 function eventVerdict(x: Expectation, input: ScoreInput): EventEntry {
   const { event } = x;
   const fill = input.mapping.fills.get(event.name);
@@ -68,33 +95,23 @@ function eventVerdict(x: Expectation, input: ScoreInput): EventEntry {
     return { ...base, verdict: 'missing', reason };
   }
 
-  const seen = input.inventory?.events.find((e) => e.name === fill.appEvent);
+  const seen = observed(fill, input);
   if (seen?.sent === false) {
     return { ...base, verdict: 'missing', reason: say('defined_not_sent', { event: fill.appEvent }) };
   }
-  // Surface counts hold whatever the verdict, so a wrong event keeps them too.
-  const surfaces = (seen?.surfaces ?? []).filter((s) => !s.non_user);
+  // Surface counts hold whatever the verdict: the KPIs read them on a wrong or incomplete event too.
+  const surfaces = surfacesOf(fill, input);
   const covered = surfaces.filter((s) => s.emits).length;
   const counts = surfaces.length ? { surfaces_covered: covered, surfaces_expected: surfaces.length } : {};
-  const issue = seen?.semantic_issues?.[0];
-  if (issue) {
-    const kind = issue.kind.replaceAll('_', ' ');
-    const where = at(issue.location);
-    return { ...base, verdict: 'wrong', reason: issue.note ? say('issue_note', { kind, where, note: issue.note }) : say('issue', { kind, where }), ...counts };
-  }
-  const wrongValues = propertyFindings(fill, input.plan).filter((f) => f.code === 'value_outside_closed_list' || f.code === 'property_type');
-  if (wrongValues.length) return { ...base, verdict: 'wrong', reason: wrongValues.map((f) => f.message.replace(/^[^:]+: /, '')).join('; ') };
+  const issue = issuesOf(fill, input)[0];
+  if (issue) return { ...base, verdict: 'wrong', reason: issueReason(issue), ...counts };
+  const values = wrongValues(fill, input);
+  if (values.length) return { ...base, verdict: 'wrong', reason: values.map((f) => f.message.replace(/^[^:]+: /, '')).join('; '), ...counts };
   const missing = eventProperties(event).filter((p) => p.required && !fill.params.has(p.name)).map((p) => p.name);
-  if (missing.length) return { ...base, verdict: 'incomplete', reason: say('properties_missing', { names: missing.join(', ') }), missing_properties: missing };
+  if (missing.length) return { ...base, verdict: 'incomplete', reason: say('properties_missing', { names: missing.join(', ') }), missing_properties: missing, ...counts };
 
-  if (surfaces.length) {
-    if (covered < surfaces.length) {
-      const gaps = surfaces.filter((s) => !s.emits).map((s) => s.location.file);
-      return { ...base, verdict: 'coverage_gap', reason: say('surfaces_missing', { gaps: surfaces.length - covered, total: surfaces.length, files: gaps.join(', ') }), ...counts };
-    }
-    return { ...base, ...counts };
-  }
-  return base;
+  if (covered < surfaces.length) return { ...base, verdict: 'coverage_gap', reason: gapReason(fill, input), ...counts };
+  return { ...base, ...counts };
 }
 
 function foundation(id: FoundationEntry['id'], findings: string[], unknown: string[], missing: boolean, evidence: Location[] = []): FoundationEntry {
@@ -118,17 +135,22 @@ function foundations(input: ScoreInput, states: readonly MechanicState[]): Found
   const identityUnknown: string[] = [];
   if (f.identity.uses_email === true) identity.push(say('identity_email'));
   if (f.identity.uses_email === null) identityUnknown.push(say('identity_email_unknown'));
-  if (f.identity.identifies_from_auth === false) identity.push(say('identity_auth'));
-  if (f.identity.identifies_from_auth === null) identityUnknown.push(say('identity_auth_unknown'));
-  if (f.identity.links_previous_id === false) identity.push(say('identity_link'));
-  if (f.identity.identifies_from_auth === true && !f.identity.resets.some((r) => r.trigger === 'sign_out')) {
+  // Without accounts, the analytics tool's anonymous id is the right one, and nothing changes or resets it.
+  const accounts = f.identity.accounts !== false;
+  if (accounts && f.identity.identifies_from_auth === false) identity.push(say('identity_auth'));
+  if (accounts && f.identity.identifies_from_auth === null) identityUnknown.push(say('identity_auth_unknown'));
+  if (accounts && f.identity.links_previous_id === false) identity.push(say('identity_link'));
+  if (accounts && f.identity.identifies_from_auth === true && !f.identity.resets.some((r) => r.trigger === 'sign_out')) {
     identity.push(say('identity_reset'));
   }
 
   const common: string[] = [];
   const commonUnknown: string[] = [];
   const set = new Map((f.common_properties ?? []).map((p) => [p.name, p]));
-  const required = ['app_version', 'platform', 'environment'];
+  // One project per environment separates the data better than the property, which then has no use.
+  const separate = f.test_data.separate_projects === true;
+  const minimum = ['app_version', 'platform', ...(separate ? [] : ['environment'])];
+  const required = [...minimum];
   const tiers = input.context?.business_model?.paid_tiers ?? input.plan?.closed_lists?.user_plan;
   if (tiers && tiers.length > 1) required.push('user_plan');
   if (input.context?.business_model?.trial) required.push('is_trial');
@@ -142,7 +164,7 @@ function foundations(input: ScoreInput, states: readonly MechanicState[]): Found
       }
     }
   }
-  const commonMissing = f.common_properties !== null && ['app_version', 'platform', 'environment'].every((n) => !set.has(n));
+  const commonMissing = f.common_properties !== null && minimum.every((n) => !set.has(n));
 
   const consent: string[] = [];
   const consentUnknown: string[] = [];
@@ -162,8 +184,8 @@ function foundations(input: ScoreInput, states: readonly MechanicState[]): Found
   const test: string[] = [];
   const testUnknown: string[] = [];
   const t = f.test_data;
-  if (t.environment_property === false) test.push(say('test_separation'));
-  if (t.environment_property === null) testUnknown.push(say('test_separation_unknown'));
+  if (!separate && t.environment_property === false) test.push(say('test_separation'));
+  if (!separate && t.environment_property === null) testUnknown.push(say('test_separation_unknown'));
   if (t.detected_at_runtime === false) test.push(say('test_build_time'));
   if (t.detected_at_runtime === null) testUnknown.push(say('test_build_time_unknown'));
   if (t.is_internal === false) test.push(say('test_internal'));
@@ -173,7 +195,7 @@ function foundations(input: ScoreInput, states: readonly MechanicState[]): Found
     foundation('identity', identity, identityUnknown, false, f.identity.resets.map((r) => r.location)),
     foundation('common_properties', common, commonUnknown, commonMissing, (f.common_properties ?? []).flatMap((p) => (p.location ? [p.location] : []))),
     foundation('consent', consent, consentUnknown, consentMissing, [...(f.consent.gate.location ? [f.consent.gate.location] : []), ...f.consent.bypasses.map((b) => b.location)]),
-    foundation('test_data', test, testUnknown, t.environment_property === false && t.detected_at_runtime === false),
+    foundation('test_data', test, testUnknown, !separate && t.environment_property === false && t.detected_at_runtime === false),
   ];
 }
 
@@ -220,10 +242,20 @@ function kpiVerdict(
       if (fill && !fill.params.has(property)) reasons.push(say('kpi_property', { event: fill.appEvent, property }));
     }
   }
-  // A missing required property makes partial only the KPIs that need it (requires_properties, above).
+  // A property that is missing or wrong makes partial only the KPIs that need it (requires_properties).
+  // An event sent at the wrong moment, or not from every surface, does for each KPI that reads it.
+  const reads = (event: string, property: string) => (kpi.requires_properties ?? []).includes(property) && eventProperties(areaEvent(event)!).some((p) => p.name === property);
   for (const name of needed) {
     const entry = byEvent.get(name)!;
-    if (entry.verdict === 'coverage_gap' || entry.verdict === 'wrong') reasons.push(say('about', { subject: name, message: entry.reason! }));
+    const fill = input.mapping.fills.get(name)!;
+    // An issue names the property under AREA's name or the app's.
+    const areaName = (property: string) => [...fill.params].find(([, p]) => p.appName === property)?.[0] ?? property;
+    for (const issue of issuesOf(fill, input)) {
+      if (!issue.property || reads(name, areaName(issue.property))) reasons.push(say('about', { subject: name, message: issueReason(issue) }));
+    }
+    for (const f of wrongValues(fill, input)) if (reads(name, f.subject!.slice(fill.appEvent.length + 1))) reasons.push(f.message);
+    const { surfaces_covered: covered, surfaces_expected: total } = entry;
+    if (covered !== undefined && total !== undefined && covered < total) reasons.push(say('about', { subject: name, message: gapReason(fill, input) }));
   }
   reasons.push(...foundationsBroken);
   return { verdict: reasons.length ? 'partial' : 'measurable', reasons: [...new Set(reasons)] };
@@ -246,12 +278,14 @@ function compute(input: ScoreInput): Computed {
   const found = foundations(input, states);
   const broken = found.filter((f) => f.verdict === 'incomplete' || f.verdict === 'missing').map((f) => say(f.verdict === 'missing' ? 'kpi_foundation_missing' : 'kpi_foundation_incomplete', { name: f.id.replace('_', ' ') }));
 
+  const installs = input.inventory?.foundations.identity.accounts === false;
   const kpis = areaKpis.map((kpi) => ({
     id: kpi.id,
     pillar: kpi.pillar as Pillar,
     reference: kpi.reference === true,
     ...kpiVerdict(kpi, states, byEvent, input, broken),
     ...(kpi.volume ? { volume: kpi.volume } : {}),
+    ...(installs ? { counts: 'installs' as const } : {}),
   }));
 
   const pillars = Object.fromEntries(

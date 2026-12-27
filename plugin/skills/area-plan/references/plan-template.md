@@ -57,8 +57,8 @@ aha_moment:
 # record the change in setup_changes.
 #
 #   frequency (context.yaml) | activation_days | recommendation_days | core_usage | advocacy | retention_read_at
-#   daily                    | 1 to 7          | 30                  | week (day) | month    | [d1, d7, d30]
-#   weekly                   | 7               | 30                  | week       | month    | [d1, d7, d30]
+#   daily                    | 1 to 7          | 30                  | week       | month    | [d1, d7, d30]
+#   weekly                   | 7               | 30                  | week       | month    | [week_1, week_4, month_3]
 #   occasional               | 14 to 30        | more than 30        | month      | quarter  | [week_1, week_4, month_3]
 #
 # recommendation_days is the time an activated user has, from their first aha moment, to share the
@@ -66,8 +66,9 @@ aha_moment:
 # content_share_rate).
 #
 # AREA's defaults are a 7-day activation window, a 30-day recommendation window, the week for core
-# usage, the month for advocacy, and D1/D7/D30. An app used less than weekly reads retention by window (the user counts if they come
-# back at least once in it), not day by day.
+# usage, the month for advocacy, and D1/D7/D30. An app used once a week or less reads retention by window (the
+# user counts if they come back at least once in it), not day by day: day by day, it looks bad even
+# when every user comes back.
 windows:
   activation_days: 7
   recommendation_days: 30
@@ -148,7 +149,7 @@ closed_lists:
 app_events:
   paywall_shown:
     question: Which limits make gardeners see the paywall, and how many of them activate after?
-  garden_plan_exported:
+  garden_plan_export_completed:
     question: Do gardeners who export their plan log more tasks the following month?
     kpi: core_action_frequency
 

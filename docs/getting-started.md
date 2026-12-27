@@ -253,10 +253,10 @@ Its score is indicative: it starts from what your agent read in the code. The pa
 
 | | Run once |
 | --- | --- |
-| **npm** | `npx --yes @igniters/area-core@0.8.1 …` |
-| **Yarn** (2 or later) | `yarn dlx @igniters/area-core@0.8.1 …` |
-| **pnpm** | `pnpm dlx @igniters/area-core@0.8.1 …` |
-| **Bun** | `bunx @igniters/area-core@0.8.1 …` |
+| **npm** | `npx --yes @igniters/area-core@0.9.0 …` |
+| **Yarn** (2 or later) | `yarn dlx @igniters/area-core@0.9.0 …` |
+| **pnpm** | `pnpm dlx @igniters/area-core@0.9.0 …` |
+| **Bun** | `bunx @igniters/area-core@0.9.0 …` |
 
 ### The other guides
 

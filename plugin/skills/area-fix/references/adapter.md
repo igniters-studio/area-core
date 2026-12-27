@@ -72,6 +72,9 @@ false`, with a note) and the gate stays open from start-up.
 
 - The user identifier comes from the authentication system, once it confirmed the sign-in. Never
   an email, never a name.
+- An `identify` made before consent is dropped, like any call. Call it again when consent is given, with
+  the user of the current session: otherwise someone already signed in stays anonymous until their next
+  sign-in.
 - When the identifier changes (anonymous to signed in), the provider is told so the journey before
   stays with the same user: `identify` is enough for most providers, some need an explicit alias.
 - `reset()` runs on the transition from signed in to signed out (the sign-out action), never on the

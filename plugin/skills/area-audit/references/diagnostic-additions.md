@@ -71,11 +71,12 @@ audit". So a number never changes meaning:
   and their `reasons`. Only KPIs that are `partial` or `not_measurable` today: one that is
   `measurable` or `not_applicable` has no verdict to improve, and `validate` refuses it. An item that
   adds a mechanic (a "Share the app" button) lists the reference KPI it unlocks, and may say in `fix`
-  which other KPIs will then apply.
+  which other KPIs will then apply. The score names a Foundation only in the reasons of the KPIs that
+  are `partial`: a `foundation` item lists those, and says in `problem` that it holds for the others too.
 - `problem`: what is wrong today and what it does to the data, in the app's words.
 - `fix`: what to change, and where. Prefer the chokepoint (the service, the adapter, the shared
   component that executes the action) over each caller: instrumenting the service covers every
-  surface by construction, and a required context parameter (`source`, `entry_point`) makes the
+  surface by construction, and a required context parameter (`source`, `trigger_context`) makes the
   compiler prove nothing was forgotten. Say what the non-user paths must not do.
 - `code`: suggested code, short, in the app's own style, through its `track()` adapter. Start from the
   example of the same action in
@@ -151,8 +152,9 @@ Every item says the fix is a proposal. Applying it is the `area-fix` skill's job
 
 ### Items that are easy to forget
 
-- A reset with `trigger: launch` or `other` in the inventory: a `foundation` item, even though the
-  identity verdict may read `met`.
+- A reset with `trigger: launch` in the inventory, or an `other` one that nothing justifies (a second
+  reset for the same account deletion): a `foundation` item, even though the identity verdict may read
+  `met`.
 - The proposed mapping: a `document` item that sends the owner to the `area-plan` skill to validate
   `.area/legacy.draft.yaml`. Rank it with what it moves: when the projection turns a reference KPI
   from `not_measurable` to `partial` or `measurable`, it comes right after the Foundations.

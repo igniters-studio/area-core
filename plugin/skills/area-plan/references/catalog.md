@@ -56,7 +56,7 @@ export const EVENTS = {
     aha_version: { type: 'string', required: true },
     core_action_type: { type: 'string', required: false, enum: ['sowing', 'watering', 'harvesting'] },
   },
-  garden_plan_exported: {},
+  garden_plan_export_completed: {},
 } as const;
 ```
 

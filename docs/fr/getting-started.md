@@ -2,7 +2,7 @@
 
 🇬🇧 [Read in English](../getting-started.md) · 🇫🇷 Français
 
-area-core contrôle le tracking d'une app par rapport au [framework AREA](https://github.com/igniters-studio/area-framework/blob/main/README.fr.md), et dit ce qu'il permet de mesurer. AREA lui-même n'est pas expliqué ici : lisez d'abord son README si les quatre piliers, l'action cœur et le moment aha sont nouveaux pour vous.
+area-core contrôle le tracking d'une app par rapport au [framework AREA](https://github.com/igniters-studio/area-framework/blob/main/README.fr.md), et dit ce qu'il permet de mesurer. AREA lui-même n'est pas expliqué ici : lisez d'abord son README si les quatre piliers, l'action cœur et l'aha moment sont nouveaux pour vous.
 
 ## Par où commencer
 
@@ -115,7 +115,7 @@ Demandez :
 
 > Écris le plan de tracking AREA de cette app.
 
-Le skill `area-plan` ne vous demande que ce que le code ne peut pas dire, comme l'action cœur, le moment aha et les objectifs. Il parcourt ensuite la correspondance avec vous, event par event. Un event qui vous est propre est gardé tel quel, ou retiré s'il ne répond à aucune question : vous n'avez jamais à le renommer.
+Le skill `area-plan` ne vous demande que ce que le code ne peut pas dire, comme l'action cœur, l'aha moment et les objectifs. Il parcourt ensuite la correspondance avec vous, event par event. Un event qui vous est propre est gardé tel quel, ou retiré s'il ne répond à aucune question : vous n'avez jamais à le renommer.
 
 Vous obtenez `.area/plan.yaml`, le plan de tracking, `.area/context.yaml`, ce que le code ne montre pas, et `.area/legacy.yaml`, la correspondance validée, avec la date du jour comme date d'adoption. Le brouillon est supprimé. Dès lors, les events mappés comptent comme les events AREA qu'ils remplissent, `check names` accepte ceux qui vous sont propres, et [la liste est fermée](#la-liste-legacy).
 
@@ -131,7 +131,7 @@ Si vous avez un PRD ou des notes, mettez-les dans `.area/sources/`, ou nommez le
 
 > Écris le plan de tracking AREA de cette app à partir de docs/PRD.md.
 
-Le skill `area-plan` lit ces documents et le code. Il ne vous demande que ce qu'aucun des deux ne peut dire, comme l'action cœur, le moment aha et les objectifs.
+Le skill `area-plan` lit ces documents et le code. Il ne vous demande que ce qu'aucun des deux ne peut dire, comme l'action cœur, l'aha moment et les objectifs.
 
 Vous obtenez `.area/plan.yaml`, le plan de tracking, `.area/context.yaml`, ce que le code ne montre pas, et un premier score. Tous les events attendus manquent : c'est normal à ce stade.
 
@@ -197,7 +197,7 @@ Les contrôles lisent les events dans un catalogue que génère le code, jamais 
 Le plan, `.area/plan.yaml`, dit ce que l'app tracke et pourquoi :
 
 - l'objectif de chaque pilier ;
-- l'action cœur et le moment aha ;
+- l'action cœur et l'aha moment ;
 - les fenêtres ;
 - les mécaniques d'AREA que l'app contient ;
 - les listes fermées et les events propres à l'app.
@@ -253,10 +253,10 @@ Son score est indicatif : il part de ce que votre agent a lu dans le code. La p
 
 | | Lancer une fois |
 | --- | --- |
-| **npm** | `npx --yes @igniters/area-core@0.8.1 …` |
-| **Yarn** (2 ou plus) | `yarn dlx @igniters/area-core@0.8.1 …` |
-| **pnpm** | `pnpm dlx @igniters/area-core@0.8.1 …` |
-| **Bun** | `bunx @igniters/area-core@0.8.1 …` |
+| **npm** | `npx --yes @igniters/area-core@0.9.0 …` |
+| **Yarn** (2 ou plus) | `yarn dlx @igniters/area-core@0.9.0 …` |
+| **pnpm** | `pnpm dlx @igniters/area-core@0.9.0 …` |
+| **Bun** | `bunx @igniters/area-core@0.9.0 …` |
 
 ### Les autres guides
 

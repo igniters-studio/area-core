@@ -19,6 +19,7 @@ interface Device {
   launchUrl: string | null;
   consent: boolean;
   updated: boolean;
+  user: string | null;
   stored: Map<string, unknown>;
   sent: Sent[];
 }
@@ -44,12 +45,14 @@ const Linking = { getInitialURL: async () => device.launchUrl };
 const hasConsent = () => device.consent;
 const setConsent = (granted: boolean) => { device.consent = granted; };
 const storeConsent = (_: boolean) => {};
+const currentUserId = () => device.user;
+const identify = (id: string) => { device.sent.push({ name: 'identify', props: { id } }); };
 const track = (name: string, props: any) => { device.sent.push({ name, props }); };
 const storage = { getNumber: (k: string) => device.stored.get(k), getBoolean: (k: string) => device.stored.get(k), set: (k: string, v: unknown) => { device.stored.set(k, v); } };
 const hasDataFromPreviousVersion = () => device.updated;
 `;
 
-const device: Device = { state: 'active', listeners: [], launchUrl: null, consent: true, updated: false, stored: new Map(), sent: [] };
+const device: Device = { state: 'active', listeners: [], launchUrl: null, consent: true, updated: false, user: null, stored: new Map(), sent: [] };
 (globalThis as unknown as { device: Device }).device = device;
 const dir = mkdtempSync(join(tmpdir(), 'area-core-example-'));
 let processes = 0;
@@ -139,6 +142,14 @@ test('the app_opened example', async (t) => {
     app.onConsentGranted('settings');
     await settle();
     assert.equal(opens().length, 1, 'a second grant in the same opening sends no second app_opened');
+  });
+
+  await t.test('consent given by a user already signed in: identified before the first event', async () => {
+    const app = await install('active', { consent: false, user: 'u1' });
+    app.onConsentGranted('prompt');
+    await settle();
+    device.user = null;
+    assert.deepEqual(names(), ['identify', 'app_opened', 'analytics_consent_granted']);
   });
 
   await t.test('consent given before the launch delay ends: one app_opened', async () => {

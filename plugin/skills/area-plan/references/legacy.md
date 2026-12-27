@@ -83,6 +83,7 @@ For each event:
 | An outcome AREA does not define, name and properties compliant (`check_name`) | No line needed: an own event in the plan's `app_events`, with its question |
 | An outcome AREA does not define, its name or one of its properties not compliant | `<app name>: { own: true }`, and its question in `app_events`. If it answers no question, the owner removes it from the code. Renaming it stops its history: only if the owner asks for it |
 | Two events play the same AREA role | The validator accepts one app event per AREA event ("already filled by"). Map the one that covers the role best; the other becomes an own event, or is removed, as the owner decides, and the report says which part of the role it leaves uncovered |
+| The app's name says only a part of the role: `health_access_granted` for `permission_granted`, when the app also asks for photos | It fills no AREA event: the other cases would go out under a wrong name. The app sends the AREA event for every case, and the old one stays as an own event with its question, or goes |
 | Several events look like the core action | AREA 0.5.0 has one core action per app. Test each: does a user who only does this action come back for the app's value? An action done once or rarely is not one. Map the one that passes to `core_action_completed`; the others take their real role, a step toward the aha moment or `feature_used`, or stay own events. An event the app sends without the user has its own rule: "Automatic outcomes" in mechanics.md. Types that bring the same value go in one event with `core_action_type`, never one event per type |
 
 **The role first, `own` last.** Mark an event `own: true` only after you have looked for its role among
@@ -101,10 +102,11 @@ properties whose name differs from AREA's are listed:
   Each AREA value belongs to the property's closed list.
 - An app property that already carries the AREA name is not listed: mapping it onto itself, or
   mapping another property onto a name the event already carries, is refused.
-- A required AREA property the event lacks is not invented in the list: it makes the KPIs that need
-  it partial, and adding it to the code is work for `area-fix`. The common case: an event mapped to
-  `core_action_completed` that sends no `core_action_type`. The validator accepts it, the score
-  marks it `incomplete`, and `area-fix` adds the property to the event without renaming it.
+- A required AREA property the event lacks is not invented in the list: it makes the KPIs whose
+  calculation reads it partial, and adding it to the code is work for `area-fix`. The common case: an
+  event mapped to `core_action_completed` that sends no `core_action_type`. The validator accepts it,
+  the score marks the event `incomplete` (no KPI verdict changes, since none is calculated from that
+  property), and `area-fix` adds the property to the event without renaming it.
 
 ### 4. The header
 

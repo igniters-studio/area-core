@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import { checkPlan } from '../src/check-plan.ts';
 import { mapCatalog } from '../src/mapping.ts';
+import { renderReport } from '../src/report.ts';
 import { validateAgainst } from '../src/schemas.ts';
 import { score } from '../src/score.ts';
 import type { Inventory } from '../src/types.ts';
@@ -270,4 +271,79 @@ test('score: a mechanic the code shows is expected, so an app that sends nothing
   const plan = structuredClone(project.plan!);
   plan.mechanics.permissions = { present: false };
   assert.equal(verdicts(score({ mapping, named: [], plan, signals }), 'events').permission_granted, 'not_applicable', 'the plan decides');
+});
+
+/** Runlog's inventory with every defect removed, so that each test below adds one. */
+function clean(change: (inv: Inventory) => void = () => undefined) {
+  const { named, project } = runlog();
+  const inv = inventory();
+  for (const e of inv.events) {
+    delete e.semantic_issues;
+    for (const s of e.surfaces ?? []) s.emits = !s.non_user;
+  }
+  for (const p of inv.foundations.common_properties!) p.has_setter = true;
+  inv.foundations.test_data = { environment_property: true, detected_at_runtime: true, is_internal: true };
+  change(inv);
+  const catalog = structuredClone(runlog().catalog);
+  const d = (c = catalog) => score({ mapping: mapCatalog(c, project.legacy), named: named.events, plan: project.plan, context: project.context, inventory: inv });
+  return { d: d(), catalog, scored: d };
+}
+const event = (inv: Inventory, name: string) => inv.events.find((e) => e.name === name)!;
+const partial = (d: ReturnType<typeof score>) => d.kpis.filter((k) => k.verdict === 'partial').map((k) => k.id);
+
+test('score: a repeated aha moment does no harm, since KPIs read the first one only', () => {
+  const baseline = clean().d;
+  const repeated = clean((inv) => (event(inv, 'aha_moment_reached').semantic_issues = [{ kind: 'duplicate', location: { file: 'a.ts' } }])).d;
+  assert.deepEqual([repeated.score, partial(repeated)], [baseline.score, partial(baseline)]);
+  const early = clean((inv) => (event(inv, 'aha_moment_reached').semantic_issues = [{ kind: 'duplicate', location: { file: 'a.ts' } }, { kind: 'fires_before_outcome', location: { file: 'a.ts' } }])).d;
+  assert.equal(verdicts(early, 'events').aha_moment_reached, 'wrong');
+  assert.equal(verdicts(early, 'kpis').activation_rate, 'partial');
+});
+
+test('score: a surface that sends nothing makes the KPIs partial, even when a property is missing too', () => {
+  const { scored, catalog } = clean((inv) => {
+    const surfaces = event(inv, 'workout_saved').surfaces!;
+    surfaces.filter((s) => !s.non_user)[0]!.emits = false;
+  });
+  const core = catalog.events.find((e) => e.name === 'workout_saved')!;
+  (core as { params: unknown[] }).params = [];
+  const d = scored(catalog);
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+  const entry = d.events.find((e) => e.event === 'core_action_completed')!;
+  assert.deepEqual([entry.verdict, entry.surfaces_covered, entry.surfaces_expected], ['incomplete', 1, 2]);
+  assert.equal(verdicts(d, 'kpis').core_usage_rate, 'partial');
+  assert.ok(d.kpis.find((k) => k.id === 'core_retention')!.reasons.some((r) => r.startsWith('core_action_completed: not sent from 1 of 2')));
+});
+
+test('score: a wrong value makes partial only the KPIs that need the property', () => {
+  const { scored, catalog } = clean();
+  const entry = catalog.events.find((e) => e.name === 'app_opened')!.params.find((p) => p.name === 'entry_point')! as { enum?: string[] };
+  entry.enum = ['icon', 'push'];
+  const d = scored(catalog);
+  assert.equal(verdicts(d, 'events').app_opened, 'wrong');
+  assert.deepEqual(partial(d).filter((id) => !partial(clean().d).includes(id)), ['return_channels']);
+
+  const seen = clean((inv) => (event(inv, 'app_opened').semantic_issues = [{ kind: 'wrong_property_value', property: 'entry_point', location: { file: 'a.ts' }, note: 'always icon' }])).d;
+  assert.equal(verdicts(seen, 'events').app_opened, 'wrong');
+  assert.deepEqual(partial(seen), partial(d));
+});
+
+test('score: an app without accounts is not penalized, and its KPIs say they count installs', () => {
+  const d = clean((inv) => (inv.foundations.identity = { accounts: false, identifies_from_auth: false, links_previous_id: null, uses_email: false, resets: [] })).d;
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+  assert.equal(d.foundations.find((f) => f.id === 'identity')!.verdict, 'met');
+  assert.equal(verdicts(d, 'kpis').activation_rate, 'measurable');
+  assert.ok(d.kpis.every((k) => k.counts === 'installs'));
+  assert.ok(clean().d.kpis.every((k) => k.counts === undefined));
+  assert.match(renderReport(d, { lang: 'fr' }), /comptent des installations/);
+});
+
+test('score: with one project per environment, the environment property is not expected', () => {
+  const without = (separate: boolean) =>
+    clean((inv) => {
+      inv.foundations.common_properties = inv.foundations.common_properties!.filter((p) => p.name !== 'environment');
+      inv.foundations.test_data = { environment_property: false, separate_projects: separate, detected_at_runtime: true, is_internal: true };
+    }).d.foundations.filter((f) => ['common_properties', 'test_data'].includes(f.id)).map((f) => f.verdict);
+  assert.deepEqual(without(true), ['met', 'met']);
+  assert.deepEqual(without(false), ['incomplete', 'incomplete']);
 });

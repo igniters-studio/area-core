@@ -69,8 +69,9 @@ never from memory. Take the surfaces from the inventory: each one is a path to d
    An automatic type is sent once when the app shows new results, and not when nothing is new.
 7. **Each present mechanic**, one pass per event: grant **and** deny each permission (on Android,
    after two denials the system answers without a dialog: `permission_denied` is still sent); open
-   a notification with the app killed and in the background; open a deep link the same two ways;
-   answer the satisfaction question (the answer is sent, not the display).
+   a notification with the app killed, in the background, and already in the foreground; open a deep
+   link with the app killed and in the background; answer the satisfaction question (the answer is
+   sent, not the display).
 8. **Environment.** The local build sends `development`. A TestFlight or internal-testing build
    must send `staging`: if none was tested, write "not checked".
 9. **The configuration reaches the release build** (below).

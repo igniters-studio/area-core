@@ -19,7 +19,7 @@ Le plugin Claude Code déclare le serveur pour vous, sous le nom `area`. Pour to
 ```json
 {
   "mcpServers": {
-    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.8.1", "mcp"] }
+    "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.9.0", "mcp"] }
   }
 }
 ```

@@ -268,6 +268,10 @@
                 "location": {
                   "$ref": "#/definitions/location"
                 },
+                "property": {
+                  "type": "string",
+                  "description": "The property at fault, when the event itself is sent at the right moment: only the KPIs that need this property become partial."
+                },
                 "note": {
                   "type": "string"
                 }
@@ -342,6 +346,13 @@
             "resets"
           ],
           "properties": {
+            "accounts": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "false: the app has no accounts, not even optional ones. The identity is then judged without them, and the KPIs count installs."
+            },
             "identifies_from_auth": {
               "type": [
                 "boolean",
@@ -489,6 +500,13 @@
                 "null"
               ],
               "description": "The environment property is set on every event, or each environment sends to its own project."
+            },
+            "separate_projects": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Each environment sends to its own project: the environment property is then not expected."
             },
             "detected_at_runtime": {
               "type": [

@@ -38,7 +38,7 @@ The app fills an AREA event either under its AREA name or through a legacy event
 | Verdict | When | Counts as |
 | --- | --- | --- |
 | `missing` | No event fills it, or the inventory says no code sends it (`sent: false`). Also `invite_shared`, when the plan or the inventory says the app does not let users share it. | a gap |
-| `wrong` | A value outside AREA's closed list, a property of the wrong type, or a semantic issue recorded by the audit (it fires before the outcome, a cancel on dismiss, a duplicate…). | a gap |
+| `wrong` | A value outside AREA's closed list, a property of the wrong type, or a semantic issue recorded by the audit (it fires before the outcome, a cancel on dismiss, a duplicate…). A repeated `aha_moment_reached` is not one: the KPIs read the first only. | a gap |
 | `incomplete` | A required property is missing. | a gap |
 | `coverage_gap` | The audit found surfaces of the action that do not send it. Paths the user does not trigger, such as a background sync, are left out. | a gap |
 | `correct` | None of the above. | correct |
@@ -51,8 +51,8 @@ They come from the audit's inventory. A field left `null` was not observed, and 
 
 | Foundation | `missing` | `incomplete` |
 | --- | --- | --- |
-| Identity | — | The user is identified by an email; the id does not come from the authentication system; a changed id is not linked to the previous one; with accounts, no reset on sign-out. |
-| Common properties | None of `app_version`, `platform`, `environment` is set. | One of them is missing; `user_plan` (when the app has paid tiers) or `is_trial` (when it has a trial) is missing or never updated. |
+| Identity | — | The user is identified by an email; the id does not come from the authentication system; a changed id is not linked to the previous one; no reset on sign-out. An app without accounts is judged on the email alone. |
+| Common properties | None of `app_version`, `platform`, `environment` is set. | One of them is missing (`environment` is not expected when each environment sends to its own project); `user_plan` (when the app has paid tiers) or `is_trial` (when it has a trial) is missing or never updated. |
 | Consent, when required | No consent gate. | The gate is open by default; events before consent are queued instead of dropped; a path sends before consent. |
 | Test data | Neither a separate environment nor runtime detection. | No `environment` property or separate project; the environment is set at build time, so a TestFlight build sends as production; the team is not flagged with `is_internal`. |
 
@@ -68,13 +68,13 @@ AREA gives every KPI its inputs, its required properties, and sometimes the mech
 2. **The inputs.** An input that comes from a mechanic the app does not have is an alternative, not a requirement. No KPI of AREA 0.5.0 has one. If an input the KPI needs is skipped in the plan, the KPI is `not_applicable`.
 3. **`not_measurable`.** An input the KPI needs is `missing`.
 4. **`partial`.** At least one of these holds, and the diagnostic lists each one that does:
-   - there is no plan, so the aha moment or the core action is not written down;
-   - an event the KPI reads lacks a property the KPI needs. This is how a legacy event that lacks a required property makes partial only the KPIs that need that property;
-   - an event the KPI reads is `wrong` or has a `coverage_gap`;
+   - there is no plan: the event is sent, but the aha moment or the core action it stands for is not written down;
+   - an event the KPI reads lacks a property the KPI needs, or sends a wrong value in it. An event with a missing or wrong property makes partial only the KPIs that need that property;
+   - an event the KPI reads is sent at the wrong moment, or not from every surface, even when its verdict is `incomplete` for another reason;
    - a Foundation is `incomplete` or `missing`.
 5. **`measurable`.** None of the above holds.
 
-Each KPI also states the **volume** it is read with, as AREA asks: a rate never travels without the number of users behind it.
+Each KPI also states the **volume** it is read with, as AREA asks: a rate never travels without the number of users behind it. When the app has no accounts, each KPI also says that it counts installs (`counts` in the diagnostic), and its verdict does not suffer: that is a limit of such an app, not a tracking flaw.
 
 ## 6. The score per pillar
 
@@ -94,7 +94,7 @@ An app that already tracks often sends the events AREA expects under its own nam
 - **What it gives** (`projection` in the diagnostic): Minimum Viable Tracking and each pillar's verdict with the list, the KPIs whose verdict changes, and the expected AREA events still missing with it.
 - **What it never does:** replace today's verdicts. The score, the events and the KPIs of the diagnostic stay those of the app as it is; the projection sits beside them.
 
-A mapped event is judged like any legacy event. An event mapped to `core_action_completed` that sends no `core_action_type` makes `core_action_completed` `incomplete`, and the KPIs that need that property `partial`: the projection says so before the owner validates anything.
+A mapped event is judged like any legacy event. An event mapped to `core_action_completed` that sends no `core_action_type` makes `core_action_completed` `incomplete`, and the projection says so before the owner validates anything. No KPI verdict changes: none is calculated from that property.
 
 ## An audit's score is indicative
 

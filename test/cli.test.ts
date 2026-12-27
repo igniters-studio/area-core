@@ -108,7 +108,7 @@ test('report prints the numbered action plan', () => {
   const out = join(mkdtempSync(join(tmpdir(), 'area-core-cli-')), 'report.html');
   const run = cli('report', '--root', RUNLOG, '--diagnostic', join(ROOT, 'schemas/examples/diagnostic.json'), '--out', out);
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /Action plan, 4 item\(s\):\n  A1  .+\n  A2  .+\n  A3  .+\n  A4  .+\nTo apply one, in Claude Code: "Fix A1 of the audit"/);
+  assert.match(run.stdout, /Action plan, 5 item\(s\):\n  A1  .+\n  A2  .+\n  A3  .+\n  A4  .+\n  A5  .+\nTo apply one, in Claude Code: "Fix A1 of the audit"/);
 });
 
 test('report keeps the language of the page it replaces, unless --lang says otherwise', () => {

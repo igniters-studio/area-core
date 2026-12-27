@@ -194,6 +194,7 @@ function printScore(d: Diagnostic) {
     const name = registry.pillars.pillars.find((x) => x.id === pillar)!.name;
     console.log(`${name.padEnd(11)} ${p.reference_kpi.padEnd(22)} ${VERDICT_LABEL[p.verdict].padEnd(15)} (${p.measurable} measurable, ${p.partial} partial, ${p.not_measurable} not measurable, ${p.not_applicable} n/a)`);
   }
+  if (d.kpis.some((k) => k.counts === 'installs')) console.log('\nThe app has no accounts: its KPIs count installs, not people, and retention is underestimated on each reinstall.');
   const unknown = d.mechanics.filter((m) => m.present === null).map((m) => m.id);
   if (unknown.length) console.log(`\nMechanics not known: ${unknown.join(', ')}\n  Their events are left out of the score. Say in .area/plan.yaml whether the app has them.`);
   console.log(`\nFoundations: ${d.foundations.map((f) => `${f.id.replace('_', ' ')} ${f.verdict}`).join(' · ')}`);

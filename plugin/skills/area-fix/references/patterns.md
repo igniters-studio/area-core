@@ -35,8 +35,9 @@ several ways in, and the tap says nothing about the result.
   call) and send after its success. Every caller then sends, including those you did not list.
 - A button whose action resolves later (a request, a system dialog, a share sheet, a purchase
   flow, a navigation that may be cancelled) never sends the outcome from its `onPress`.
-- When the executor is shared by surfaces that need a different property value (`entry_point`,
-  `trigger_context`), pass the value in as an argument of the executor, never as a second event.
+- When the executor is shared by surfaces that need a different property value (`trigger_context`),
+  pass the value in as an argument of the executor, never as a second event. `entry_point` is not one
+  of them: it says what opened the app, on `app_opened` only, not where an action started.
 
 ## Every surface
 
