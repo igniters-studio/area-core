@@ -110,6 +110,9 @@ is computed in the tool.
   send more than once: the KPI reads the first. No persisted flag is needed.
 - In an app that adopts AREA, it is sent only to users who entered after the switch: the aha moment
   of earlier users is not rebuilt. Their first core action after the switch is not their aha.
+- An outcome the app produces on its own (a run it detects) counts only when the user set it up, under
+  its own `core_action_type`, and is sent when they see new results in the open app, once for all of
+  them. Never from the background, never when nothing is new.
 - A new definition of the aha moment is the owner's decision, with a new `aha_version` and the old
   one moved to the plan's `history`.
 

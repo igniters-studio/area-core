@@ -1,11 +1,11 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "generated_at": "2026-12-02T09:05:00.000Z",
   "tool": {
     "name": "area-core",
     "version": "0.2.0"
   },
-  "area_version": "0.4.1",
+  "area_version": "0.5.0",
   "aha_version": "second-run-7d",
   "basis": "inventory",
   "unchecked": [],
@@ -807,14 +807,14 @@
       "check": "names",
       "code": "pattern",
       "subject": "ShareTapped",
-      "message": "\"ShareTapped\" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA."
+      "message": "\"ShareTapped\" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: \"as: <AREA event>\" when it fills one, \"own: true\" when it fills none. If it is new, rename it."
     },
     {
       "severity": "error",
       "check": "names",
       "code": "object_verb",
       "subject": "ShareTapped",
-      "message": "\"ShareTapped\" does not end with an object then a verb of the vocabulary (started, completed, failed, cancelled, reached, shown, dismissed, viewed, opened, used, granted, denied, answered, submitted, contributed, shared, applied, received, triggered). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA."
+      "message": "\"ShareTapped\" does not end with an object then a verb of the vocabulary (started, completed, failed, cancelled, reached, shown, dismissed, viewed, opened, used, granted, denied, answered, submitted, contributed, shared, applied, received, triggered). If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: \"as: <AREA event>\" when it fills one, \"own: true\" when it fills none. If it is new, rename it."
     },
     {
       "severity": "error",

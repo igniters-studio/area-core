@@ -3,7 +3,7 @@
  */
 export { extractCatalog, sameEvents, SDK_SINKS } from './catalog.ts';
 export type { CatalogStats, ExtractOptions, ExtractResult, Extraction, Unresolved } from './catalog.ts';
-export { checkNames } from './check-names.ts';
+export { checkNames, isOwnEvent } from './check-names.ts';
 export type { NamedEvent, NamesResult } from './check-names.ts';
 export { checkPlan, propertyFindings } from './check-plan.ts';
 export { alignmentFindings, declaredVersion, pluginVersions } from './alignment.ts';

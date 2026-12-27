@@ -21,6 +21,8 @@ export interface MechanicState {
   readonly present: boolean | null;
   readonly source: 'plan' | 'inventory' | 'code' | 'inferred';
   readonly skip: Readonly<Record<string, string>>;
+  /** The app has it, and its owner chose not to follow it: why, from the plan. */
+  readonly unfollowed?: string;
   /** Where the code shows it, from the inventory or the scan. */
   readonly evidence?: readonly Location[];
 }
@@ -30,6 +32,12 @@ export interface MechanicState {
  * not as data.
  */
 const EXPECTED_MECHANIC = 'referral';
+
+/**
+ * The mechanic whose presence is a fact and whose follow-up is a choice: AREA counts the features
+ * "whose adoption is worth following", which only the owner can judge.
+ */
+export const FOLLOWED_BY_CHOICE = 'features';
 
 /** A call that runs a mechanic, read in the code by `scan`. */
 export interface MechanicSignal {
@@ -45,7 +53,7 @@ export function mechanicStates(mapping: Mapping, plan?: Plan, inventory?: Invent
   return areaMechanics.map((m) => {
     const base = { id: m.id, pillar: m.pillar as Pillar | undefined, skip: {} };
     const declared = plan?.mechanics[m.id];
-    if (declared) return { ...base, present: declared.present, source: 'plan', skip: declared.skip ?? {} };
+    if (declared) return { ...base, present: declared.present, source: 'plan', skip: declared.skip ?? {}, ...(declared.present && declared.followed === false && m.id === FOLLOWED_BY_CHOICE ? { unfollowed: declared.note ?? '' } : {}) };
     const entry = inventory?.mechanics.find((x) => x.id === m.id);
     const observed = entry?.present ?? null;
     // The code cannot show that consent is not required: it depends on where the app is distributed.
@@ -66,6 +74,8 @@ export interface Expectation {
   readonly reason?: string;
   /** Its mechanic is declared or observed absent (false when it is only unknown). */
   readonly absent?: boolean;
+  /** The app has its mechanic, and the owner chose not to follow it. */
+  readonly unfollowed?: boolean;
   /** Where the code shows its mechanic. */
   readonly seen?: Location;
 }
@@ -82,6 +92,7 @@ export function expectations(states: readonly MechanicState[]): Expectation[] {
       return { ...base, expected, absent: true, reason: say('mechanic_absent', { mechanic }) };
     }
     if (!state?.present) return { ...base, expected: false, reason: event.mechanic === 'consent' ? say('consent_unknown') : say('mechanic_unknown', { mechanic }) };
+    if (state.unfollowed !== undefined) return { ...base, expected: false, unfollowed: true, reason: say('not_followed', { mechanic, why: state.unfollowed }) };
     const skipped = state.skip[event.name];
     if (skipped) return { ...base, expected: false, reason: say('skipped', { why: skipped }) };
     return { ...base, expected: true, ...(state.evidence?.[0] ? { seen: state.evidence[0] } : {}) };

@@ -75,6 +75,46 @@ test('closure: an uncommitted list is an error once closed, a warning before', (
   assert.deepEqual(codes(checkLegacyClosure(dir, undefined, '2026-10-01')), ['warning:not_committed']);
 });
 
+const OWN = (...names: string[]) => names.map((name) => `  ${name}:\n    own: true\n`).join('');
+const write = (dir: string, text: string) => writeFileSync(join(dir, '.area/legacy.yaml'), text);
+
+test('closure: a list closed before AREA 0.5.0 may add its own events once, to review, never an error', () => {
+  const dir = repoWithList();
+  write(dir, LIST + OWN('account_logout', 'reminder_snoozed'));
+  const uncommitted = checkLegacyClosure(dir, undefined, '2026-12-28');
+  assert.deepEqual(codes(uncommitted), ['review:own_events_added'], 'one finding for the whole addition');
+  assert.match(uncommitted.findings[0]!.message, /account_logout, reminder_snoozed.*before AREA 0\.5\.0.*once/);
+  commitAt(dir, '2026-12-27', 'add our own events');
+  assert.deepEqual(codes(checkLegacyClosure(dir, undefined, '2026-12-28')), ['review:own_events_added']);
+
+  write(dir, LIST + OWN('account_logout', 'reminder_snoozed', 'tip_hidden'));
+  const again = checkLegacyClosure(dir, undefined, '2026-12-28');
+  assert.deepEqual(codes(again), ['review:own_event_added_again', 'review:own_events_added']);
+  assert.equal(again.findings.find((f) => f.code === 'own_event_added_again')!.subject, 'tip_hidden');
+});
+
+test('closure: an own event added to a list closed under AREA 0.5.0 is an error: a new event follows AREA', () => {
+  const list = LIST.replace('area_version: 0.4.1', 'area_version: 0.5.0') + OWN('account_logout');
+  const dir = tempRepo();
+  mkdirSync(join(dir, '.area'));
+  write(dir, list);
+  commitAt(dir, '2026-10-30', 'adopt AREA');
+  assert.deepEqual(codes(checkLegacyClosure(dir, undefined, '2026-12-28')), [], 'own events listed at adoption');
+  write(dir, list + OWN('tip_hidden'));
+  assert.deepEqual(codes(checkLegacyClosure(dir, undefined, '2026-12-28')), ['error:own_event_added']);
+});
+
+test('closure: an entry that changes form is to review, and says what it becomes', () => {
+  const dir = repoWithList();
+  write(dir, 'area_version: 0.4.1\nadopted_at: 2026-11-01\nevents:\n  workout_saved:\n    own: true\n');
+  const changed = checkLegacyClosure(dir, undefined, '2026-12-28').findings.find((f) => f.code === 'event_target_changed')!;
+  assert.equal(changed.severity, 'review');
+  assert.match(changed.message, /no longer fills core_action_completed/);
+  assert.doesNotMatch(changed.message, /undefined/);
+  write(dir, 'area_version: 0.4.1\nadopted_at: 2026-11-01\nevents:\n  workout_saved:\n');
+  assert.doesNotThrow(() => checkLegacyClosure(dir, undefined, '2026-12-28'), 'an empty entry is for the validator to refuse');
+});
+
 test('closure: a shallow clone fails, it never passes silently', () => {
   const dir = repoWithList();
   writeFileSync(join(dir, 'README.md'), 'later\n');

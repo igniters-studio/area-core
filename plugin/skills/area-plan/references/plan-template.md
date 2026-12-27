@@ -14,8 +14,10 @@ value in a real plan.
 
 ```yaml
 # The tracking plan: what the app tracks, and why. Read by `area-core check` and `area-core score`.
-version: 0.5.0                # the version of area-core's plan schema, not of the app
-area_version: 0.4.1           # the AREA version the app follows: the one `area-core --version` names
+# Validated by the owner on 2026-12-02: core action, aha moment, goals, windows, mechanics, closed lists.
+# Not reviewed by the owner: the questions of app_events.      (the same parts as context.yaml, validation)
+version: 0.6.0                # the version of area-core's plan schema, not of the app
+area_version: 0.5.0           # the AREA version the app follows: the one `area-core --version` names
 catalog: .area/catalog.json   # the event catalog the code generates; omit when it is this default path
 adapter:                      # the only paths allowed to import the analytics SDK
   - src/features/analytics    # default when omitted: any folder named analytics
@@ -29,12 +31,13 @@ goals:
   advocacy: Turn happy gardeners into invitations to their friends.
 
 # The action that delivers the app's value, the one the user repeats because they get something
-# out of it. An outcome, never navigation. ONE core action per app (AREA 0.4.1). Test: does a user
+# out of it. An outcome, never navigation. ONE core action per app (AREA 0.5.0). Test: does a user
 # who only does this action come back for the app's value? If not, it is a step toward the aha
 # moment, or a feature (feature_used). An action done once or rarely is not a core action.
 # Several kinds count as types only if they bring the same value; they stay ONE event
 # (core_action_completed) told apart by core_action_type: `types` is that closed list, snake_case,
-# the values the code sends. Never one event per type.
+# the values the code sends. Never one event per type. An outcome the app produces on its own is a type
+# of its own, under three conditions: "Automatic outcomes" in mechanics.md.
 core_action:
   description: The gardener logs a garden task (sowing, watering or harvesting).
   types: [sowing, watering, harvesting]
@@ -75,8 +78,10 @@ windows:
   # period, e.g. "3 days a week". Never before.
 
 # Every mechanic of the registry, present or not (get_framework, section mechanics). The list
-# below is AREA 0.4.1's; if the registry lists another one, the registry wins.
-# - present: true makes the mechanic's events required.
+# below is AREA 0.5.0's; if the registry lists another one, the registry wins.
+# - present: a fact, read in the code. true makes the mechanic's events required.
+# - followed: false, on features only, with a note: the app has features and the owner chose not to
+#   follow their adoption. feature_used leaves the score. Never write present: false for a choice.
 # - note: the evidence (a file, an owner's answer). Write one for every absent mechanic too.
 # - skip: only a CONDITIONAL event of a present mechanic whose condition does not hold, with why.
 #   Any other skip is refused by `check plan` (invalid_skip).
@@ -137,7 +142,8 @@ closed_lists:
   user_plan: [free, pro]      # same values as business_model.paid_tiers in context.yaml
 
 # The app's own events, beyond Minimum Viable Tracking. Each one answers a question written here;
-# kpi names the KPI or metric that reads it, when it has one. Names pass check_name (MCP).
+# kpi names the KPI or metric that reads it, when it has one. New names pass
+# check_name (MCP); an event of the legacy list keeps its own.
 # An app that tracks its paywall or purchases does it here, as its own events: they are not AREA.
 app_events:
   paywall_shown:
@@ -166,7 +172,7 @@ setup_changes:
 
 ```yaml
 # What the code cannot show, distilled from .area/sources/ and the owner's answers.
-version: 0.5.0
+version: 0.6.0
 app:
   name: Seedling
   platform: both              # ios | android | both, from app.json / app.config and the native folders
@@ -187,8 +193,10 @@ questions:                    # what the owner wants to know; each needs a KPI o
   - id: q1
     text: Do gardeners who allow reminders come back more often?
 validation:
-  by_owner: false             # true only once the owner has validated the proposal (core action, aha moment, goals)
-  # date: 2026-12-02          # the day the owner validated it
+  by_owner: false             # true only when the owner reviewed everything these files hold: not_reviewed is then empty
+  date: 2026-12-02            # the day of the owner's last review; omit it, with validated, before any review
+  validated: [app, business_model, objectives, questions, goals, core_action, aha_moment, windows, mechanics, closed_lists]
+  not_reviewed: [app_events]  # written, but not shown to the owner in full: here, the question of each own event
 sources:                      # every file read under .area/sources/, with its sha256 (shasum -a 256)
   - path: .area/sources/prd.md
     sha256: "9f2c4e1a7b3d5f60817a2b4c6d8e0f1325476a8b9c0d1e2f3a4b5c6d7e8f9a0b"   # quoted: a hash could parse as a number

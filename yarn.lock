@@ -59,7 +59,7 @@ __metadata:
     "@types/node": "npm:^24"
     ajv: "npm:8.20.0"
     ajv-formats: "npm:3.0.1"
-    area-framework: "npm:0.4.1"
+    area-framework: "npm:0.5.0"
     typescript: "npm:6.0.3"
     yaml: "npm:2.9.1"
   bin:
@@ -102,14 +102,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"area-framework@npm:0.4.1":
-  version: 0.4.1
-  resolution: "area-framework@npm:0.4.1"
+"area-framework@npm:0.5.0":
+  version: 0.5.0
+  resolution: "area-framework@npm:0.5.0"
   dependencies:
     yaml: "npm:^2.9.1"
   bin:
     area-framework: dist/cli.js
-  checksum: 10c0/c1a6f1d307d97a0aba39898ae6f1d2f98bb741a4d90d3c7cd4004a18eb26c4c0b93fe9d3e2a61f9bce792f1c67a1af17c647bc51c4c111a8ce35037c0840b0eb
+  checksum: 10c0/982bbd939a8cea55a2b8ecec01bdd48b5a5bf01d91831f1176d2b6cfd7bb2591bf524e97d6837a4d328bdd6df145b6c957f0fa940b1aa18b3eb564f28c33a5f8
   languageName: node
   linkType: hard
 

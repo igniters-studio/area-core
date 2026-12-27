@@ -11,6 +11,7 @@
  * wrote by reading the code, the score is indicative: the diagnostic names the agent's model
  * (`agent`).
  */
+import { isOwnEvent } from './check-names.ts';
 import type { NamedEvent } from './check-names.ts';
 import { propertyFindings } from './check-plan.ts';
 import type { Mapping } from './mapping.ts';
@@ -195,7 +196,7 @@ function kpiVerdict(
   }
 
   // An input from a mechanic the app does not have is an alternative, not a requirement. No KPI of
-  // AREA 0.4.1 has one: each KPI needs a single mechanic at most.
+  // AREA 0.5.0 has one: each KPI needs a single mechanic at most.
   const needed = kpi.inputs.filter((name) => {
     const mechanic = areaEvent(name)?.mechanic;
     return !mechanic || present.has(mechanic);
@@ -332,12 +333,12 @@ export function score(input: ScoreInput): Diagnostic {
     ...(inv ? { agent: agentOf(inv) } : {}),
     foundations: found,
     score: today.score,
-    mechanics: states.map((s) => ({ id: s.id, ...(s.pillar ? { pillar: s.pillar } : {}), present: s.present, source: s.source, ...(s.evidence?.length ? { evidence: [...s.evidence] } : {}) })),
+    mechanics: states.map((s) => ({ id: s.id, ...(s.pillar ? { pillar: s.pillar } : {}), present: s.present, ...(s.unfollowed === undefined ? {} : { followed: false as const }), source: s.source, ...(s.evidence?.length ? { evidence: [...s.evidence] } : {}) })),
     events,
     kpis,
     app_events: input.named
-      .filter((e) => e.status === 'app_defined' || e.status === 'error')
-      .map((e) => ({ name: e.name, status: e.status as 'app_defined' | 'error', question: input.plan?.app_events?.[e.name]?.question ?? null })),
+      .filter(isOwnEvent)
+      .map((e) => ({ name: e.name, status: e.status as Diagnostic['app_events'][number]['status'], question: input.plan?.app_events?.[e.name]?.question ?? null })),
     ...optional('catalog_events', catalogEvents(input)),
     ...optional('extraction', extractionOf(input.catalog)),
     ...optional('projection', projection(input, today)),

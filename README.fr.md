@@ -4,7 +4,7 @@
 
 AREA dit quoi tracker et pourquoi. area-core vérifie qu'une app le fait, et dit quels KPI son tracking permet déjà de lire.
 
-`v0.7.0` · AREA `0.4.1` · [Apache 2.0](LICENSE) · [English](README.md) · Français
+`v0.8.0` · AREA `0.5.0` · [Apache 2.0](LICENSE) · [English](README.md) · Français
 
 Pensé d'abord pour React Native et Expo, il a trois parties :
 
@@ -44,20 +44,24 @@ Les guides existent aussi [en anglais](docs/getting-started.md).
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.8.0 …` | `yarn dlx @igniters/area-core@0.8.0 …` | `pnpm dlx @igniters/area-core@0.8.0 …` | `bunx @igniters/area-core@0.8.0 …` |
+
+Le package est `@igniters/area-core` ; `area-core` n'est que sa commande. Sans le package dans l'app, `npx area-core` cherche un package qui n'est pas le nôtre, et répond 404.
 
 **Dans Claude Code**, en plugin. Il apporte les skills, le serveur MCP et un avertissement facultatif :
 
 ```bash
 claude plugin marketplace add igniters-studio/area-core
-claude plugin install area-core@area-core
+claude plugin install area-core@area-core --scope project
 ```
+
+Pour le mettre à jour ensuite : `claude plugin marketplace update area-core`, puis `claude plugin update area-core@area-core`, et relancez Claude Code.
 
 L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modifié qui ajoute une interaction sans aucun appel de tracking. Il ne bloque jamais, et l'option `analytics_guard` du plugin, mise à `false`, le coupe.
 
 **Pour un autre agent** :
 - les skills : `npx skills add igniters-studio/area-core` ;
-- le serveur MCP : `npx --yes @igniters/area-core@0.7.0 mcp`, en stdio.
+- le serveur MCP : `npx --yes @igniters/area-core@0.8.0 mcp`, en stdio.
 
 ## Les fichiers d'une app
 
@@ -82,7 +86,7 @@ Le plan de tracking contient :
 - les mécaniques présentes ;
 - les listes fermées et les events propres à l'app, chacun avec la question à laquelle il répond.
 
-Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.5.0` aujourd'hui ; les fichiers de 0.1 à 0.4 restent valides.
+Les JSON Schemas de ces fichiers sont dans [`schemas/`](schemas). [`schemas/examples/`](schemas/examples) en donne un exemple complet de chacun, celui de Runlog, une app de course fictive. Les schémas sont versionnés avec le package, en `0.6.0` aujourd'hui ; les fichiers de 0.1 à 0.5 restent valides.
 
 ### Le catalogue d'events
 
@@ -114,7 +118,7 @@ Codes de sortie :
 
 - **`check names`** donne un statut à chaque event du catalogue :
   - `area` : un event défini par AREA ;
-  - `legacy` : un event de `.area/legacy.yaml`. Il garde son nom et compte comme l'event AREA qu'il remplit ;
+  - `legacy` : un event de `.area/legacy.yaml`. Il garde son nom et ses propriétés. Il compte comme l'event AREA qu'il remplit (`as`), ou est propre à l'app et n'en remplit aucun (`own: true`) ;
   - `app_defined` : un event propre à l'app, au nom conforme ;
   - `error` : un event propre à l'app, hors liste legacy, dont le nom enfreint une règle.
 
@@ -130,13 +134,15 @@ Codes de sortie :
 - **`check legacy-closure`** prouve par l'historique git que la liste legacy est fermée depuis `adopted_at`. La référence est la liste telle que commitée ce jour-là ou avant. Ensuite :
   - modifier `area_version` ou `adopted_at` est une erreur ;
   - un retrait est un avertissement ;
-  - un ajout est signalé **à relire**. AREA ne permet un ajout que pour l'ancien nom d'une entrée qu'il a renommée, et il ne publie pas encore ses renommages en données : area-core ne peut donc ni accepter ni refuser l'ajout, c'est à une personne de le vérifier ;
+  - un event propre à l'app (`own: true`) ajouté plus tard est une erreur : un nouvel event suit les noms d'AREA ;
+  - tout autre ajout est signalé **à relire**. AREA ne le permet que pour l'ancien nom d'une entrée qu'il a renommée, et il ne publie pas encore ses renommages en données : area-core ne peut donc ni l'accepter ni le refuser, c'est à une personne de le vérifier ;
+  - une exception : une liste fermée avant AREA 0.5.0 ne pouvait pas contenir d'events propres à l'app. Elle peut ajouter une fois ceux que l'app envoyait déjà, et cet ajout est signalé à relire, pas refusé ;
   - un clone superficiel fait échouer le contrôle, faute d'historique. Il ne passe jamais en silence. En CI : `fetch-depth: 0`.
 - **`score`** écrit la partie déterministe du diagnostic :
   - les Fondations (identité, propriétés communes, consentement, données de test séparées), chacune `met`, `incomplete`, `missing` ou `unchecked` ;
   - le verdict de chaque event AREA ;
   - le verdict AREA de chaque KPI (`measurable`, `partial`, `not_measurable`), avec ses raisons ;
-  - le score : la part des events attendus du Minimum Viable Tracking qui sont corrects, et, par pilier, le verdict de son KPI de référence.
+  - le score : la part des events attendus du Minimum Viable Tracking qui sont corrects, avec le nombre de ceux qui sont manquants, incomplets, avec un trou de couverture ou faux, et, par pilier, le verdict de son KPI de référence.
 
   Un event legacy compte comme l'event AREA qu'il remplit. S'il lui manque une propriété requise, les KPI qui en ont besoin passent en `partial`. Sans inventaire d'audit, le diagnostic dit ce qu'il n'a pas pu contrôler (`unchecked`). Sans plan, il y ajoute les mécaniques que rien ne montre : elles sont non connues, jamais comptées comme absentes. Le score est entièrement public : il n'a pas de partie cachée.
 

@@ -4,6 +4,7 @@
  * and shows the same thing everywhere. Every string from the diagnostic is escaped: the texts an
  * audit wrote are data, never markup.
  */
+import { improvableKpis, mvtGaps, numberedActions } from './diagnostic.ts';
 import { groupFindings } from './findings.ts';
 import { toFrench } from './messages.ts';
 import { registry } from './registry.ts';
@@ -24,6 +25,15 @@ const LABELS = {
     kpiCounts: (m: number, p: number, n: number, na: number) => `${m} measurable · ${p} partial · ${n} not measurable · ${na} n/a`,
     mvt: 'Minimum Viable Tracking',
     mvtLine: (c: number, e: number) => `${c} of ${e} expected events correct`,
+    mvtRule: 'An expected event counts only when it is entirely correct. The others:',
+    gap: {
+      missing: (n: number) => [`${n} missing`, 'nothing is sent.'],
+      incomplete: (n: number) => [`${n} incomplete`, 'sent, without a property AREA requires.'],
+      coverage_gap: (n: number) => [`${n} with a coverage gap`, 'sent from some of the places where the action happens, not all.'],
+      wrong: (n: number) => [`${n} wrong`, 'sent at the wrong moment, or with a wrong value.'],
+    },
+    details: 'Details',
+    detailsNote: 'Open a section to read it.',
     foundations: 'Foundations',
     eventsToFix: 'Events to fix',
     areaEvent: 'AREA event',
@@ -41,7 +51,8 @@ const LABELS = {
     improves: 'Improves',
     code: 'Suggested code',
     prompt: 'Prompt for a coding agent',
-    notApplied: 'Nothing here has been applied: the area-fix skill applies these items one at a time.',
+    notApplied: (n: string) => `Nothing here has been applied. In Claude Code, ask "Fix ${n} of the audit": the area-fix skill applies one item at a time. Open an item to read it.`,
+    unlockedBy: 'Unlocked by',
     questions: 'Your questions',
     question: 'Question',
     findings: 'Findings',
@@ -51,7 +62,9 @@ const LABELS = {
     codeShows: 'The code shows',
     topic: 'Topic',
     appEvents: "The app's own events",
-    noQuestion: 'no question written in the plan',
+    noQuestionNoPlan: 'There is no tracking plan yet, so none of these events has its question written. The area-plan skill goes through them with you.',
+    noQuestion: 'No question is written in the plan for:',
+    notFollowed: 'not followed, by choice',
     mechanics: 'Mechanics present',
     mechanicsUnknown: 'Mechanics not known',
     mechanicsUnknownNote: 'Their events are left out of the score. Say in .area/plan.yaml whether the app has them.',
@@ -71,10 +84,11 @@ const LABELS = {
     extracted: (tool: string, unresolved: number, unreferenced: number, untyped: number) =>
       `The event catalog was extracted from the code${tool ? ` by ${tool}` : ''}: ${unresolved} call(s) it could not resolve, ${unreferenced} event(s) defined in code nothing calls, ${untyped} propert(y/ies) with no visible type.`,
     yourEvents: 'Your events against AREA',
-    yourEventsNote: 'Every event of the catalog, and the AREA event it fills. A proposed event fills it once the owner validates the mapping.',
+    yourEventsNote: "Every event of the catalog, and the AREA event it fills. An event that fills none is the app's own: an existing one keeps its name once the legacy list says so. A proposed line counts once the owner validates the list.",
     status: 'Status',
     fills: 'Fills',
-    catalogStatus: { area: 'AREA', legacy: 'mapped', proposed: 'proposed', app_defined: "the app's own", error: 'to rename or map' },
+    catalogStatus: { area: 'AREA', legacy: 'mapped', proposed: 'proposed', app_defined: "the app's own", error: 'to list or rename' },
+    kept: 'kept as is',
     unreferenced: 'defined, never called',
     stillMissing: 'Still missing',
     stillMissingProjected: 'The expected AREA events no event of the app fills, even with the proposed mapping: what the app really lacks.',
@@ -97,6 +111,15 @@ const LABELS = {
     kpiCounts: (m: number, p: number, n: number, na: number) => `${m} mesurables · ${p} partiels · ${n} non mesurables · ${na} non applicables`,
     mvt: 'Minimum Viable Tracking',
     mvtLine: (c: number, e: number) => `${c} events corrects sur ${e} attendus`,
+    mvtRule: "Un event attendu ne compte que s'il est entièrement correct. Les autres\u00a0:",
+    gap: {
+      missing: (n: number) => [`${n} manquant${n > 1 ? 's' : ''}`, "rien n'est envoyé."],
+      incomplete: (n: number) => [`${n} incomplet${n > 1 ? 's' : ''}`, "envoi sans une propriété qu'AREA exige."],
+      coverage_gap: (n: number) => [`${n} avec un trou de couverture`, "envoi depuis une partie seulement des endroits où l'action se fait."],
+      wrong: (n: number) => [`${n} faux`, 'envoi au mauvais moment, ou avec une mauvaise valeur.'],
+    },
+    details: 'Détails',
+    detailsNote: 'Ouvrez une section pour la lire.',
     foundations: 'Fondations',
     eventsToFix: 'Events à corriger',
     areaEvent: 'Event AREA',
@@ -114,7 +137,8 @@ const LABELS = {
     improves: 'Améliore',
     code: 'Code suggéré',
     prompt: 'Prompt pour un agent de code',
-    notApplied: "Rien n'est appliqué ici : la skill area-fix applique ces points un par un.",
+    notApplied: (n: string) => `Rien n'est appliqué ici. Dans Claude Code, demandez «\u00a0Corrige ${n} de l'audit\u00a0»\u00a0: le skill area-fix applique un point à la fois. Ouvrez un point pour le lire.`,
+    unlockedBy: 'Débloquée par',
     questions: 'Vos questions',
     question: 'Question',
     findings: 'Constats',
@@ -124,7 +148,9 @@ const LABELS = {
     codeShows: 'Le code montre',
     topic: 'Sujet',
     appEvents: "Les events propres à l'app",
-    noQuestion: "aucune question écrite dans le plan",
+    noQuestionNoPlan: "Il n'y a pas encore de plan de tracking, donc aucun de ces events n'a sa question écrite. Le skill area-plan les passe en revue avec vous.",
+    noQuestion: "Le plan n'écrit aucune question pour\u00a0:",
+    notFollowed: 'non suivie, par choix',
     mechanics: 'Mécaniques présentes',
     mechanicsUnknown: 'Mécaniques non connues',
     mechanicsUnknownNote: "Leurs events restent hors du score. Dites dans .area/plan.yaml si l'app les a.",
@@ -144,10 +170,11 @@ const LABELS = {
     extracted: (tool: string, unresolved: number, unreferenced: number, untyped: number) =>
       `Le catalogue d'events a été extrait du code${tool ? ` par ${tool}` : ''}\u00a0: ${unresolved} appel(s) non résolu(s), ${unreferenced} event(s) défini(s) dans du code que rien n'appelle, ${untyped} propriété(s) sans type visible.`,
     yourEvents: 'Vos events face à AREA',
-    yourEventsNote: "Chaque event du catalogue, et l'event AREA qu'il remplit. Un event proposé le remplit une fois le mapping validé par le propriétaire.",
+    yourEventsNote: "Chaque event du catalogue, et l'event AREA qu'il remplit. Un event qui n'en remplit aucun est propre à l'app\u00a0: s'il existait déjà, il garde son nom une fois inscrit dans la liste legacy. Une ligne proposée compte une fois la liste validée par le propriétaire.",
     status: 'Statut',
     fills: 'Remplit',
-    catalogStatus: { area: 'AREA', legacy: 'mappé', proposed: 'proposé', app_defined: "propre à l'app", error: 'à renommer ou mapper' },
+    catalogStatus: { area: 'AREA', legacy: 'mappé', proposed: 'proposé', app_defined: "propre à l'app", error: 'à lister ou renommer' },
+    kept: 'gardé tel quel',
     unreferenced: 'défini, jamais appelé',
     stillMissing: 'Encore manquants',
     stillMissingProjected: "Les events AREA attendus qu'aucun event de l'app ne remplit, même avec le mapping proposé\u00a0: ce qui manque vraiment à l'app.",
@@ -201,7 +228,8 @@ h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin:36px 0 12px;padding-bo
 .small{color:var(--muted);font-size:12.5px}
 .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .good{color:var(--good);background:var(--good-bg)}.mid{color:var(--mid);background:var(--mid-bg)}.bad{color:var(--bad);background:var(--bad-bg)}.none{color:var(--none);background:var(--none-bg)}
-.bar{height:10px;border-radius:999px;background:var(--none-bg);overflow:hidden;margin:8px 0}.bar>span{display:block;height:100%;background:var(--accent)}
+.bar{display:flex;gap:2px;height:12px;border-radius:999px;background:var(--none-bg);overflow:hidden;margin:10px 0}.bar>span{display:block;height:100%}.bar .good{background:var(--good)}.bar .mid{background:var(--mid)}.bar .bad{background:var(--bad)}
+.total{font-size:22px;font-weight:700}ul.gaps{list-style:none;padding:0;margin:8px 0}ul.gaps li{margin:4px 0}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:14px}
 th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:break-word}
 td.name{white-space:nowrap}td.name wbr{display:none}td.text{min-width:220px;overflow-wrap:anywhere}
@@ -210,7 +238,9 @@ tr:last-child td{border-bottom:0}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em}
 pre{background:var(--none-bg);border-radius:8px;padding:12px;overflow:auto;font-size:13px;white-space:pre-wrap}
 details.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
-details.item>summary{cursor:pointer;font-weight:600}
+details.item>summary{cursor:pointer;font-weight:600}.num{display:inline-block;min-width:34px;color:var(--accent);font-variant-numeric:tabular-nums}
+details.section{border-bottom:1px solid var(--line)}details.section>summary{cursor:pointer;padding:12px 0}details.section>summary h2{display:inline;margin:0;padding:0;border:0;font-size:17px}details.section>.body{padding:0 0 20px}
+@media print{details::details-content{content-visibility:visible;height:auto}}
 ul{margin:6px 0;padding-left:20px}
 footer{margin-top:40px;color:var(--muted);font-size:12.5px}
 @media (max-width:640px){th,td{padding:6px}table{font-size:13px}td.name{white-space:normal}td.name wbr{display:inline}td.text{min-width:160px}}
@@ -257,18 +287,35 @@ export function renderReport(d: Diagnostic, options: ReportOptions = {}): string
   ].filter(Boolean);
 
   const parts: string[] = [];
+  /** A detail section, folded: its title and how many entries it holds stay visible. */
+  const section = (title: string, content: string, count?: number, open = false) =>
+    `<details class="section"${open ? ' open' : ''}><summary><h2>${e(title)}</h2>${count === undefined ? '' : ` <span class="small">(${count})</span>`}</summary><div class="body">${content}</div></details>`;
+
+  // First screen: what the audit concludes, the score and what it means, what to do.
   parts.push(`<h1>${e(L.title)}${app ? ` · ${e(app)}` : ''}</h1><div class="meta">${meta.map(e).join(' · ')}</div>`);
-  if (indicative) parts.push(`<div class="banner"><strong>${e(L.indicative)}.</strong> ${e(L.indicativeNote(model))}</div>`);
   if (d.summary) parts.push(`<div class="summary"><strong>${e(L.summary)}.</strong> ${e(d.summary)}</div>`);
-  if (d.unchecked.length) {
-    parts.push(`<div class="banner"><strong>${e(L.unchecked)}${colon}</strong> ${d.unchecked.map((u) => e(L.uncheckedItems[u])).join(', ')}. ${e(L.uncheckedNote)}</div>`);
-  }
-  if (d.extraction) {
-    const x = d.extraction;
-    parts.push(`<div class="banner">${e(L.extracted(x.tool ?? '', x.unresolved, x.unreferenced, x.untyped))}</div>`);
-  }
   const p = d.projection;
-  if (p) parts.push(`<div class="banner">${e(L.projected(p.legacy))}</div>`);
+
+  // Minimum Viable Tracking: the total, then what the rest is made of.
+  const { correct, expected } = d.score.mvt;
+  const mvtRest = mvtGaps(d.events);
+  const unknown = d.mechanics.filter((m) => m.present === null);
+  const mechanicName = (m: Diagnostic['mechanics'][number]) => `<code>${e(m.id)}</code>${m.followed === false ? ` (${e(L.notFollowed)})` : ''}`;
+  const width = (n: number) => `style="width:${expected ? (n / expected) * 100 : 0}%"`;
+  const bar = `<div class="bar"><span class="good" ${width(correct)}></span>${[...mvtRest]
+    .reverse()
+    .filter((g) => g.verdict !== 'missing')
+    .map((g) => `<span class="${tone(g.verdict)}" ${width(g.count)}></span>`)
+    .join('')}</div>`;
+  const rest = mvtRest.map((g) => {
+    const [count, meaning] = L.gap[g.verdict](g.count) as [string, string];
+    return `<li>${badge(g.verdict, count)} <span class="small">${e(meaning)}</span></li>`;
+  });
+  const projectedMvt = p ? `<div class="small">${e(L.withMapping)}${colon} ${e(L.mvtLine(p.score.mvt.correct, p.score.mvt.expected))}</div>` : '';
+  parts.push(`<h2>${e(L.mvt)}</h2><div class="card"><div class="total">${e(L.mvtLine(correct, expected))}</div>${bar}
+${rest.length ? `<div class="small">${e(L.mvtRule)}</div><ul class="gaps">${rest.join('')}</ul>` : ''}${projectedMvt}
+<div class="small">${e(L.mechanics)}${colon} ${d.mechanics.filter((m) => m.present).map(mechanicName).join(', ') || e(L.none)}</div>
+${unknown.length ? `<div class="small">${e(L.mechanicsUnknown)}${colon} ${unknown.map((m) => `<code>${e(m.id)}</code>`).join(', ')}. ${e(L.mechanicsUnknownNote)}</div>` : ''}</div>`);
 
   // Pillars.
   const cards = (['activation', 'retention', 'engagement', 'advocacy'] as Pillar[]).map((pillar) => {
@@ -286,52 +333,52 @@ ${ref?.volume ? `<div class="small">${e(L.readWith)}${colon} ${t(ref.volume)}</d
   });
   parts.push(`<h2>${e(L.pillars)}</h2><div class="grid">${cards.join('')}</div>`);
 
-  // Minimum Viable Tracking.
-  const { correct, expected } = d.score.mvt;
-  const unknown = d.mechanics.filter((m) => m.present === null);
-  const pct = expected ? Math.round((correct / expected) * 100) : 0;
-  const projectedMvt = p ? `<div class="small">${e(L.withMapping)}${colon} ${e(L.mvtLine(p.score.mvt.correct, p.score.mvt.expected))}</div>` : '';
-  parts.push(`<h2>${e(L.mvt)}</h2><div class="card"><strong>${e(L.mvtLine(correct, expected))}</strong><div class="bar"><span style="width:${pct}%"></span></div>${projectedMvt}
-<div class="small">${e(L.mechanics)}${colon} ${d.mechanics.filter((m) => m.present).map((m) => `<code>${e(m.id)}</code>`).join(', ') || e(L.none)}</div>
-${unknown.length ? `<div class="small">${e(L.mechanicsUnknown)}${colon} ${unknown.map((m) => `<code>${e(m.id)}</code>`).join(', ')}. ${e(L.mechanicsUnknownNote)}</div>` : ''}</div>`);
+  // How far the score holds.
+  if (indicative) parts.push(`<div class="banner"><strong>${e(L.indicative)}.</strong> ${e(L.indicativeNote(model))}</div>`);
+  if (d.unchecked.length) {
+    parts.push(`<div class="banner"><strong>${e(L.unchecked)}${colon}</strong> ${d.unchecked.map((u) => e(L.uncheckedItems[u])).join(', ')}. ${e(L.uncheckedNote)}</div>`);
+  }
+  if (p) parts.push(`<div class="banner">${e(L.projected(p.legacy))}</div>`);
 
-  // Foundations.
-  parts.push(
-    `<h2>${e(L.foundations)}</h2>` +
-      table(
-        [L.foundations, L.verdict, L.why],
-        d.foundations.map((f) => [
-          e(L.foundationName[f.id]),
-          badge(f.verdict, L.foundationVerdict[f.verdict]),
-          f.findings.length ? `<ul>${f.findings.map((x) => `<li>${t(x)}</li>`).join('')}</ul>` : '',
-        ]),
-      ),
-  );
+  // Action plan: every item on one line, with its number; its text one click away.
+  const actions = numberedActions(d);
+  if (actions.length) {
+    const notApplicable = new Set(d.events.filter((x) => x.verdict === 'not_applicable').map((x) => x.event));
+    const items = actions.map(({ number, action: a }) => {
+      const improves = [...improvableKpis(d, a), ...(a.events ?? []).filter((x) => !notApplicable.has(x))];
+      return `<details class="item"><summary><span class="num">${e(number)}</span> ${e(a.title)} · <span class="small">${e(L.kind[a.kind])}</span></summary>
+${a.problem ? `<p><strong>${e(L.problem)}.</strong> ${e(a.problem)}</p>` : ''}
+${a.fix ? `<p><strong>${e(L.fix)}.</strong> ${e(a.fix)}</p>` : ''}
+${improves.length ? `<p class="small"><strong>${e(L.improves)}${colon}</strong> ${improves.map((x) => `<code>${e(x)}</code>`).join(', ')}</p>` : ''}
+${a.code ? `<details><summary>${e(L.code)}</summary><pre><code>${e(a.code)}</code></pre></details>` : ''}
+${a.agent_prompt ? `<details><summary>${e(L.prompt)}</summary><pre>${e(a.agent_prompt)}</pre></details>` : ''}
+</details>`;
+    });
+    parts.push(`<h2>${e(L.actionPlan)}</h2><p class="small">${e(L.notApplied(actions[0]!.number))}</p>${items.join('')}`);
+  }
 
-  // Your events against AREA: every event of the catalog by status, then what is still missing.
-  if (d.catalog_events?.length) {
-    const rows = [...d.catalog_events]
-      .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.name.localeCompare(b.name))
-      .map((x) => [
-        `<code>${e(x.name)}</code>${x.unreferenced ? ` <span class="small">(${e(L.unreferenced)})</span>` : ''}`,
-        `<span class="badge ${STATUS_TONE[x.status]}">${e(L.catalogStatus[x.status])}</span>`,
-        x.fills ? `<code>${e(x.fills)}</code>` : '—',
-      ]);
-    const missing = p ? p.missing : d.events.filter((x) => x.verdict === 'missing').map((x) => x.event);
+  // Questions.
+  if (d.questions?.length) {
+    const numberOf = new Map(actions.map((a) => [a.action.id, a.number]));
+    const unlockedBy = (ids: string[] = []) => (ids.length ? `<div class="small">${e(L.unlockedBy)}${colon} ${ids.map((id) => e(numberOf.get(id) ?? id)).join(', ')}</div>` : '');
     parts.push(
-      `<h2>${e(L.yourEvents)}</h2><p class="small">${e(L.yourEventsNote)}</p>` +
-        table([L.appEvent, L.status, L.fills], rows) +
-        `<h3>${e(L.stillMissing)}</h3><p class="small">${e(p ? L.stillMissingProjected : L.stillMissingToday)}</p>` +
-        (missing.length ? `<p>${missing.map((m) => `<code>${e(m)}</code>`).join(', ')}</p>` : `<p>${e(L.none)}</p>`),
+      `<h2>${e(L.questions)}</h2>` +
+        table(
+          [L.question, L.verdict, L.why],
+          d.questions.map((q) => [e(q.text), badge(q.verdict, L.questionVerdict[q.verdict]), `${e(q.reason)}${unlockedBy(q.unlocked_by)}`]),
+        ),
     );
   }
 
-  // Events to fix.
+  parts.push(`<h2>${e(L.details)}</h2><p class="small">${e(L.detailsNote)}</p>`);
+
+  // Events to fix: open when no action plan says it already.
   const gaps = d.events.filter((x) => x.verdict !== 'correct' && x.verdict !== 'not_applicable');
   const traced = gaps.some((x) => x.surfaces_expected !== undefined);
   parts.push(
-    `<h2>${e(L.eventsToFix)}</h2>` +
-      (gaps.length
+    section(
+      L.eventsToFix,
+      gaps.length
         ? table(
             [L.areaEvent, L.appEvent, L.verdict, ...(traced ? [L.surfaces] : []), L.why],
             gaps.map((x) => [
@@ -342,14 +389,18 @@ ${unknown.length ? `<div class="small">${e(L.mechanicsUnknown)}${colon} ${unknow
               t(x.reason ?? ''),
             ]),
           )
-        : `<p>${e(L.none)}</p>`),
+        : `<p>${e(L.none)}</p>`,
+      gaps.length,
+      !actions.length,
+    ),
   );
 
   // KPIs not fully measurable.
   const weak = d.kpis.filter((k) => k.verdict === 'partial' || k.verdict === 'not_measurable');
   parts.push(
-    `<h2>${e(L.kpisWeak)}</h2>` +
-      (weak.length
+    section(
+      L.kpisWeak,
+      weak.length
         ? table(
             [L.kpi, L.pillar, L.verdict, ...(p ? [L.withMapping] : []), L.why],
             weak.map((k) => {
@@ -363,74 +414,98 @@ ${unknown.length ? `<div class="small">${e(L.mechanicsUnknown)}${colon} ${unknow
               ];
             }),
           )
-        : `<p>${e(L.none)}</p>`),
+        : `<p>${e(L.none)}</p>`,
+      weak.length,
+    ),
   );
 
-  // Action plan.
-  if (d.action_plan?.length) {
-    const items = [...d.action_plan]
-      .sort((a, b) => a.rank - b.rank)
-      .map((a) => {
-        const improves = [...(a.kpis ?? []), ...(a.events ?? [])];
-        return `<details class="item" open><summary>${e(a.id)}. ${e(a.title)} · <span class="small">${e(L.kind[a.kind])}</span></summary>
-${a.problem ? `<p><strong>${e(L.problem)}.</strong> ${e(a.problem)}</p>` : ''}
-${a.fix ? `<p><strong>${e(L.fix)}.</strong> ${e(a.fix)}</p>` : ''}
-${improves.length ? `<p class="small"><strong>${e(L.improves)}${colon}</strong> ${improves.map((x) => `<code>${e(x)}</code>`).join(', ')}</p>` : ''}
-${a.code ? `<details><summary>${e(L.code)}</summary><pre><code>${e(a.code)}</code></pre></details>` : ''}
-${a.agent_prompt ? `<details><summary>${e(L.prompt)}</summary><pre>${e(a.agent_prompt)}</pre></details>` : ''}
-</details>`;
-      });
-    parts.push(`<h2>${e(L.actionPlan)}</h2>${items.join('')}<p class="small">${e(L.notApplied)}</p>`);
+  // Foundations.
+  parts.push(
+    section(
+      L.foundations,
+      table(
+        [L.foundations, L.verdict, L.why],
+        d.foundations.map((f) => [
+          e(L.foundationName[f.id]),
+          badge(f.verdict, L.foundationVerdict[f.verdict]),
+          f.findings.length ? `<ul>${f.findings.map((x) => `<li>${t(x)}</li>`).join('')}</ul>` : '',
+        ]),
+      ),
+    ),
+  );
+
+  // Your events against AREA: every event of the catalog by status, then what is still missing.
+  if (d.catalog_events?.length) {
+    const x = d.extraction;
+    const extracted = x ? `<div class="banner" style="margin:0 0 12px">${e(L.extracted(x.tool ?? '', x.unresolved, x.unreferenced, x.untyped))}</div>` : '';
+    const rows = [...d.catalog_events]
+      .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.name.localeCompare(b.name))
+      .map((x) => [
+        `<code>${e(x.name)}</code>${x.unreferenced ? ` <span class="small">(${e(L.unreferenced)})</span>` : ''}`,
+        `<span class="badge ${STATUS_TONE[x.status]}">${e(x.status === 'legacy' && !x.fills ? L.kept : L.catalogStatus[x.status])}</span>`,
+        x.fills ? `<code>${e(x.fills)}</code>` : x.status === 'legacy' || x.status === 'proposed' ? e(L.catalogStatus.app_defined) : '—',
+      ]);
+    const missing = p ? p.missing : d.events.filter((x) => x.verdict === 'missing').map((x) => x.event);
+    parts.push(
+      section(
+        L.yourEvents,
+        `${extracted}<p class="small">${e(L.yourEventsNote)}</p>` +
+          table([L.appEvent, L.status, L.fills], rows) +
+          `<h3>${e(L.stillMissing)}</h3><p class="small">${e(p ? L.stillMissingProjected : L.stillMissingToday)}</p>` +
+          (missing.length ? `<p>${missing.map((m) => `<code>${e(m)}</code>`).join(', ')}</p>` : `<p>${e(L.none)}</p>`),
+        d.catalog_events.length,
+      ),
+    );
   }
 
-  // Questions.
-  if (d.questions?.length) {
+  // The app's own events: those with a question, then the others, said once.
+  if (d.app_events.length) {
+    const own = (x: Diagnostic['app_events'][number]) => `<code>${e(x.name)}</code>${x.status === 'error' ? ` ${badge('error', L.severity.error)}` : ''}`;
+    const asked = d.app_events.filter((x) => x.question);
+    const silent = d.app_events.filter((x) => !x.question);
     parts.push(
-      `<h2>${e(L.questions)}</h2>` +
-        table(
-          [L.question, L.verdict, L.why],
-          d.questions.map((q) => [e(q.text), badge(q.verdict, L.questionVerdict[q.verdict]), e(q.reason)]),
-        ),
+      section(
+        L.appEvents,
+        (asked.length ? table([L.appEvent, L.question], asked.map((x) => [own(x), e(x.question)])) : '') +
+          (silent.length ? `<p>${e(d.unchecked.includes('plan') ? L.noQuestionNoPlan : L.noQuestion)}</p><p>${silent.map(own).join(', ')}</p>` : ''),
+        d.app_events.length,
+      ),
     );
   }
 
   // Findings.
+  const groups = groupFindings(d.findings);
   parts.push(
-    `<h2>${e(L.findings)}</h2>` +
-      (d.findings.length
+    section(
+      L.findings,
+      groups.length
         ? table(
             [L.verdict, L.why],
-            groupFindings(d.findings).map((f) => [
+            groups.map((f) => [
               badge(f.severity, L.severity[f.severity]),
               `${t(f.message)}${f.names ? ` ${f.names.map((n) => `<code>${e(n)}</code>`).join(', ')}` : ''} <span class="small">(${e(f.check)} · ${e(f.code)})</span>`,
             ]),
           )
-        : `<p>${e(L.none)}</p>`),
+        : `<p>${e(L.none)}</p>`,
+      d.findings.length,
+    ),
   );
 
   // Notes of the audit, then the divergences it recorded in the inventory.
   if (d.notes?.length) {
-    parts.push(`<h2>${e(L.notes)}</h2>${d.notes.map((n) => `<div class="card" style="margin:8px 0"><strong>${e(n.title)}</strong><p style="margin:6px 0 0">${e(n.text)}</p></div>`).join('')}`);
+    parts.push(section(L.notes, d.notes.map((n) => `<div class="card" style="margin:8px 0"><strong>${e(n.title)}</strong><p style="margin:6px 0 0">${e(n.text)}</p></div>`).join(''), d.notes.length));
   }
   const divergences = options.inventory?.divergences ?? [];
   if (divergences.length) {
     parts.push(
-      `<h2>${e(L.divergences)}</h2>` +
+      section(
+        L.divergences,
         table(
           [L.topic, L.planSays, L.codeShows],
           divergences.map((x) => [e(x.topic), e(x.plan_says), `${e(x.code_shows)}${x.evidence?.length ? `<div class="small">${x.evidence.map((l) => e(l.line ? `${l.file}:${l.line}` : l.file)).join(', ')}</div>` : ''}`]),
         ),
-    );
-  }
-
-  // The app's own events.
-  if (d.app_events.length) {
-    parts.push(
-      `<h2>${e(L.appEvents)}</h2>` +
-        table(
-          [L.appEvent, L.question],
-          d.app_events.map((x) => [`<code>${e(x.name)}</code>${x.status === 'error' ? ` ${badge('error', L.severity.error)}` : ''}`, x.question ? e(x.question) : `<span class="small">${e(L.noQuestion)}</span>`]),
-        ),
+        divergences.length,
+      ),
     );
   }
 

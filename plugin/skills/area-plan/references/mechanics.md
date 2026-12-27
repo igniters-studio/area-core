@@ -7,7 +7,7 @@ every mechanic of the registry, present or not, with a `note` that gives the evi
 This page says how to decide, in a React Native / Expo codebase, and what goes wrong. It does not
 list events' properties or closed lists: read them in the registry (`get_framework` section
 `mechanics`, then `candidate_events` with the present mechanics). The mechanics below are AREA
-0.4.1's; if the registry lists another one, the registry wins and this page is out of date.
+0.5.0's; if the registry lists another one, the registry wins and this page is out of date.
 
 ## How to decide
 
@@ -21,7 +21,7 @@ list events' properties or closed lists: read them in the registry (`get_framewo
   distributed: ask. A divergence between the answer and the code goes in the report.
 - **Skips are for conditions, not for convenience.** Only an event whose registry entry has a
   `condition` can be skipped, and only when that condition does not hold for this app. In AREA
-  0.4.1 those are the onboarding steps and the two referral steps (code, link); the registry says
+  0.5.0 those are the onboarding steps and the two referral steps (code, link); the registry says
   which. An unwanted event of a present mechanic is not skipped: the mechanic is present, so it
   is required.
 - **The pillars all stay.** Advocacy is measurable only when the app lets users share it
@@ -30,6 +30,12 @@ list events' properties or closed lists: read them in the registry (`get_framewo
   missing in Minimum Viable Tracking. What is missing is the feature: report it with what is enough
   (a "Share the app" button that sends the link to the store page), never invent the event, and
   never declare the mechanic present to save the point.
+
+- **Presence is a fact, following is a choice.** `present` says what the app does. The owner's wish to
+  follow it or not never changes `present`. Two mechanics carry a choice in AREA's own definition,
+  and only these two: `navigation`, present when the owner analyzes flows screen by screen, and
+  `features`, whose adoption the owner follows or not (`followed: false`). Everything else the app has
+  is owed its events. What each refusal changes: "Facts and choices" in the skill.
 
 ## Traps that apply to every mechanic
 
@@ -40,9 +46,10 @@ list events' properties or closed lists: read them in the registry (`get_framewo
   `dismissed`: the user closes what the app presented. `failed`: a technical or external error.
   Mixing them destroys the one measure each was for. If the code cannot tell two of them apart,
   send neither rather than a wrong one, and say so.
-- **Non-user paths do not count.** A restore, a sync, a migration, an automatic action, an object
-  the server creates: none is the user doing the outcome. Check that these paths do not run
-  through the function you plan to instrument.
+- **Non-user paths do not count.** A sync, an import, a restore, a migration, an object the server
+  creates: each moves data, and none is the user doing the outcome. Check that these paths do not run
+  through the function you plan to instrument. One case differs, for the core action only: an outcome
+  the app produces for the user ([Automatic outcomes](#automatic-outcomes)).
 - **UI presented by a third-party SDK has no route.** A survey, a feedback widget or a hosted flow
   shown by an SDK is invisible to screen tracking. Plan the event in the wrapper the app calls to
   present it, and read the result the SDK returns; never ignore that result.
@@ -50,6 +57,24 @@ list events' properties or closed lists: read them in the registry (`get_framewo
   Intent or a shortcut, the server: each one that completes the outcome must send the event.
   Instrumenting the shared function that executes the action covers them by construction; a list
   of callers never proves it is complete.
+
+## Automatic outcomes
+
+An app can produce the outcome of its core action on its own: a running app that detects runs and
+records them. Leaving these out makes a loyal user look inactive; sending them at each opening turns
+retention into a measure of openings. An automatic outcome is a type of the core action only when
+**all three** conditions hold (AREA, Engagement, "Automatic outcomes"):
+
+1. **It delivers the value the user set up**: they turned the automation on, or chose its settings.
+2. **It has its own `core_action_type`** (`run_detected`), separate from the types the user completes
+   themselves. Add it to `core_action.types`.
+3. **It is sent when the user sees new results in the open app**, once for all the results they
+   discover at that moment. Never from the background, never when nothing is new.
+
+If one condition fails, the event is not sent for it. A sync, an import, a restore or a migration
+alone never counts, whatever the conditions. With an automatic type, the core usage rate and core
+retention are also read by `core_action_type`: they tell the users who act from those who only come to
+see the results. Say so to the owner, and note it in `core_action.description`.
 
 ## consent — Consent required (Foundations)
 
@@ -99,8 +124,9 @@ list events' properties or closed lists: read them in the registry (`get_framewo
 
 ## navigation — Navigation (Engagement)
 
-- **Present when** the owner wants to analyze flows screen by screen. No reference KPI needs it:
-  AREA measures activity with `app_opened`. Ask the owner when the code does not settle it.
+- **Present when** the app analyzes its flows screen by screen, which is the owner's choice: every
+  app has screens. No reference KPI needs it: AREA measures activity with `app_opened`. Ask the owner
+  when the code does not settle it, and when they decline, say in the `note` that it is a choice.
 - **Signals:** screen views already sent (`npx area-core scan` lists the ones written by hand), a
   navigation-state listener in the root layout.
 - **Closed list:** `screen_name`, from the screens the app declares (`scan` lists the Expo Router
@@ -112,8 +138,13 @@ list events' properties or closed lists: read them in the registry (`get_framewo
 
 ## features — Features beyond the core action (Engagement)
 
-- **Present when** the app has features distinct from its core action whose adoption is worth
-  following: an export, a planner, a search, a goal setting.
+- **Present when** the app has features distinct from its core action: an export, a planner, a
+  search, a goal setting. The code says so, not the owner.
+- **Followed or not** is the owner's choice. Propose the features worth following, with one reason
+  each, and "none of them" as an answer. If they follow none, write `present: true`,
+  `followed: false` and a `note` (who, when, why): `feature_used` leaves the score, and
+  `feature_adoption_rate` is not applicable. Never `present: false`: that would say the app has no
+  such feature. If a goal or an objective names one of these features, say that nothing will measure it.
 - **Signals:** the product's feature list in the sources, then the functions that run each
   feature in the code.
 - **Closed list:** `feature_name`, the features the owner wants to follow, validated with them.

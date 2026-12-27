@@ -195,6 +195,9 @@ A legacy event that lacks a required property: the generated type carries only t
 entry maps. Add the missing one, under AREA's name, by intersecting the event's type in `Events`,
 not by editing `.area/legacy.yaml`.
 
+An own event of the list (`own: true`): AREA does not know its properties, so the generated type accepts
+any. Type them by hand in `Events`, with what the code sends today.
+
 ## 7. What the audit checks
 
 1. No SDK call outside the adapter (`area-core scan` lists the imports).

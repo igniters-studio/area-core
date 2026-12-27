@@ -6,9 +6,12 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { checkNames } from '../src/check-names.ts';
+import { mvtGaps } from '../src/diagnostic.ts';
 import { groupFindings } from '../src/findings.ts';
+import { toFrench } from '../src/messages.ts';
 import { escapeHtml, renderReport } from '../src/report.ts';
-import type { Diagnostic } from '../src/types.ts';
+import { validateAgainst } from '../src/schemas.ts';
+import type { Diagnostic, Finding } from '../src/types.ts';
 import { catalogOf, ROOT, RUNLOG } from './helpers.ts';
 
 const example = (): Diagnostic => JSON.parse(readFileSync(join(ROOT, 'schemas/examples/diagnostic.json'), 'utf8'));
@@ -16,7 +19,9 @@ const example = (): Diagnostic => JSON.parse(readFileSync(join(ROOT, 'schemas/ex
 test('the page has every section, in order', () => {
   const html = renderReport(example(), { appName: 'Runlog' });
   const sections = [...html.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
-  assert.deepEqual(sections, ['Pillars', 'Minimum Viable Tracking', 'Foundations', 'Your events against AREA', 'Events to fix', 'KPIs not fully measurable', 'Action plan', 'Your questions', 'Findings', 'Notes of the audit', "The app&#39;s own events"]);
+  assert.deepEqual(sections, ['Minimum Viable Tracking', 'Pillars', 'Action plan', 'Your questions', 'Details', 'Events to fix', 'KPIs not fully measurable', 'Foundations', 'Your events against AREA', "The app&#39;s own events", 'Findings', 'Notes of the audit']);
+  assert.equal((html.match(/<details class="section"/g) ?? []).length, 7, 'every section after Details is folded');
+  assert.doesNotMatch(html, /<details class="section" open/);
   assert.match(html, /<title>Tracking audit · Runlog<\/title>/);
   for (const kpi of ['activation_rate', 'core_retention', 'core_usage_rate', 'recommendation_rate']) assert.ok(html.includes(kpi), kpi);
   assert.equal((html.match(/<details class="item"/g) ?? []).length, example().action_plan!.length);
@@ -96,7 +101,7 @@ test('with a projection: today and with the proposed mapping, side by side', () 
   const advocacy = html.slice(html.indexOf('<h3>Advocacy</h3>'), html.indexOf('</div></div>', html.indexOf('<h3>Advocacy</h3>')));
   assert.match(advocacy, /today<\/span> <span class="badge bad">not measurable<\/span> → <span class="small">with the proposed mapping<\/span> <span class="badge mid">partial<\/span>/);
   assert.match(html, /with the proposed mapping: 4 of 10 expected events correct/);
-  const kpis = html.slice(html.indexOf('<h2>KPIs not fully measurable</h2>'), html.indexOf('<h2>Action plan</h2>'));
+  const kpis = html.slice(html.indexOf('<h2>KPIs not fully measurable</h2>'), html.indexOf('<h2>Foundations</h2>'));
   assert.ok(kpis.includes('<th>with the proposed mapping</th>'));
 });
 
@@ -110,7 +115,7 @@ test('without a projection: one verdict per pillar, no mapping column', () => {
 
 test('your events against AREA: grouped by status, then what is still missing', () => {
   const html = renderReport(example());
-  const section = html.slice(html.indexOf('<h2>Your events against AREA</h2>'), html.indexOf('<h2>Events to fix</h2>')).replaceAll('<wbr>', '');
+  const section = html.slice(html.indexOf('<h2>Your events against AREA</h2>'), html.indexOf('<h2>The app&#39;s own events</h2>')).replaceAll('<wbr>', '');
   const order = [...section.matchAll(/<td class="name"><code>([^<]+)<\/code>/g)].map((m) => m[1]);
   assert.deepEqual(order.slice(-2), ['paywall_shown', 'streak_lost'], "the app's own events come last, by name");
   assert.ok(order.indexOf('ShareTapped') < order.indexOf('paywall_shown'), 'a proposed event comes before the app\'s own');
@@ -157,4 +162,82 @@ test('the mechanics nothing shows are listed as not known', () => {
   assert.doesNotMatch(renderReport(d), /Mechanics not known/);
   d.mechanics.find((m) => m.id === 'referral')!.present = null;
   assert.match(renderReport(d), /Mechanics not known: <code>referral<\/code>\. Their events are left out of the score/);
+});
+
+test('the total comes with what the rest is made of', () => {
+  const d = example();
+  const html = renderReport(d);
+  const gaps = Object.fromEntries(mvtGaps(d.events).map((g) => [g.verdict, g.count]));
+  assert.equal(Object.values(gaps).reduce((a, b) => a + b, 0), d.score.mvt.expected - d.score.mvt.correct, 'the breakdown adds up to the total');
+  const card = html.slice(html.indexOf('<h2>Minimum Viable Tracking</h2>'), html.indexOf('<h2>Pillars</h2>'));
+  assert.ok(card.includes(`<span class="badge bad">${gaps.missing} missing</span> <span class="small">nothing is sent.</span>`));
+  assert.ok(card.includes(`<span class="badge bad">${gaps.wrong} wrong</span>`));
+});
+
+test('actions carry their number; a diagnostic from before 0.6.0 is numbered by rank', () => {
+  const numbers = (d: Diagnostic) => [...renderReport(d).matchAll(/<span class="num">([^<]+)<\/span>/g)].map((m) => m[1]);
+  const d = example();
+  assert.deepEqual(numbers(d), ['A1', 'A2', 'A3', 'A4']);
+  // The next audit: A1 is done, A3 now comes first, A5 is new. Each keeps its number.
+  d.action_plan = [{ ...d.action_plan![1]!, rank: 2 }, { ...d.action_plan![2]!, rank: 1 }, { ...d.action_plan![3]!, id: 'A5', rank: 3 }];
+  d.questions = [];
+  assert.deepEqual(validateAgainst('diagnostic', d), []);
+  assert.deepEqual(numbers(d), ['A3', 'A2', 'A5']);
+
+  const old = example();
+  old.version = '0.5.0';
+  old.action_plan!.forEach((a) => (a.id = `fix-${a.rank}`));
+  old.questions![0]!.unlocked_by = ['fix-2'];
+  assert.deepEqual(validateAgainst('diagnostic', old), []);
+  assert.deepEqual(numbers(old), ['A1', 'A2', 'A3', 'A4']);
+  assert.ok(renderReport(old).includes('Unlocked by: A2'));
+});
+
+test('from 0.6.0 on, validate refuses an unnumbered action, a number used twice and a KPI with nothing to improve', () => {
+  const issues = (change: (d: Diagnostic) => void) => {
+    const d = example();
+    change(d);
+    return validateAgainst('diagnostic', d);
+  };
+  assert.deepEqual(issues(() => {}), []);
+  assert.match(issues((d) => (d.action_plan![0]!.id = 'consent-gate')).join(), /\/action_plan\/0\/id must match pattern/);
+  assert.match(issues((d) => (d.action_plan![1]!.id = 'A1')).join(), /A1 is used twice/);
+  assert.match(issues((d) => (d.action_plan![0]!.kpis = ['nps'])).join(), /nps is not_applicable: an action improves only a KPI/);
+  assert.match(issues((d) => (d.questions![0]!.unlocked_by = ['A9'])).join(), /A9 is not an action of the plan/);
+});
+
+test('an action never says it improves a KPI that does not apply', () => {
+  const d = example();
+  d.version = '0.5.0';
+  d.action_plan![0]!.kpis = ['nps', 'recommendation_rate'];
+  d.action_plan![0]!.events = ['nps_answered', 'invite_shared'];
+  const html = renderReport(d);
+  const item = html.slice(html.indexOf('<span class="num">A1</span>'), html.indexOf('<span class="num">A2</span>'));
+  assert.match(item, /Improves:<\/strong> <code>recommendation_rate<\/code>, <code>invite_shared<\/code><\/p>/);
+});
+
+test('a missing question is said once, not on every row', () => {
+  const d = example();
+  const own = (section: string) => section.slice(section.indexOf('<h2>The app&#39;s own events</h2>'), section.indexOf('<h2>Findings</h2>'));
+  d.app_events = ['one_saved', 'two_saved', 'three_saved'].map((name) => ({ name, status: 'app_defined', question: null }));
+  assert.equal((own(renderReport(d)).match(/No question is written in the plan/g) ?? []).length, 1);
+  d.unchecked = ['plan'];
+  const html = own(renderReport(d));
+  assert.equal((html.match(/There is no tracking plan yet/g) ?? []).length, 1);
+  assert.ok(html.includes('<code>one_saved</code>, <code>two_saved</code>, <code>three_saved</code>'));
+  assert.doesNotMatch(html, /<table>/);
+});
+
+test('without an action plan, the events to fix are open', () => {
+  const d = example();
+  delete d.action_plan;
+  delete d.questions;
+  assert.ok(renderReport(d).includes('<details class="section" open><summary><h2>Events to fix</h2>'));
+});
+
+test('own events without a question make one finding on screen', () => {
+  const finding = (name: string): Finding => ({ severity: 'warning', check: 'plan', code: 'app_event_undocumented', subject: name, message: `${name} is the app's own event, and the plan writes no question it answers` });
+  const groups = groupFindings([finding('one_saved'), finding('two_saved')]);
+  assert.deepEqual(groups.map((g) => g.names), [['one_saved', 'two_saved']]);
+  assert.ok(toFrench(groups[0]!.message)?.startsWith("2 events propres à l'app n'ont aucune question"));
 });

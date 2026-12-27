@@ -39,7 +39,19 @@ Ordered fixes. Each item fixes one cause, which may repair several events or KPI
    most reference KPIs comes first.
 3. **The rest**: the other KPIs, the naming errors, the documentation items.
 
-`rank` follows that order, from 1. `id` is short and stable (`A1`, `A2`…).
+`rank` follows that order, from 1.
+
+### Number
+
+`id` is the item's number: `A1`, `A2`… and nothing else (`validate` refuses any other form, and a
+number used twice). The page and `area-core report` show it, and the owner uses it: "Fix A4 of the
+audit". So a number never changes meaning:
+
+- **First audit**: number the items in the order of `rank`.
+- **Next audits**: an item that still stands keeps the number it had in the previous diagnostic, even
+  when its `rank` changes. A new item takes the number after the highest one of the previous
+  diagnostic. The number of an item that is done is not given to another one.
+- **A previous diagnostic with other ids** (written before area-core 0.8.0): number again from `A1`.
 
 ### Kind
 
@@ -56,14 +68,20 @@ Ordered fixes. Each item fixes one cause, which may repair several events or KPI
 - `events`: the AREA events this fix makes correct (the AREA name, even when the app sends a
   legacy or a proposed name).
 - `kpis`: the KPIs whose verdict it improves, by registry id, taken from the diagnostic's `kpis`
-  and their `reasons`.
+  and their `reasons`. Only KPIs that are `partial` or `not_measurable` today: one that is
+  `measurable` or `not_applicable` has no verdict to improve, and `validate` refuses it. An item that
+  adds a mechanic (a "Share the app" button) lists the reference KPI it unlocks, and may say in `fix`
+  which other KPIs will then apply.
 - `problem`: what is wrong today and what it does to the data, in the app's words.
 - `fix`: what to change, and where. Prefer the chokepoint (the service, the adapter, the shared
   component that executes the action) over each caller: instrumenting the service covers every
   surface by construction, and a required context parameter (`source`, `entry_point`) makes the
   compiler prove nothing was forgotten. Say what the non-user paths must not do.
-- `code`: suggested code, short, in the app's own style, through its `track()` adapter. **The audit
-  never applies it.**
+- `code`: suggested code, short, in the app's own style, through its `track()` adapter. Start from the
+  example of the same action in
+  [integration-examples.md](../../area-fix/references/integration-examples.md), adapted to the app's
+  names. When the right code is too long to show, show its key part and say in `fix` what the rest
+  does: never a shorter version that is wrong. **The audit never applies it.**
 - `agent_prompt`: an instruction a coding agent can follow without having read the audit: the
   files, the change, the constraints (through the adapter, at the chokepoint, no event on non-user
   paths, values from the closed list) and how to check it (`npx area-core check`, then the runtime
@@ -86,6 +104,41 @@ Example:
 }
 ```
 
+### Check each item before writing it
+
+A recommendation the owner follows becomes the app's tracking. Take each item in turn, `title`, `fix`,
+`code` and `agent_prompt` together, and correct it until every answer is yes.
+
+**Against AREA**, with `get_entry` open on each event it names, never from memory:
+
+1. Does the event go out at the moment its `when` gives? The two sides that are easy to confuse:
+   `invite_shared` and `content_shared` go out when the share **starts** (the share sheet opens, the
+   link is copied), not once it is done; a permission, a satisfaction question or an NPS goes out on
+   the **answer**, not on the request or the display.
+2. Is every required property there, with a value from its closed list, that varies when the reality
+   varies?
+3. Does a proposal about the core action name an **outcome** the user repeats for the value it gives?
+   Displaying a screen, opening the app or scrolling a list is navigation: never a core action, not
+   even as one option among others. A sync or an import never is either, and an outcome the app produces
+   on its own only is under AREA's three conditions (notes of `core_action_completed`).
+4. Does it respect the event's notes and the spec's rules for its pillar (the review prompt never
+   behind a button or a satisfaction answer, one event per share, no event for a refusal of consent)?
+
+**Against this skill's own list of faults**, [§3 of reading-the-code.md](reading-the-code.md#3-semantic_issues-wired-but-wrong):
+would the audit accuse this code if it read it in the app? In particular:
+
+- a value hard-coded where it should vary: `entry_point: 'icon'` on every opening is a
+  `wrong_property_value`. The example of `app_opened` notes what opened the app
+  (`noteEntryPoint`), then reads it when the event goes out;
+- an event sent before its outcome, or twice for one action;
+- a path the user does not trigger that sends the event.
+
+**Against the diagnostic**: does it agree with the verdicts, the other items and the notes? Two items
+never propose two different fixes for one event.
+
+An item that rests on a choice AREA leaves to the owner states the choice and its options, all of them
+valid for AREA.
+
 Every item says the fix is a proposal. Applying it is the `area-fix` skill's job, with the owner.
 
 ### Items that are easy to forget
@@ -95,17 +148,20 @@ Every item says the fix is a proposal. Applying it is the `area-fix` skill's job
 - The proposed mapping: a `document` item that sends the owner to the `area-plan` skill to validate
   `.area/legacy.draft.yaml`. Rank it with what it moves: when the projection turns a reference KPI
   from `not_measurable` to `partial` or `measurable`, it comes right after the Foundations.
-- An event left out of the draft because its meaning is wrong: a `fix` item, where the AREA event
-  replaces it.
+- An event whose meaning is wrong: a `fix` item that sends the AREA event on the right outcome. The old
+  event stays next to it as an own event, or goes, as the owner decides.
 - A proposed event that lacks a required property (`core_action_completed` without
   `core_action_type`): a `fix` item that adds the property, never a rename.
 - A catalog the audit wrote by hand: a `document` item to generate it from the code.
+- The app's own events that `check names` refuses: one `document` item for all of them, never one rename
+  each. `area-plan` goes through them with the owner: keep (`own: true`), or remove.
 - An app event with no question in the plan: a `document` item, or removing the event if no
   question justifies it.
 - A divergence between the plan and the code: a `document` item to settle it with the owner.
 
 The paywall, trials and purchases are not part of AREA's pillars. When the app tracks them, they
-are its own events: fix their naming and their question like any app event, never as an AREA gap.
+are its own events: they keep their names like any existing event and need a question, and are never an
+AREA gap.
 
 ## `questions`
 
@@ -143,7 +199,7 @@ language. The page shows them after the findings, in this order:
 3. **Limits of the score met**: a reset triggered at launch, mechanics the plan declares that the
    code contradicts.
 4. **The proposed mapping**: that the audit wrote `.area/legacy.draft.yaml`, how many events it
-   maps, what it would change (from `projection`), the events left out and why. When the app has
+   maps, how many it keeps as the app's own, and what it would change (from `projection`). When the app has
    `.area/legacy.yaml`: the roles played but not listed. Then the screens declared but not emitted
    (and the reverse).
 5. **Runtime check**: each step passed, failed or not run.

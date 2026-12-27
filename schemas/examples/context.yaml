@@ -1,4 +1,4 @@
-version: 0.3.0
+version: 0.6.0
 app:
   name: Runlog
   platform: both
@@ -11,6 +11,9 @@ questions:
   - id: q1
     text: Do runners who allow notifications come back more often?
 validation:
-  by_owner: true
+  # The owner reviewed everything but the questions of the app's own events: by_owner stays false.
+  by_owner: false
   date: 2026-11-02
+  validated: [app, business_model, questions, goals, core_action, aha_moment, windows, mechanics, legacy]
+  not_reviewed: [app_events]
 sources: []

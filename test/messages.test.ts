@@ -68,6 +68,18 @@ test('every text a check or the score writes has its French', () => {
       { area_version: '0.3.1', adopted_at: '2026-11-02', events: { a_b: { as: 'feature_used', properties: { y: { as: 'w', values: { p: 'r', n: 'm' } }, v: 'u' } }, e_f: { as: 'feature_used' } } },
       '2026-11-01',
     ),
+    ...compareLegacy(
+      { area_version: '0.4.1', adopted_at: '2026-11-01', events: { a_b: { as: 'app_opened' }, c_d: { own: true } } },
+      { area_version: '0.4.1', adopted_at: '2026-11-01', events: { a_b: { own: true }, c_d: { as: 'app_opened' }, e_f: { own: true }, g_h: { own: true } } },
+      '2026-11-01',
+      ['e_f'],
+    ),
+    ...compareLegacy(
+      { area_version: '0.5.0', adopted_at: '2026-11-01', events: {} },
+      { area_version: '0.5.0', adopted_at: '2026-11-01', events: { e_f: { own: true } } },
+      '2026-11-01',
+    ),
+    ...checkNames(catalogOf({ name: 'list_viewed', params: [{ name: 'sorted', type: 'boolean', required: true }] })).findings,
   ];
   assert.ok(findings.length > 30, `${findings.length} findings`);
   assert.deepEqual(untranslated(findings.map((f) => f.message)), []);

@@ -6,7 +6,7 @@
 
 Pour chaque mécanique d'AREA (onboarding, autorisations, notifications, parrainage…), la présence vient de la première source qui répond :
 
-1. **Le plan** (`mechanics.<id>.present`) : la décision du propriétaire de l'app.
+1. **Le plan** (`mechanics.<id>.present`) : ce que l'app contient, tel qu'écrit avec son propriétaire.
 2. **L'inventaire de l'audit** : ce que montre le code, avec des preuves.
 3. **Le catalogue** : la mécanique est déduite présente quand l'un de ses events est défini.
 4. **Le code** : un appel en prouve trois. L'app demande une autorisation (`permissions`), traite une notification (`notifications`) ou demande un avis sur le store (`review_prompt`). Le fichier et la ligne sont enregistrés comme preuve.
@@ -24,13 +24,14 @@ Chaque diagnostic enregistre quelle source a répondu pour chaque mécanique (`m
 | Le socle : `app_opened`, `aha_moment_reached`, `core_action_completed` | Toujours. |
 | `analytics_consent_granted` | La mécanique `consent` est présente, c'est-à-dire que la réglementation exige un consentement. |
 | `invite_shared` | L'app permet de la partager, ou on sait qu'elle ne le permet pas : AREA l'attend de toutes les apps. |
+| `feature_used` | La mécanique `features` est présente, sauf si le plan dit que le propriétaire ne suit pas les features de l'app (`followed: false`). |
 | Les autres events d'une mécanique | La mécanique est présente, sauf si le plan écarte l'un de ses events à condition, avec sa raison. |
 
 Un event qui n'est pas attendu est `not_applicable`, et sort du score. L'event d'une mécanique non connue aussi ; sa raison le dit.
 
 ## 3. Le verdict de chaque event attendu
 
-L'app remplit un event AREA soit sous son nom AREA, soit par un event legacy. Un event legacy compte comme l'event AREA qu'il remplit, avec ses propriétés et ses valeurs traduites. La première règle qui s'applique donne le verdict :
+L'app remplit un event AREA soit sous son nom AREA, soit par un event legacy. Un event legacy compte comme l'event AREA qu'il remplit, avec ses propriétés et ses valeurs traduites. Un event listé avec `own: true` n'en remplit aucun, et ne change aucun verdict. La première règle qui s'applique donne le verdict :
 
 | Verdict | Quand | Compte comme |
 | --- | --- | --- |
@@ -40,7 +41,7 @@ L'app remplit un event AREA soit sous son nom AREA, soit par un event legacy. Un
 | `coverage_gap` | L'audit a trouvé des surfaces de l'action qui ne l'envoient pas. Les chemins que l'utilisateur ne déclenche pas, comme une synchronisation en arrière-plan, sont laissés de côté. | un manque |
 | `correct` | Aucun des cas ci-dessus. | correct |
 
-Le **Minimum Viable Tracking** est le nombre d'events attendus `correct` sur l'ensemble des events attendus. Une app qui ne permet pas de la partager perd un point : `invite_shared` est `missing`, et la raison dit que c'est la feature elle-même qu'il faut ajouter. C'est la seule mécanique qui compte quand elle est absente. Quand on ne sait pas si l'app l'a, `invite_shared` reste hors du score, comme les events de toute mécanique non connue.
+Le **Minimum Viable Tracking** est le nombre d'events attendus `correct` sur l'ensemble des events attendus. La commande et la page donnent le total avec son détail, le nombre d'events de chaque autre verdict, parce que le travail diffère : un event manquant est à écrire, un event incomplet n'a pas une propriété. Une app qui ne permet pas de la partager perd un point : `invite_shared` est `missing`, et la raison dit que c'est la feature elle-même qu'il faut ajouter. C'est la seule mécanique qui compte quand elle est absente. Quand on ne sait pas si l'app l'a, `invite_shared` reste hors du score, comme les events de toute mécanique non connue.
 
 ## 4. Les Fondations
 
@@ -61,8 +62,8 @@ Le consentement n'est `met` que dans deux cas : le plan dit qu'il n'est pas req
 
 AREA donne à chaque KPI ses entrées, ses propriétés requises, et parfois les mécaniques dont il a besoin. area-core tire le verdict d'un KPI du premier cas qui s'applique :
 
-1. **Les mécaniques.** Si le KPI a besoin de mécaniques et que l'app n'en a aucune, le KPI est `not_applicable`. Pour le KPI de référence d'un pilier, il est plutôt `not_measurable` : l'Advocacy demande que l'app permette de la partager (la mécanique `referral`). AREA l'attend dans toutes les apps, et la raison dit ce qui suffit : un bouton « Partager l'app » qui envoie le lien de la fiche du store.
-2. **Les entrées.** Une entrée qui vient d'une mécanique que l'app n'a pas est une alternative, pas une exigence. Aucun KPI d'AREA 0.4.1 n'en a. Si une entrée dont le KPI a besoin est écartée dans le plan, le KPI est `not_applicable`.
+1. **Les mécaniques.** Si le KPI a besoin de mécaniques et que l'app n'en a aucune, le KPI est `not_applicable`. De même quand le propriétaire a choisi de ne pas suivre les features que l'app contient. Pour le KPI de référence d'un pilier, il est plutôt `not_measurable` : l'Advocacy demande que l'app permette de la partager (la mécanique `referral`). AREA l'attend dans toutes les apps, et la raison dit ce qui suffit : un bouton « Partager l'app » qui envoie le lien de la fiche du store.
+2. **Les entrées.** Une entrée qui vient d'une mécanique que l'app n'a pas est une alternative, pas une exigence. Aucun KPI d'AREA 0.5.0 n'en a. Si une entrée dont le KPI a besoin est écartée dans le plan, le KPI est `not_applicable`.
 3. **`not_measurable`.** Une entrée dont le KPI a besoin est `missing`.
 4. **`partial`.** Au moins une de ces conditions est vraie, et le diagnostic liste chacune de celles qui le sont :
    - il n'y a pas de plan, donc le moment aha ou l'action cœur n'est écrit nulle part ;

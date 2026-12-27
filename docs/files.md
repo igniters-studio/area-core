@@ -16,7 +16,7 @@ Everything area-core reads or writes lives in `.area/`, at the root of the app's
     └── report.html      the diagnostic as a page                area-core report
 ```
 
-The schemas of area-core's own files are versioned with the package (`0.5.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 to 0.4 stay valid: what 0.5.0 adds, the model of the agent that wrote the inventory, is optional. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
+The schemas of area-core's own files are versioned with the package (`0.6.0` today). Each file carries its schema version in `version`. Files written with the schemas 0.1 to 0.5 stay valid: the stricter rules of 0.6.0 (the numbers of the action plan, what `validation` records) apply only to files that name it. `legacy.yaml` is AREA's own format, and AREA's validator checks it.
 
 ## `plan.yaml`
 
@@ -31,7 +31,7 @@ The schemas of area-core's own files are versioned with the package (`0.5.0` tod
 | `core_action` | Its description and the closed list of `core_action_type`. Required. |
 | `aha_moment` | Its description, its `aha_version` and the history of earlier definitions. Required. |
 | `windows` | The activation window and the recommendation window (`recommendation_days`, 30 by default), in days, the period of core usage and of advocacy, the retention reading points, the power user threshold. |
-| `mechanics` | Each of AREA's mechanics, `present: true` or `false`. `skip` names a conditional event that does not apply, with why: `onboarding_step_completed` for a one-step onboarding, for example. Required. |
+| `mechanics` | Each of AREA's mechanics, `present: true` or `false`: a fact about the app. `followed: false`, on `features` only and with a `note`, is the owner's choice not to follow the features the app has: `feature_used` leaves the score. `skip` names a conditional event that does not apply, with why: `onboarding_step_completed` for a one-step onboarding, for example. Required. |
 | `closed_lists` | The app's own lists for AREA's app-defined properties: `feature_name`, `screen_name`, `step_name`, `content_type`, `user_plan`. |
 | `app_events` | The app's own events, each with the `question` it answers and, optionally, its `kpi`. |
 | `setup_changes` | Dated changes that affect a KPI, such as where the app offers to share it, or how often the satisfaction question is asked. |
@@ -43,7 +43,10 @@ The schemas of area-core's own files are versioned with the package (`0.5.0` tod
 - **`app`:** the app's name, platform, sector and persona, plus `frequency` (daily, weekly or occasional), which sets the default windows.
 - **`business_model`:** a summary, the values of `user_plan` (`paid_tiers`) and whether there is a trial.
 - **`objectives` and `questions`:** the owner's own. The diagnostic answers each question.
-- **`validation`:** `by_owner: false` means the content is a proposal, read as hypotheses.
+- **`validation`:** what the owner reviewed, part by part.
+  - `validated` lists the parts they read in full and approved, among `app`, `business_model`, `objectives`, `questions`, `goals`, `core_action`, `aha_moment`, `windows`, `mechanics`, `closed_lists`, `app_events` and `legacy`.
+  - `not_reviewed` lists the parts written without their review, such as the questions of the app's own events.
+  - `by_owner: true` means everything was reviewed: it needs `validated` and `date`, and refuses a `not_reviewed` that is not empty. `by_owner: false` with no `validated` means the content is a proposal, read as hypotheses.
 - **`sources`:** each file the context was distilled from, with its `sha256`. A changed hash calls for a new distillation.
 
 ## `legacy.yaml`
@@ -51,7 +54,7 @@ The schemas of area-core's own files are versioned with the package (`0.5.0` tod
 This is [AREA's format](https://github.com/igniters-studio/area-framework/blob/main/spec/mvt.md#adopting-area-in-an-existing-app), written once when an existing app adopts AREA:
 
 ```yaml
-area_version: 0.4.1      # the version of AREA at adoption
+area_version: 0.5.0      # the version of AREA at adoption
 adopted_at: 2026-11-01   # the day the list closes
 events:
   workout_saved:                       # the name the app already sends
@@ -65,7 +68,16 @@ events:
       origin:                          # different values: the name and the values
         as: entry_point
         values: { push: notification, home_icon: icon }
+  account_logout:                      # an event of the app's own
+    own: true                          # it keeps its name and its properties
 ```
+
+Each event takes one of two forms, never both:
+
+- **`as`:** the event plays an AREA role, even under a name that does not look like it. It counts as that AREA event.
+- **`own: true`:** the event plays no AREA role, and its name or one of its properties does not follow AREA's conventions. It keeps them all, and counts in no AREA KPI. An own event that follows the conventions throughout needs no line.
+
+Look for the role first: an event marked `own` by mistake leaves its KPI not measurable. An own event also has its question in the plan's `app_events`; one that answers none has no reason to be sent.
 
 `npx area-core validate legacy` runs AREA's validator on it. `npx area-core check legacy-closure` proves it stayed closed ([cli.md](cli.md#check-legacy-closure)).
 
@@ -81,7 +93,7 @@ The legacy list the `area-audit` skill proposes, before the owner validates it. 
 
 ```yaml
 # Proposed by the area-audit skill: not the app's list until the owner validates it (area-plan).
-area_version: 0.4.1
+area_version: 0.5.0
 adopted_at: 2026-12-04            # the day of the proposal
 events:
   # The core action: saving a run. Sent after the insert succeeds, src/features/workouts/save.ts:42.
@@ -160,9 +172,9 @@ The inventory holds facts and no verdicts. `scan --inventory` writes its determi
 - the verdict of each AREA event;
 - the verdict of each KPI, with its reasons;
 - the app's own events, with their question;
-- `catalog_events`: every event of the catalog with its status (`area`, `legacy`, `proposed`, `app_defined`, `error`) and the AREA event it fills or would fill;
+- `catalog_events`: every event of the catalog with its status (`area`, `legacy`, `proposed`, `app_defined`, `error`) and the AREA event it fills or would fill (`null` for the app's own);
 - `extraction`, when `area-core catalog` wrote the catalog: how many calls, events and properties it could not fully read;
 - `projection`, while there is a proposed legacy list: the score and the pillar verdicts it would give, the KPIs it changes, and the expected AREA events still missing with it;
 - every finding of the checks.
 
-The `area-audit` skill adds `summary`, `action_plan`, `questions` and `notes`. `area-core report` renders the whole as `.area/audit/report.html`, with the divergences of the inventory. How each verdict is decided: [scoring.md](scoring.md).
+The `area-audit` skill adds `summary`, `action_plan`, `questions` and `notes`. Each item of the action plan has its number as `id` (`A1`, `A2`…), used once and kept from one audit to the next, and lists in `kpis` only KPIs that are not measurable or partial today. `area-core report` renders the whole as `.area/audit/report.html`, with the divergences of the inventory. How each verdict is decided: [scoring.md](scoring.md).

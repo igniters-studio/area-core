@@ -4,10 +4,11 @@
  * inside AREA's closed lists; the app's own closed lists and events are written in the plan.
  */
 import { AREA_VERSION, areaEvent, areaMechanic, areaProperty, closedValues, eventProperties } from './registry.ts';
+import { isOwnEvent } from './check-names.ts';
 import type { NamedEvent } from './check-names.ts';
 import type { Fill, Mapping } from './mapping.ts';
 import { say } from './messages.ts';
-import { expectations, mechanicStates } from './mvt.ts';
+import { expectations, FOLLOWED_BY_CHOICE, mechanicStates } from './mvt.ts';
 import type { Finding, Plan } from './types.ts';
 
 /** The app-defined AREA properties whose values form a closed list (versions are not lists). */
@@ -97,6 +98,7 @@ export function checkPlan(mapping: Mapping, named: readonly NamedEvent[], plan?:
           add('error', 'invalid_skip', `${id}.${event}`, say('invalid_skip', { event, id }));
         }
       }
+      if (declared.followed === false && id !== FOLLOWED_BY_CHOICE) add('error', 'invalid_followed', id, say('invalid_followed', { id, only: FOLLOWED_BY_CHOICE }));
     }
   }
 
@@ -107,6 +109,9 @@ export function checkPlan(mapping: Mapping, named: readonly NamedEvent[], plan?:
     }
   }
 
+  // An event whose mechanic the plan denies has one finding: which of the two is wrong. Its
+  // properties are checked once the plan says the app has the mechanic.
+  const denied = new Set<string>();
   for (const x of expectations(states)) {
     const fill = mapping.fills.get(x.event.name);
     // The plan already says the app cannot share itself: a product gap to see, not code that
@@ -119,14 +124,20 @@ export function checkPlan(mapping: Mapping, named: readonly NamedEvent[], plan?:
       add('error', 'event_missing', event, condition ? say('event_missing_condition', { event, why, condition }) : say('event_missing', { event, why }));
     }
     if (x.absent && fill) {
-      add('warning', 'mechanic_absent_but_sent', x.event.name, say('absent_but_sent', { event: fill.appEvent, reason: x.reason! }));
+      denied.add(x.event.name);
+      add('warning', 'mechanic_absent_but_sent', x.event.name, say('absent_but_sent', { event: fill.appEvent, id: x.event.mechanic! }));
+    }
+    if (x.unfollowed && fill) {
+      denied.add(x.event.name);
+      add('warning', 'mechanic_unfollowed_but_sent', x.event.name, say('unfollowed_but_sent', { event: fill.appEvent, id: x.event.mechanic! }));
     }
   }
 
-  for (const fill of mapping.fills.values()) findings.push(...propertyFindings(fill, plan));
+  for (const fill of mapping.fills.values()) if (!denied.has(fill.area)) findings.push(...propertyFindings(fill, plan));
 
   if (plan) {
-    const own = named.filter((e) => e.status === 'app_defined' || e.status === 'error');
+    // An own event the legacy list keeps still answers a question, or has no reason to be sent.
+    const own = named.filter(isOwnEvent);
     for (const e of own) {
       if (!plan.app_events?.[e.name]) {
         add('warning', 'app_event_undocumented', e.name, say('app_event_undocumented', { event: e.name }));

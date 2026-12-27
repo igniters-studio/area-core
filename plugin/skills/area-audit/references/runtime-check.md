@@ -64,6 +64,7 @@ never from memory. Take the surfaces from the inventory: each one is a path to d
 6. **The core action** (`core_action_completed`, or the event that plays its role) arrives on every
    completion, the first included, from **every** surface of the inventory: screen, widget,
    notification action, extension. A non-user path (an import, a sync, a restore) sends nothing.
+   An automatic type is sent once when the app shows new results, and not when nothing is new.
 7. **Each present mechanic**, one pass per event: grant **and** deny each permission (on Android,
    after two denials the system answers without a dialog: `permission_denied` is still sent); open
    a notification with the app killed and in the background; open a deep link the same two ways;

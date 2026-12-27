@@ -7,7 +7,8 @@ description: Turns AREA Framework recommendations into tracking code in a React 
 
 Turns what AREA recommends into code, in one of two modes:
 
-- **Mode A, fix a gap.** Input: an `action_plan` item of `.area/audit/diagnostic.json`, an AREA
+- **Mode A, fix a gap.** Input: an `action_plan` item of `.area/audit/diagnostic.json`, most often by
+  its number ("Fix A4 of the audit"), an AREA
   event the diagnostic marks missing, incomplete or with a coverage gap, or a KPI whose verdict is
   `partial` or `not_measurable`.
 - **Mode B, instrument a feature.** Input: a feature that was just built, a diff, or the screens
@@ -53,7 +54,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.7.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.8.0 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -95,6 +96,11 @@ the report.
 ## Mode A: fix a gap from the diagnostic
 
 1. **Find what the input refers to in `diagnostic.json`.**
+   - A number (`A4`, "A4 of the audit"): the `action_plan` item whose `id` is that number. Repeat its
+     title before starting, so the owner sees it is the right one. When no item has it, list the
+     numbers and titles there are, and ask; never take the nearest one. In a diagnostic whose ids are
+     not numbers (written before area-core 0.8.0), `A4` is the fourth item in the order of `rank`, as
+     the page and `npx area-core report` show it.
    - An `action_plan` item: its `events`, `kpis`, `problem`, `fix`, `agent_prompt`. Its `code` is a
      suggestion written by the audit, never applied as is: check it against the rules below.
    - An event: its entry in `events` (`verdict`, `reason`, `missing_properties`,
@@ -109,7 +115,7 @@ the report.
    | `invite_shared` `missing`, or Advocacy `not_measurable`, because the app does not let users share it | The feature is missing, not only its event. Propose a "Share the app" button that sends the link to the store page; build it only if the owner agrees, with `invite_shared` sent when the share starts. Never send the event without the button |
    | `incomplete` | Add the missing required properties, with values from the closed list |
    | `coverage_gap` | Find the surfaces that run the action and do not send; send from the executor they share, or from each surface that has its own executor |
-   | `wrong` | The event fires on something other than the outcome (a tap, a screen shown, a dismiss, a non-user path): move it to the outcome. If its meaning is wrong, the AREA event replaces it ([conventions](#legacy-and-names)) |
+   | `wrong` | The event fires on something other than the outcome (a tap, a screen shown, a dismiss, a non-user path): move it to the outcome. If its meaning is wrong, send the AREA event on the right outcome; the old event may stay next to it as an own event ([conventions](#legacy-and-names)) |
    | A Foundation `incomplete` or `missing` | Fix it in the adapter: identity, common properties, consent gate, environment. [references/adapter.md](references/adapter.md) |
    | A KPI `not_measurable` because the core action or the aha moment is not defined | A product decision, not code: ask the owner, then record it in the plan (the `area-plan` skill) |
 
@@ -126,10 +132,13 @@ the report.
 2. **Find the mechanics.** Read `get_framework` (section `mechanics`) and decide which mechanics
    the feature has: onboarding, permissions, notifications, incoming links, a satisfaction
    question, sharing, referral, a feature beyond the core action, and so on. Also decide:
-   - Is it the core action, or a new type of it? AREA 0.4.1 has one core action per app: a new
+   - Is it the core action, or a new type of it? AREA 0.5.0 has one core action per app: a new
      type only if it brings the same value as the others. Then it sends `core_action_completed`
      (or the legacy event that fills it) with a `core_action_type` the plan lists, never an event
      of its own. Otherwise it is a feature (`feature_used`) or a step toward the aha moment.
+     An outcome the app produces on its own counts only when the user set it up, with its own
+     `core_action_type`, sent when they see new results in the open app, once for all of them; never
+     from the background, never for a sync, an import, a restore or a migration.
    - Does it move the aha moment? Changing the definition is the owner's call, and takes a new
      `aha_version`. Never change it on your own.
    - Does it change a setup a KPI depends on (where the app offers to share it, how often the
@@ -213,6 +222,9 @@ Provider specifics, only for the provider the app uses:
 - An event listed in `.area/legacy.yaml` keeps its name and the property names and values its
   entry maps. Send it from the surfaces it misses; never send the AREA event it fills as well (the
   check reports `filled_twice`).
+- An event listed with `own: true` is the app's own: it keeps its name and its properties, and fills no
+  AREA event. A property you add to it follows AREA (`check_name`): the list cannot tell it from the
+  old ones, and no check will.
 - An event the audit proposed in `.area/legacy.draft.yaml` (status `proposed` in the diagnostic's
   `catalog_events`) is never renamed either: the owner validates the mapping through the
   `area-plan` skill. Fix it under its own name, as a legacy event, and leave the draft alone.
@@ -228,12 +240,14 @@ Provider specifics, only for the provider the app uses:
   read as itself, so the legacy list does not change. The generated types carry only the mapped
   properties: extend the event's type in the adapter.
 - Every new event follows AREA's names.
-- Never add a line to the legacy list after `adopted_at`. The only later additions are old names
-  of entries AREA renames, and that is not this skill's work: if the code sends a name that is in
-  neither AREA nor the list, the fix is to send AREA's name.
-- An event whose meaning is wrong is not kept under a new meaning: the AREA event replaces it, and
-  the two are never sent for the same action. Say so in the report, since the old event's history
-  stops there.
+- Never add a line to the legacy list after `adopted_at`: that is not this skill's work. When
+  `check names` refuses an event, find out when the app started to send it. New: rename it. Sent before
+  `adopted_at`, or while the app has no list yet: never rename it, and send the owner to `area-plan`,
+  which lists it (`as` or `own: true`).
+- An event whose meaning is wrong fills no AREA event: send the AREA event on its outcome. The old one
+  may stay next to it, as the app's own event with a question, or go: the owner decides. Never give the
+  old event a new meaning. Only an event that carries an **AREA name** with another meaning changes
+  name; say so in the report, since its history stops there.
 
 ### Update the catalog
 
@@ -272,8 +286,8 @@ End with a tracking diff, short:
 - **Left untracked**: each interaction deliberately left out, with a one-line reason.
 - **Not verified**: the runtime check, a native extension, anything you could not run.
 
-`diagnostic.json` is not edited: list the `action_plan` ids this change addresses, and the next
-audit rewrites it.
+`diagnostic.json` is not edited: list the numbers of the `action_plan` items this change addresses,
+and the next audit rewrites it, keeping the number of each item still to do.
 
 ## When the Stop hook calls
 

@@ -10,9 +10,11 @@ Dans le repo de l'app, en dépendance de développement épinglée sur une versi
 | --- | --- | --- | --- | --- |
 | L'ajouter | `npm i -D -E @igniters/area-core` | `yarn add -D -E @igniters/area-core` | `pnpm add -D -E @igniters/area-core` | `bun add -d --exact @igniters/area-core` |
 | Le lancer | `npx area-core …` | `yarn area-core …` | `pnpm exec area-core …` | `bunx area-core …` |
-| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.7.0 …` | `yarn dlx @igniters/area-core@0.7.0 …` | `pnpm dlx @igniters/area-core@0.7.0 …` | `bunx @igniters/area-core@0.7.0 …` |
+| Le lancer une fois, sans l'ajouter | `npx --yes @igniters/area-core@0.8.0 …` | `yarn dlx @igniters/area-core@0.8.0 …` | `pnpm dlx @igniters/area-core@0.8.0 …` | `bunx @igniters/area-core@0.8.0 …` |
 
-Puis vérifiez-le : `area-core --version` affiche `area-core <version> (AREA 0.4.1)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
+Puis vérifiez-le : `area-core --version` affiche `area-core <version> (AREA 0.5.0)`. Les exemples de ces guides écrivent `npx area-core` : utilisez la forme de votre gestionnaire.
+
+**Installez-le avant tout `npx area-core`.** Le package est `@igniters/area-core` ; `area-core` n'est que le nom de sa commande. Sans le package dans l'app, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre : il répond 404. Pour l'essayer sans l'installer, prenez le nom complet, à la ligne « Le lancer une fois » ci-dessus.
 
 Dans Claude Code, ajoutez aussi le plugin. Il ne dépend pas du gestionnaire de paquets de l'app : il appelle la ligne de commande par `npx`, livré avec Node. Il apporte les trois skills, le serveur MCP et l'avertissement facultatif sur les écrans modifiés :
 
@@ -22,6 +24,15 @@ claude plugin install area-core@area-core --scope project
 ```
 
 Installez-le à la portée du projet. À la portée utilisateur, le plugin se chargerait aussi dans des repos qui ne sont pas des apps.
+
+- **Vous aviez déjà ajouté la marketplace ?** `marketplace add` répond alors qu'elle est déjà sur le disque, et garde la copie qu'il a, peut-être ancienne. Mettez-la à jour, puis le plugin, et relancez Claude Code :
+
+  ```bash
+  claude plugin marketplace update area-core
+  claude plugin update area-core@area-core
+  ```
+
+- **L'option `analytics_guard`,** que mentionne l'installation, est active par défaut et ne demande aucune réponse. À la fin d'un tour, elle avertit quand un écran modifié ajoute une interaction sans aucun appel de tracking. Elle ne bloque jamais et n'envoie rien. Pour la couper, mettez-la à `false` dans les options du plugin (`/plugin` dans Claude Code).
 
 ## 2. Donner un catalogue d'events aux contrôles
 
@@ -55,11 +66,12 @@ npx area-core validate .area/plan.yaml
 
 ### Une app existante : la liste legacy
 
-Une app qui envoie déjà des events ne les renomme jamais : ce serait couper toutes les séries que lisent ses tableaux de bord. À l'adoption, elle les liste plutôt une fois dans `.area/legacy.yaml` : chaque event existant, l'event AREA qu'il remplit, et la correspondance de ses propriétés et de ses valeurs avec celles d'AREA. Le skill `area-audit` propose cette liste dans `.area/legacy.draft.yaml` ; `area-plan` la parcourt avec vous, event par event, écrit `.area/legacy.yaml` et supprime le brouillon. Sans brouillon, `area-plan` écrit la liste dans le même passage que le plan.
+Une app qui envoie déjà des events ne les renomme jamais : ce serait couper toutes les séries que lisent ses tableaux de bord. À l'adoption, elle les liste plutôt une fois dans `.area/legacy.yaml` : chaque event existant, l'event AREA qu'il remplit, et la correspondance de ses propriétés et de ses valeurs avec celles d'AREA ; ou `own: true` pour un event qui vous est propre et n'en remplit aucun. Le skill `area-audit` propose cette liste dans `.area/legacy.draft.yaml` ; `area-plan` la parcourt avec vous, event par event, écrit `.area/legacy.yaml` et supprime le brouillon. Sans brouillon, `area-plan` écrit la liste dans le même passage que le plan.
 
 Ensuite :
 
 - un event legacy compte comme l'event AREA qu'il remplit, dans chaque contrôle et dans le score ;
+- un event qui vous est propre (`own: true`) garde son nom et ses propriétés, et `check` ne les signale plus ;
 - la liste se ferme à sa date `adopted_at`. Tout nouvel event suit les noms d'AREA, et `area-core check legacy-closure` le prouve par l'historique git du fichier.
 
 ## 4. Contrôler et noter
@@ -87,11 +99,19 @@ Le skill `area-audit` lit le code là où un programme ne le peut pas : il suit
 
 > Audite le tracking de cette app.
 
+Demandez-le en **mode normal, pas en mode plan** : l'audit lance des commandes et écrit des fichiers dans `.area/`, ce que le mode plan refuse.
+
+**Inutile de connecter votre outil d'analytics.** L'audit lit le code. Connecter l'outil (son serveur MCP, ou sa vue de debug ouverte à côté de l'app) est facultatif. Cela ajoute la seule chose que le code ne montre pas : quels events arrivent vraiment, et avec quelles propriétés. Le skill le propose à la fin, comme contrôle à l'exécution. Le calcul du score n'en dépend pas.
+
 Il écrit deux fichiers, et rend le second sous forme de page :
 
 - `.area/audit/inventory.json` : les faits ;
 - `.area/audit/diagnostic.json` : les verdicts, le score, un plan d'action ordonné, les réponses aux questions de `context.yaml`, et les notes de l'audit ;
 - `.area/audit/report.html` : la même chose, en une page autonome à ouvrir dans un navigateur (`area-core report`).
+
+La page s'ouvre sur le score, ce qu'il veut dire, et le plan d'action : une ligne par point, chacun avec son numéro (`A1`, `A2`…). Les détails sont repliés en dessous. `area-core report` affiche la même liste numérotée dans le terminal.
+
+À côté du total, le Minimum Viable Tracking dit de quoi est fait le reste. « 0 sur 13 » peut être treize events manquants, ou treize events envoyés à qui il manque à chacun une propriété : le travail n'est pas le même.
 
 Son score est indicatif : il part de ce que votre agent a lu dans le code. La page le dit, et nomme le modèle de l'agent.
 
@@ -104,6 +124,8 @@ Le skill `area-fix` applique un point du plan d'action à la fois, ou instrument
 > Corrige A4 de l'audit.
 > Instrumente la nouvelle feature de partage.
 
+`A4` est le numéro qu'affiche la page. Un point garde son numéro d'un audit à l'autre, tant qu'il n'est pas fait.
+
 Chaque correction se termine par `check` et `score`, avant et après. Ensuite, deux habitudes gardent le tracking juste :
 
 - **En CI**, lancez `npx area-core check`. Il fait échouer le build sur une erreur. Voir [cli.md](cli.md#en-ci).
@@ -113,13 +135,23 @@ Chaque correction se termine par `check` et `score`, avant et après. Ensuite, d
 
 Une app qui tracke déjà envoie le plus souvent l'essentiel de ce qu'attend AREA, sous ses propres noms. Notés tels quels, ces events comptent comme manquants. Ce chemin propose d'abord la correspondance, montre ce qu'elle changerait, et ne renomme rien.
 
+**Avant de commencer,** installez le package dans l'app et le plugin dans Claude Code, comme à l'[étape 1](#1-installer). Avec npm :
+
+```bash
+npm i -D -E @igniters/area-core
+claude plugin marketplace add igniters-studio/area-core
+claude plugin install area-core@area-core --scope project
+```
+
+Sans la première ligne, `npx area-core` répond par une 404 de npm.
+
 1. **Le catalogue**, extrait du code quand l'app n'a pas de générateur :
 
    ```bash
    npx area-core catalog
    ```
 
-2. **L'audit mappe les events existants.** Dans Claude Code, demandez *« Audite le tracking de cette app »*. Le skill `area-audit` lit le code et écrit `.area/legacy.draft.yaml` : pour chaque event que l'app envoie, l'event AREA qu'il remplirait, par rôle et jamais par nom, avec la raison en commentaire.
+2. **L'audit mappe les events existants.** Dans Claude Code, en mode normal et pas en mode plan, demandez *« Audite le tracking de cette app »*. Le skill `area-audit` lit le code et écrit `.area/legacy.draft.yaml` : pour chaque event que l'app envoie, l'event AREA qu'il remplirait, par rôle et jamais par nom, avec la raison en commentaire. Un event qui n'en remplit aucun, et dont le nom ou une propriété ne suit pas AREA, est proposé avec `own: true` : il garde son nom.
 3. **Le score montre aujourd'hui et avec la correspondance.**
 
    ```bash
@@ -128,7 +160,7 @@ Une app qui tracke déjà envoie le plus souvent l'essentiel de ce qu'attend ARE
    ```
 
    Sous les verdicts d'aujourd'hui, `score` affiche ceux qu'aurait l'app avec le brouillon, et les events AREA qui manquent même avec lui. La page montre les deux côte à côte, et liste vos events face à AREA ([cli.md](cli.md#la-projection)).
-4. **`area-plan` valide la correspondance.** Demandez *« Écris le plan de tracking AREA de cette app »*. Le skill parcourt le brouillon avec vous, event par event, écrit `.area/legacy.yaml` avec la date du jour comme date d'adoption, et supprime le brouillon. Dès lors, les events mappés comptent comme les events AREA qu'ils remplissent, et la liste est fermée.
+4. **`area-plan` valide la correspondance.** Demandez *« Écris le plan de tracking AREA de cette app »*. Le skill parcourt le brouillon avec vous, event par event. Un event qui vous est propre est gardé tel quel, ou retiré s'il ne répond à aucune question : vous n'avez jamais à le renommer. Le skill écrit ensuite `.area/legacy.yaml` avec la date du jour comme date d'adoption, et supprime le brouillon. Dès lors, les events mappés comptent comme les events AREA qu'ils remplissent, `check names` accepte ceux qui vous sont propres, et la liste est fermée.
 
 Corrigez ensuite ce qui manque encore avec `area-fix`, comme à l'[étape 6](#6-corriger-puis-garder-le-tracking-juste).
 

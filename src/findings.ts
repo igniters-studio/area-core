@@ -11,14 +11,21 @@ export interface FindingGroup extends Pick<Finding, 'severity' | 'check' | 'code
   readonly names?: string[];
 }
 
-/** Groups the findings of the object_verb rule, the one whose message repeats the vocabulary. */
+/** The rules one app often breaks many times, each with the message that says it once. */
+const GROUPED: Record<string, (count: number) => string> = {
+  'error names object_verb': (count) => say('name_grammar_group', { count, verbs: VERBS }),
+  'warning plan app_event_undocumented': (count) => say('app_event_undocumented_group', { count }),
+};
+
+/** Groups the findings of each of those rules at the place of its first one. */
 export function groupFindings(findings: readonly Finding[]): FindingGroup[] {
-  const same = (f: Finding) => f.check === 'names' && f.code === 'object_verb' && f.severity === 'error';
-  const names = findings.filter(same).map((f) => f.subject ?? f.message);
-  if (names.length < 2) return [...findings];
-  const first = findings.findIndex(same);
-  return findings.flatMap((f, i): FindingGroup[] => {
-    if (!same(f)) return [f];
-    return i === first ? [{ severity: f.severity, check: f.check, code: f.code, message: say('name_grammar_group', { count: names.length, verbs: VERBS }), names }] : [];
+  const rule = (f: Finding) => `${f.severity} ${f.check} ${f.code}`;
+  const byRule = new Map<string, Finding[]>();
+  for (const f of findings) if (GROUPED[rule(f)]) byRule.set(rule(f), [...(byRule.get(rule(f)) ?? []), f]);
+  return findings.flatMap((f): FindingGroup[] => {
+    const same = byRule.get(rule(f)) ?? [];
+    if (same.length < 2) return [f];
+    if (same[0] !== f) return [];
+    return [{ severity: f.severity, check: f.check, code: f.code, message: GROUPED[rule(f)]!(same.length), names: same.map((x) => x.subject ?? x.message) }];
   });
 }

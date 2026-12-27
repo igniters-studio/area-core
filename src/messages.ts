@@ -60,6 +60,10 @@ export const MESSAGES = {
   },
   consent_unknown: { en: 'not known whether consent is required: only the plan can say', fr: 'on ne sait pas si le consentement est requis : seul le plan peut le dire' },
   skipped: { en: 'skipped in the plan: {why}', fr: 'écarté dans le plan : {why}' },
+  not_followed: {
+    en: 'the app has the {mechanic} mechanic, and its owner chose not to follow it: {why}',
+    fr: "l'app a la mécanique « {mechanic|try} », et son propriétaire a choisi de ne pas la suivre : {why}",
+  },
   not_expected: { en: 'not expected', fr: 'non attendu' },
   core_not_sent: { en: 'a core event the app does not send', fr: "un event du socle que l'app n'envoie pas" },
   mechanic_not_sent: { en: 'required by the {mechanic} mechanic, not sent', fr: 'exigé par la mécanique {mechanic}, non envoyé' },
@@ -124,6 +128,15 @@ export const MESSAGES = {
   // check names.
   name_duplicate: { en: '"{name}" appears twice in the catalog', fr: '« {name} » apparaît deux fois dans le catalogue' },
   name_advice: {
+    en: '{issue}. If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. If it is new, rename it.',
+    fr: "{issue|tr}. Si l'app l'envoyait déjà en adoptant AREA, inscrivez-le dans .area/legacy.yaml : « as: <event AREA> » s'il en remplit un, « own: true » s'il n'en remplit aucun. S'il est nouveau, renommez-le.",
+  },
+  property_advice: {
+    en: '{issue}. If the app already sent this event when it adopted AREA, list the event in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. If the property is new, rename it.',
+    fr: "{issue|tr}. Si l'app envoyait déjà cet event en adoptant AREA, inscrivez l'event dans .area/legacy.yaml : « as: <event AREA> » s'il en remplit un, « own: true » s'il n'en remplit aucun. Si la propriété est nouvelle, renommez-la.",
+  },
+  // Before 0.8.0.
+  name_advice_before: {
     en: '{issue}. Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.',
     fr: "{issue|tr}. Renommez-le, ou inscrivez-le dans .area/legacy.yaml si l'app l'envoyait déjà en adoptant AREA.",
   },
@@ -136,6 +149,11 @@ export const MESSAGES = {
   name_length_user: { en: '"{name}" has {count} characters, more than {max} for a user property', fr: '« {name} » a {count} caractères, plus que {max} pour une propriété utilisateur' },
   name_grammar: { en: '"{name}" does not end with an object then a verb of the vocabulary ({verbs})', fr: '« {name} » ne se termine pas par un objet puis un verbe du vocabulaire ({verbs})' },
   name_grammar_group: {
+    en: '{count} event names do not end with an object then a verb of the vocabulary ({verbs}). List each one the app already sent when it adopted AREA in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. Rename the new ones:',
+    fr: "{count} noms d'event ne se terminent pas par un objet puis un verbe du vocabulaire ({verbs}). Inscrivez dans .area/legacy.yaml ceux que l'app envoyait déjà en adoptant AREA : « as: <event AREA> » pour celui qui en remplit un, « own: true » pour celui qui n'en remplit aucun. Renommez les nouveaux :",
+  },
+  // Before 0.8.0.
+  name_grammar_group_before: {
     en: '{count} event names do not end with an object then a verb of the vocabulary ({verbs}). Rename each one, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA:',
     fr: "{count} noms d'event ne se terminent pas par un objet puis un verbe du vocabulaire ({verbs}). Renommez chacun, ou inscrivez-le dans .area/legacy.yaml si l'app l'envoyait déjà en adoptant AREA :",
   },
@@ -175,8 +193,25 @@ export const MESSAGES = {
   },
   why_core: { en: 'a core event', fr: 'un event du socle' },
   why_mechanic: { en: 'required by the {id} mechanic', fr: 'exigé par la mécanique {id}' },
-  absent_but_sent: { en: '{event} is sent, but {reason}: one of the two is wrong', fr: "{event} est envoyé, mais {reason|tr} : l'un des deux est faux" },
+  invalid_followed: {
+    en: 'the plan sets followed: false on {id}: only {only} can be present and not followed. A mechanic the app has is owed its events',
+    fr: 'le plan met followed: false sur {id} : seule {only} peut être présente et non suivie. Une mécanique que l\'app contient doit ses events',
+  },
+  // Before 0.8.0.
+  absent_but_sent_before: { en: '{event} is sent, but {reason}: one of the two is wrong', fr: "{event} est envoyé, mais {reason|tr} : l'un des deux est faux" },
+  absent_but_sent: {
+    en: '{event} is sent, but the plan says the app has no {id} mechanic. If the app has it, set present: true in the plan; otherwise remove the event. Its properties are not checked until then.',
+    fr: "{event} est envoyé, mais le plan dit que l'app n'a pas la mécanique {id}. Si l'app l'a, mettez present: true dans le plan ; sinon, retirez l'event. Ses propriétés ne sont pas contrôlées d'ici là.",
+  },
+  unfollowed_but_sent: {
+    en: '{event} is sent, but the plan says the app does not follow its {id} mechanic. Remove followed: false from the plan, or remove the event. Its properties are not checked until then.',
+    fr: "{event} est envoyé, mais le plan dit que l'app ne suit pas sa mécanique {id}. Retirez followed: false du plan, ou retirez l'event. Ses propriétés ne sont pas contrôlées d'ici là.",
+  },
   app_event_undocumented: { en: "{event} is the app's own event, and the plan writes no question it answers", fr: "{event} est un event propre à l'app, et le plan n'écrit aucune question à laquelle il répond" },
+  app_event_undocumented_group: {
+    en: "{count} of the app's own events have no question written in the plan. Write the question each one answers, or remove the event:",
+    fr: "{count} events propres à l'app n'ont aucune question écrite dans le plan. Écrivez la question à laquelle chacun répond, ou retirez l'event :",
+  },
   app_event_not_sent: { en: 'the plan lists {event}, which the catalog does not define', fr: 'le plan liste {event}, que le catalogue ne définit pas' },
 
   // The legacy list: mapping, draft, closure.
@@ -200,6 +235,20 @@ export const MESSAGES = {
   closure_value_added: { en: 'value "{value}" of {subject} was added after {date}. {rule}.', fr: 'la valeur « {value} » de {subject} a été ajoutée après le {date}. {rule|tr}.' },
   closure_added: { en: '{subject} was added after {date}. {rule}.', fr: '{subject} a été ajouté après le {date}. {rule|tr}.' },
   closure_target: { en: '{subject} now fills {now} instead of {before}. {rule}.', fr: '{subject} remplit maintenant {now} au lieu de {before}. {rule|tr}.' },
+  closure_now_own: { en: "{subject} is now marked as the app's own event, and no longer fills {before}. {rule}.", fr: "{subject} est maintenant marqué comme propre à l'app, et ne remplit plus {before}. {rule|tr}." },
+  closure_now_fills: { en: "{subject} now fills {now}; it was marked as the app's own event. {rule}.", fr: "{subject} remplit maintenant {now} ; il était marqué comme propre à l'app. {rule|tr}." },
+  closure_own_batch: {
+    en: 'own events added after {date}: {events}. A list closed before AREA 0.5.0 could not hold them, so AREA lets it add them once, if the app already sent them before that date: check it in the history of the code',
+    fr: "events propres à l'app ajoutés après le {date} : {events}. Une liste fermée avant AREA 0.5.0 ne pouvait pas les contenir : AREA permet de les ajouter une fois, si l'app les envoyait déjà avant cette date. Vérifiez-le dans l'historique du code",
+  },
+  closure_own_again: {
+    en: '{subject} was added as an own event after the list had already added its own events. AREA allows that addition once, so check this one by hand',
+    fr: "{subject} a été ajouté comme event propre à l'app alors que la liste avait déjà ajouté les siens. AREA ne permet cet ajout qu'une fois, donc vérifiez celui-ci à la main",
+  },
+  closure_own_closed: {
+    en: '{subject} was added as an own event after {date}. The list is closed: an event the app did not send at adoption follows the names of AREA. Remove the line, and rename the event',
+    fr: "{subject} a été ajouté comme event propre à l'app après le {date}. La liste est fermée : un event que l'app n'envoyait pas à l'adoption suit les noms d'AREA. Retirez la ligne, et renommez l'event",
+  },
   closure_value_target: { en: 'value "{value}" of {subject} now maps to "{now}" instead of "{before}". {rule}.', fr: 'la valeur « {value} » de {subject} correspond maintenant à « {now} » au lieu de « {before} ». {rule|tr}.' },
   closure_value_removed: { en: 'value "{value}" of {subject} was removed from the list', fr: 'la valeur « {value} » de {subject} a été retirée de la liste' },
   closure_property_removed: { en: '{subject} was removed from the list', fr: '{subject} a été retirée de la liste' },

@@ -57,6 +57,8 @@ export interface Catalog {
 
 export interface PlanMechanic {
   present: boolean;
+  /** `features` only: the app has them, and the owner chose not to follow their adoption (`note` says why). */
+  followed?: boolean;
   note?: string;
   skip?: Record<string, string>;
 }
@@ -89,6 +91,21 @@ export interface Plan {
 
 // ---- App context (schemas/context.schema.json) ----
 
+/** A part of context.yaml, plan.yaml or legacy.yaml the owner validates. */
+export type ValidatedPart =
+  | 'app'
+  | 'business_model'
+  | 'objectives'
+  | 'questions'
+  | 'goals'
+  | 'core_action'
+  | 'aha_moment'
+  | 'windows'
+  | 'mechanics'
+  | 'closed_lists'
+  | 'app_events'
+  | 'legacy';
+
 export interface AppContext {
   version: string;
   app: {
@@ -101,7 +118,8 @@ export interface AppContext {
   business_model?: { summary?: string; paid_tiers?: string[]; trial?: boolean };
   objectives?: { id: string; text: string; pillar?: Pillar; kpi?: string; events?: string[] }[];
   questions?: { id: string; text: string }[];
-  validation: { by_owner: boolean; date?: string };
+  /** `validated`: what the owner reviewed; `by_owner` is true only when that is everything. */
+  validation: { by_owner: boolean; date?: string; validated?: ValidatedPart[]; not_reviewed?: ValidatedPart[] };
   sources: { path: string; sha256: string }[];
 }
 
@@ -176,7 +194,7 @@ export type CatalogEventStatus = EventStatus | 'proposed';
 export interface CatalogEventEntry {
   name: string;
   status: CatalogEventStatus;
-  /** The AREA event it fills (area, legacy) or would fill (proposed). */
+  /** The AREA event it fills (area, legacy) or would fill (proposed); null for the app's own events. */
   fills: string | null;
   /** Defined in a function no code calls (extraction.unreferenced). */
   unreferenced?: boolean;
@@ -220,7 +238,7 @@ export interface Diagnostic {
   summary?: string;
   foundations: { id: FoundationId; verdict: 'met' | 'incomplete' | 'missing' | 'unchecked'; findings: string[]; evidence?: Location[] }[];
   score: { mvt: { correct: number; expected: number }; pillars: Record<Pillar, PillarScore> };
-  mechanics: { id: string; pillar?: Pillar; present: boolean | null; source: 'plan' | 'inventory' | 'code' | 'inferred'; evidence?: Location[] }[];
+  mechanics: { id: string; pillar?: Pillar; present: boolean | null; followed?: false; source: 'plan' | 'inventory' | 'code' | 'inferred'; evidence?: Location[] }[];
   events: {
     event: string;
     app_event: string | null;
@@ -235,7 +253,8 @@ export interface Diagnostic {
     surfaces_expected?: number;
   }[];
   kpis: { id: string; pillar: Pillar; reference: boolean; verdict: KpiVerdict; reasons: string[]; volume?: string }[];
-  app_events: { name: string; status: 'app_defined' | 'error'; question: string | null }[];
+  /** `legacy`: an own event the legacy list keeps under its name (`own: true`). */
+  app_events: { name: string; status: 'legacy' | 'app_defined' | 'error'; question: string | null }[];
   /** Every event of the catalog, and how it stands against AREA. */
   catalog_events?: CatalogEventEntry[];
   /** When `area-core catalog` wrote the catalog: what it could not read. */
@@ -244,6 +263,7 @@ export interface Diagnostic {
   projection?: Projection;
   findings: Finding[];
   action_plan?: {
+    /** Its number, A1, A2…, kept from one audit to the next. */
     id: string;
     rank: number;
     title: string;

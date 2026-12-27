@@ -6,6 +6,8 @@
 npx area-core <command> [options]
 ```
 
+Ces commandes demandent le package dans l'app : `npm i -D -E @igniters/area-core`, ou la forme de votre gestionnaire de paquets ([getting-started.md](getting-started.md#1-installer)). Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.8.0 <command>`.
+
 Les exemples ci-dessous tournent sur Runlog, l'app fictive de la fixture de test ([`test/fixtures/runlog`](../../test/fixtures/runlog)).
 
 ## Options communes
@@ -82,11 +84,11 @@ Donne à chaque event du catalogue son statut, puis contrôle les noms :
 
 ```
 $ npx area-core check names
-AREA 0.4.1 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
+AREA 0.5.0 · .area/catalog.json: 10 events (7 area, 1 legacy, 1 app_defined, 1 error)
 
 ✘ [names] paywall_shown: boolean "premium" does not start with is_ or has_
-✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
-✘ [names] "ShareTapped" does not end with an object then a verb of the vocabulary (started, completed, …). Rename it, or list it in .area/legacy.yaml if the app already sent it when it adopted AREA.
+✘ [names] "ShareTapped" does not match ^[a-z][a-z0-9_]*$ (lowercase snake_case). If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. If it is new, rename it.
+✘ [names] "ShareTapped" does not end with an object then a verb of the vocabulary (started, completed, …). If the app already sent it when it adopted AREA, list it in .area/legacy.yaml: "as: <AREA event>" when it fills one, "own: true" when it fills none. If it is new, rename it.
 
 3 error(s), 0 warning(s), 0 to review
 ```
@@ -96,9 +98,11 @@ Quand plusieurs noms enfreignent la même règle de vocabulaire, le message est 
 | Statut | Sens |
 | --- | --- |
 | `area` | Un event défini par AREA. |
-| `legacy` | Listé dans `.area/legacy.yaml`. Il garde son nom et compte comme l'event AREA qu'il remplit ; son nom n'est pas contrôlé. |
+| `legacy` | Listé dans `.area/legacy.yaml`. Il garde son nom et ses propriétés, dont les noms ne sont pas contrôlés. Avec `as`, il compte comme l'event AREA qu'il remplit. Avec `own: true`, il est propre à l'app et n'en remplit aucun. |
 | `app_defined` | Un event propre à l'app, nommé selon les règles d'AREA. |
 | `error` | Un event propre à l'app, hors de la liste legacy, dont le nom enfreint une règle. |
+
+**Une erreur sur un event que l'app envoyait déjà ne demande pas de le renommer.** Inscrivez l'event dans `.area/legacy.yaml` : avec `as` s'il joue un rôle d'AREA, avec `own: true` s'il n'en joue aucun ([files.md](files.md#legacyyaml)). Il en va de même pour un event dont le nom suit les règles, mais pas l'une de ses propriétés. Un event ajouté après l'adoption suit les noms d'AREA.
 
 Ce qu'il contrôle :
 
@@ -131,7 +135,9 @@ $ npx area-core check plan
 | `closed_list_open_in_code` | avertissement | Le code accepte n'importe quelle valeur là où AREA ou le plan ferme la liste. |
 | `closed_list_undocumented`, `closed_list_differs` | avertissement | Une liste propre à l'app (`feature_name`, `screen_name`…) manque dans le plan, ou diffère de celle du code. |
 | `mechanic_undeclared` | avertissement | Le plan ne dit pas si l'app a une mécanique. |
-| `mechanic_absent_but_sent` | avertissement | Le plan dit qu'une mécanique est absente, mais ses events sont envoyés. |
+| `mechanic_absent_but_sent` | avertissement | Le plan dit qu'une mécanique est absente, mais l'un de ses events est envoyé. C'est le seul constat de cet event : ses propriétés et ses valeurs ne sont pas jugées en plus. |
+| `invalid_followed` | erreur | Le plan écrit `followed: false` sur une autre mécanique que `features`. |
+| `mechanic_unfollowed_but_sent` | avertissement | Le plan dit que le propriétaire ne suit pas les features de l'app, mais `feature_used` est envoyé. |
 | `app_sharing_absent` | avertissement | Le plan dit que l'app ne permet pas de la partager. AREA l'attend de toutes les apps, donc `invite_shared` compte comme manquant dans le score. |
 | `app_event_undocumented`, `app_event_not_sent` | avertissement | Un event de l'app n'a pas de question dans le plan, ou le plan liste un event que le catalogue n'a pas. |
 | `area_version_differs`, `no_plan` | avertissement | Le plan suit une autre version d'AREA, ou il n'y a pas de plan (`--plan-optional` retire `no_plan`). |
@@ -153,7 +159,10 @@ $ npx area-core check legacy-closure
   - un changement d'`area_version` ou d'`adopted_at` ;
   - une liste qui s'est fermée sans avoir été commitée ;
   - un clone superficiel, ou un dossier hors de git. L'historique manque, donc le contrôle échoue plutôt que de passer en silence.
-- **À relire (`?`) :** un event, une propriété ou une valeur ajoutés, ou une correspondance modifiée. AREA ne les permet que pour ses propres renommages, et il ne publie pas encore ses renommages en données : une personne décide.
+  - un event propre à l'app (`own: true`) ajouté après `adopted_at`, dans une liste fermée sous AREA 0.5.0 ou plus : un nouvel event suit les noms d'AREA.
+- **À relire (`?`) :**
+  - un event, une propriété ou une valeur ajoutés, ou une correspondance modifiée. AREA ne les permet que pour ses propres renommages, et il ne publie pas encore ses renommages en données : une personne décide ;
+  - les events propres à l'app ajoutés à une liste fermée avant AREA 0.5.0, qui ne pouvait pas les contenir. AREA le permet une fois, pour des events que l'app envoyait déjà avant `adopted_at`. Ils sont nommés ensemble, et `adopted_at` ne change pas. Ceux qu'ajoute un commit suivant sont nommés un par un.
 - **Les avertissements :** un event, une propriété ou une valeur retirés.
 
 Sans `.area/legacy.yaml`, il n'y a rien à contrôler. Avant `adopted_at`, la liste est encore ouverte, donc aucun constat.
@@ -179,12 +188,12 @@ npx area-core score --inventory .area/audit/inventory.json --out .area/audit/dia
 
 ```
 $ npx area-core score --inventory .area/audit/inventory.json
-AREA 0.4.1 score · basis: inventory
+AREA 0.5.0 score · basis: inventory
 
 Indicative score: it starts from the audit's inventory, which a coding agent wrote (model: example-model-1).
 area-core computes the verdicts without a model; what the agent read in the code decides them.
 
-Minimum Viable Tracking: 4/10 expected events correct
+Minimum Viable Tracking: 4/10 expected events correct (2 missing, 1 incomplete, 1 with a coverage gap, 2 wrong)
 
 Activation  activation_rate        partial         (0 measurable, 4 partial, 0 not measurable, 1 n/a)
 Retention   core_retention         partial         (0 measurable, 4 partial, 0 not measurable, 0 n/a)
@@ -206,6 +215,8 @@ Events to fix:
 | `--legacy <file>` | Une liste legacy proposée, pour projeter le score avec elle. Par défaut : `.area/legacy.draft.yaml`, tant que `.area/legacy.yaml` n'existe pas. |
 | `--out <file>` | Écrit le diagnostic en JSON, valide selon [`schemas/diagnostic.schema.json`](../../schemas/diagnostic.schema.json). |
 
+À côté du total, le Minimum Viable Tracking dit ce que sont les autres events : manquants (rien n'est envoyé), incomplets (une propriété requise manque), avec un trou de couverture (l'event ne part pas de chaque endroit où l'action se fait) ou faux (envoyés au mauvais moment, ou avec une mauvaise valeur). Les verdicts ne changent pas : un event incomplet n'est pas compté comme correct.
+
 `score` sort toujours avec `0` : un score bas est un résultat. Les règles derrière chaque verdict sont dans [scoring.md](scoring.md).
 
 ### La projection
@@ -214,9 +225,9 @@ Le skill `area-audit` propose une correspondance des events que l'app envoie dé
 
 ```
 $ npx area-core score
-AREA 0.4.1 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
+AREA 0.5.0 score · basis: catalog · unchecked: plan, mechanics, foundations, surfaces, semantics
 
-Minimum Viable Tracking: 1/4 expected events correct
+Minimum Viable Tracking: 1/4 expected events correct (2 missing, 1 incomplete)
 
 Activation  activation_rate        not measurable  (0 measurable, 0 partial, 2 not measurable, 3 n/a)
 Retention   core_retention         not measurable  (0 measurable, 2 partial, 2 not measurable, 0 n/a)
@@ -279,9 +290,21 @@ npx area-core report --lang fr
 npx area-core report --diagnostic other/diagnostic.json --out other/report.html
 ```
 
-Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'importe quel navigateur :
+Rend un diagnostic en une page HTML autonome, à ouvrir depuis le disque dans n'importe quel navigateur, et affiche le plan d'action avec ses numéros :
 
-- **Ce qu'elle montre :** les piliers avec leur KPI de référence, leur verdict et leur volume ; le Minimum Viable Tracking ; les Fondations ; ce qui n'a pas été contrôlé ; vos events face à AREA ; les events à corriger ; les KPI pas entièrement mesurables ; le plan d'action, avec son code et ses prompts repliés ; les questions du propriétaire ; les constats ; les notes de l'audit ; les divergences de l'inventaire ; les events propres à l'app.
+```
+$ npx area-core report
+Action plan, 4 item(s):
+  A1  Detect the environment at runtime
+  A2  Send workout_saved from the quick-log widget
+  A3  Map ShareTapped to invite_shared
+  A4  Send satisfaction_prompt_answered
+To apply one, in Claude Code: "Fix A1 of the audit" (the area-fix skill).
+```
+
+- **D'abord, le score et quoi faire :** le résumé ; le Minimum Viable Tracking avec son détail et ce que chaque part veut dire ; les piliers avec leur KPI de référence, leur verdict et leur volume ; ce qui n'a pas été contrôlé ; le plan d'action, une ligne numérotée par point, son problème, sa correction, son code et son prompt repliés ; les questions du propriétaire, chacune avec les points qui la débloqueraient.
+- **Puis les détails, repliés :** les events à corriger ; les KPI pas entièrement mesurables ; les Fondations ; vos events face à AREA ; les events propres à l'app ; les constats ; les notes de l'audit ; les divergences de l'inventaire.
+- **Les numéros du plan d'action :** `A1`, `A2`…, ceux du diagnostic. Le skill `area-fix` les accepte : « Corrige A4 de l'audit ». Un diagnostic écrit avant la 0.8.0 peut avoir d'autres ids : ses points sont alors numérotés dans l'ordre du plan.
 - **Vos events face à AREA :** chaque event du catalogue, groupé par statut (AREA, mappé, proposé, propre à l'app, à renommer ou mapper), avec l'event AREA qu'il remplit. La section finit par « Encore manquants » : les events AREA attendus qu'aucun event de l'app ne remplit, avec la correspondance proposée quand il y en a une.
 - **Avec une projection :** un bandeau dit que la correspondance est une proposition que le propriétaire valide. Les cartes des piliers montrent chaque verdict « aujourd'hui → avec le mapping proposé », le Minimum Viable Tracking gagne une ligne avec le mapping, et le tableau des KPI une colonne.
 - **Avec un catalogue extrait :** un bandeau dit qu'`area-core catalog` l'a écrit, et compte ce qu'il n'a pas pu lire.

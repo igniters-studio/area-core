@@ -19,7 +19,7 @@ claude plugin marketplace add igniters-studio/area-core
 claude plugin install area-core@area-core --scope project
 ```
 
-The skills are then named `area-core:area-plan`, `area-core:area-audit` and `area-core:area-fix`. They load when a request matches their description, or when you name them.
+The skills are then named `area-core:area-plan`, `area-core:area-audit` and `area-core:area-fix`. They load when a request matches their description, or when you name them. The first command says the marketplace is "already on disk" when you added it before, and keeps its old copy: run `claude plugin marketplace update area-core`, then `claude plugin update area-core@area-core`, and restart Claude Code. The option `analytics_guard` is the one of [the Stop hook](#the-stop-hook).
 
 **In another agent** that reads Agent Skills:
 
@@ -52,14 +52,18 @@ What it does:
    - the question each of the app's own events answers.
 
    It never decides the core action or the aha moment alone. When nobody answers, it writes them as hypotheses (`validation.by_owner: false`).
+
+   It keeps the facts apart from the choices. Whether the app has a mechanic is read in the code, and no answer changes it. Which features to follow is a choice: "none" is one of the answers, it is written `followed: false`, never "the app has no features", and the skill says what each refusal changes in the score.
+
+   It records what the owner really reviewed (`validated`) and what it wrote without their review (`not_reviewed`), part by part, in `context.yaml` and at the head of the plan.
 5. **Writes `plan.yaml`:** each of AREA's mechanics, present or absent; the conditional events skipped, with their reason; the app's closed lists; its own events, each with a question. Then it validates the file.
-6. **Writes `legacy.yaml`, once,** when an existing app adopts AREA. When the audit left `.area/legacy.draft.yaml`, it validates that draft rather than starting from nothing: it checks each entry against the code, presents it to the owner event by event, writes `.area/legacy.yaml` with the day of validation as `adopted_at`, and deletes the draft. Without a draft, it maps each event the app already sends to the AREA event it fills, with its properties and values. Either way, at most one event fills `core_action_completed`, and the list goes through AREA's own validator.
+6. **Writes `legacy.yaml`, once,** when an existing app adopts AREA. When the audit left `.area/legacy.draft.yaml`, it validates that draft rather than starting from nothing: it checks each entry against the code, presents it to the owner event by event, writes `.area/legacy.yaml` with the day of validation as `adopted_at`, and deletes the draft. Without a draft, it maps each event the app already sends to the AREA event it fills, with its properties and values. For each event of the app's own, the owner says which question it answers: they keep it under its name (`own: true`), or remove it. Renaming it is never required. Either way, at most one event fills `core_action_completed`, and the list goes through AREA's own validator.
 7. **The catalog.** If the code has no catalog generator, it proposes one: a single place that defines the events, a typed `track()`, and a script that writes the catalog. It never imposes one.
 8. **Checks and scores.** It runs `check` and `score`, sorts what is left into "fix in the plan" and "for `area-fix`", and gives the verdict of each pillar.
 
 References inside the skill:
 - a commented template of `plan.yaml` and `context.yaml`;
-- each of the 14 mechanics: how to tell it is present, and its traps;
+- each of the 14 mechanics: how to tell it is present, and its traps; when an outcome the app produces on its own counts as the core action;
 - how to validate the audit's draft, and how to map legacy events;
 - the catalog generator.
 
@@ -82,24 +86,24 @@ What it does:
    - by role, never by name resemblance: which event says the app opens, the core action is completed, the aha moment is reached;
    - each property and value mapped to its AREA equivalent;
    - at most one event for `core_action_completed`, chosen with AREA's test: does a user who only does this action come back for the app's value? The other candidates take their real role, a step toward the aha moment or `feature_used`;
-   - an event that plays a role with a wrong meaning, such as one sent before the outcome, is not mapped: it is a finding;
+   - an event that plays no AREA role, and whose name or property does not follow AREA, gets `own: true`: it keeps both. The role is looked for first;
+   - an event that plays a role with a wrong meaning, such as one sent before the outcome, never counts as the AREA event: it is a finding. The app sends the AREA event, and may keep its own next to it;
    - the reason of each mapping in a YAML comment.
 
-   It never renames an event, and never writes `.area/legacy.yaml`: the owner validates the draft with `area-plan`.
-4. **Scores** with `score --inventory … --out .area/audit/diagnostic.json`. The score projects the draft by itself: next to today's verdicts, the diagnostic gets those the app would have with the mapping, and the AREA events still missing even with it ([scoring.md](scoring.md#7-the-projection)). It then adds what the program cannot write: a summary, an ordered action plan, the answers to the owner's questions, and its notes (a catalog written from the code, surfaces not traced, the runtime check). The action plan puts the Foundations first, then what moves a reference KPI, then the rest. Each item has its problem, its fix, suggested code and a prompt for a coding agent.
+   It never proposes to rename an event, and never writes `.area/legacy.yaml`: the owner validates the draft with `area-plan`.
+4. **Scores** with `score --inventory … --out .area/audit/diagnostic.json`. The score projects the draft by itself: next to today's verdicts, the diagnostic gets those the app would have with the mapping, and the AREA events still missing even with it ([scoring.md](scoring.md#7-the-projection)). It then adds what the program cannot write: a summary, an ordered action plan, the answers to the owner's questions, and its notes (a catalog written from the code, surfaces not traced, the runtime check). The action plan puts the Foundations first, then what moves a reference KPI, then the rest. Each item has its number (`A1`, `A2`…), its problem, its fix, suggested code and a prompt for a coding agent. Before writing an item, the skill checks it against AREA's registry (when the event goes out, its required properties and values) and its code against its own list of faults, so that it never suggests what it would report.
 5. **Renders the page** with `area-core report --lang <en|fr>`: `.area/audit/report.html`, one self-contained page that opens from disk. It shows:
-   - that the score is indicative, with the model that wrote the inventory;
+   - first, the summary, and Minimum Viable Tracking with what the rest is made of: missing, incomplete, coverage gap, wrong;
    - the verdict of each pillar, with its reference KPI and the volume it is read with;
-   - Minimum Viable Tracking and the Foundations;
-   - with a draft, each verdict today and with the proposed mapping;
-   - what was not checked;
-   - your events against AREA: every event of the catalog by status, then the AREA events still missing;
-   - the events to fix and the KPIs that cannot be measured;
-   - the action plan, with its code and prompts;
-   - the owner's questions, the findings, the notes and the divergences.
+   - that the score is indicative, with the model that wrote the inventory, and what was not checked;
+   - the action plan, one numbered line per item, its code and prompt folded, then the owner's questions;
+   - below, folded: the events to fix, the KPIs that cannot be measured, the Foundations, your events against AREA (every event of the catalog by status, then the AREA events still missing), the app's own events, the findings, the notes and the divergences;
+   - with a draft, each verdict today and with the proposed mapping.
 
    The diagnostic is the only source: the page is rendered from it, never written by hand.
-6. **Optionally, a runtime check.** With a local development build, it confirms each event in the analytics tool's debug view (Firebase DebugView, for example).
+6. **Optionally, a runtime check.** With a local development build, it confirms each event in the analytics tool's debug view (Firebase DebugView, for example), or through the tool's own MCP server when your agent has it. The audit does not need that connection: it adds what really arrives, which the code cannot show.
+
+Run it in normal mode, not in plan mode: it runs commands and writes files under `.area/`. It never changes the app's code.
 
 A diagnostic whose `unchecked` is empty has read the Foundations, the surfaces and the semantics. When `unchecked` is not empty, its verdicts hold only for what was checked.
 
@@ -109,7 +113,7 @@ A diagnostic whose `unchecked` is empty has read the Foundations, the surfaces a
 
 Two modes:
 
-- **Fix a gap.** The input is an item of the diagnostic's action plan, a missing event, or a KPI that is partial or not measurable. It does what the verdict calls for:
+- **Fix a gap.** The input is an item of the diagnostic's action plan, by the number the report shows ("A4"), a missing event, or a KPI that is partial or not measurable. It does what the verdict calls for:
   - send the missing event;
   - add the missing property;
   - send from the surface that is left out;
@@ -122,7 +126,7 @@ In both modes:
 - **One adapter.** Calls go through the app's single analytics adapter, never through SDK calls spread across screens.
 - **From the code that runs the action,** so that every surface sends the event: a screen, a widget, a notification action, an extension. A button handler is too early when the outcome comes later.
 - **The right properties,** with values from the closed lists.
-- **Legacy names kept.** An event in the legacy list, or proposed in the audit's draft, keeps its name, and the list itself never changes after `adopted_at`. A legacy event that fills `core_action_completed` without `core_action_type` gets the property, not a new name.
+- **Legacy names kept.** An event in the legacy list, or proposed in the audit's draft, keeps its name, whether it fills an AREA event or is the app's own, and the list itself never changes after `adopted_at`. A legacy event that fills `core_action_completed` without `core_action_type` gets the property, not a new name.
 - **The versions.** When `check` warns that the command line, the plugin and the devDependency name different versions of area-core (`versions_differ`), it tells the owner which ones, and the command that aligns them.
 - **Before and after.** It ends with `check`, `score` and `scan --changed`, and shows the verdicts before and after.
 
