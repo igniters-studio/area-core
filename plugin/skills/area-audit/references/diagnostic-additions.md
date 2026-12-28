@@ -124,6 +124,9 @@ A recommendation the owner follows becomes the app's tracking. Take each item in
    on its own only is under AREA's three conditions (notes of `core_action_completed`).
 4. Does it respect the event's notes and the spec's rules for its pillar (the review prompt never
    behind a button or a satisfaction answer, one event per share, no event for a refusal of consent)?
+5. Does the `aha_version` in the code name the definition the event goes out on? Without a plan, `v1` is what
+   the app sends today, and an item that proposes another definition, or one more outcome that counts, sends
+   `v2`. With a plan, it is the plan's.
 
 **Against this skill's own list of faults**, [§3 of reading-the-code.md](reading-the-code.md#3-semantic_issues-wired-but-wrong):
 would the audit accuse this code if it read it in the app? In particular:

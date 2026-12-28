@@ -247,6 +247,10 @@ references/plan-template.md.
    core action, and never the end of onboarding. `aha_version` names the definition. Changing the
    definition never edits it in place: the current one moves to `history` with `until`, and the
    new one gets a new `aha_version`, so two definitions never share a curve.
+   **An app that already sends its aha event, without a version,** has a first definition: what the code
+   sends it on today. That one is `v1`, written as the code does it. The owner keeps it: `aha_version: v1`.
+   They choose another: the new one is `v2`, and `v1` goes to `history`, its `until` added the day the app
+   starts sending `v2`. The same holds when only the outcomes that count change, such as an automatic one added.
 5. **Windows.** From `frequency` and the spec's defaults (references/plan-template.md).
    `power_user_threshold` stays unset until the distribution of core-action days has been looked
    at. A window that changes starts a new series: add a `setup_changes` entry.

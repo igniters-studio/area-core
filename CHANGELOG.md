@@ -16,6 +16,13 @@ This version follows AREA 0.5.0. No verdict changes.
   skills page and `area-audit` itself give what was measured: 10 to 20 minutes and 6 to 9 million tokens on an app of
   about 340 code files, about 90% of them read again from the cache. The command line uses no tokens.
 
+### Fixed
+
+- **The version of an aha moment the app already sends.** When the app sends `aha_moment_reached` without
+  `aha_version`, what it sends today is `v1`, and a definition the owner chooses instead is `v2`, with `v1` in the
+  plan's history. `area-plan` could give the new definition `v1`, the version `area-audit` suggested for the old one:
+  both would have shared a curve.
+
 ## [0.9.0] - 2026-12-27
 
 This version follows AREA 0.5.0. Every rule was compared with AREA's, and some verdicts change: run `score` again.
