@@ -13,6 +13,8 @@ what the code does, with its location (`file` from the repository root, `line` w
   the matches (`grep -rn … | wc -l`), then read all of them. Never truncate a search you draw a
   conclusion from (no `head`, no `-m 1`): a truncated list read as complete gives a wrong answer
   stated with confidence.
+- **Open files with the file tool, never `cat`**, and keep each search in a command of its own (the method
+  rule in the skill says why).
 - **null means not observed.** When the code does not show it (a native setting you cannot read,
   a server you do not have), write `null` and say so in a note of the diagnostic. Never a guess, never a default.
 - **Leave the deterministic fields alone**: `status`, `fills`, `properties`, `screens`,

@@ -64,7 +64,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.9.1 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.9.2 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -112,6 +112,19 @@ the matches first, then read every one of them. Never conclude from a truncated 
 `-m 1`): it gives a wrong answer stated with confidence. And a surface is found through the code
 that **executes the action**, never by searching for the event's name, which only finds what is
 already tracked.
+
+## Method rule: read files with the file tool
+
+Open files with your file-reading tool, not with `cat` in the shell: this skill's references, the app's code, its
+docs. Keep the shell for searches and for area-core's commands, and never put a listing or a file read in the
+same command as a search. Some developers run a tool that rewrites shell commands, to save tokens for example, and an
+agent that reviews each command can then refuse it.
+
+When a refusal says that the command was changed after its review, run it once more as the refusal says, alone.
+When a command is refused for what it does, do not get around it. Leave every `.env*` file out of a search,
+`.env.example` included: many setups forbid reading them, and one of them in a command gets the whole command refused.
+Before the report says that a document could not be read, open that document with the file tool, unless it is the one
+the refusal was about.
 
 ## Step 1: the deterministic part
 

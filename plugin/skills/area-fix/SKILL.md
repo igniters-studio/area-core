@@ -54,7 +54,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.9.1 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.9.2 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -69,6 +69,10 @@ runs no skill: its version then does not matter. Do not change either yourself; 
 the report.
 
 ## Step 0: read the app's state (both modes)
+
+Read files with your file-reading tool, not with `cat`, and keep each search in a command of its own: a tool that
+rewrites shell commands can get them refused. When a refusal says the command was changed after its review, run it once
+more as it says, alone. When it is refused for what it does, do not get around it.
 
 1. **The AREA files.** `.area/plan.yaml` (core action, aha moment, mechanics, closed lists,
    `app_events`, `adapter`, `catalog`), `.area/legacy.yaml`, `.area/legacy.draft.yaml` (the

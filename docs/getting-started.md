@@ -77,6 +77,13 @@ In both cases, your agent then has the same three skills: `area-audit`, `area-pl
   claude plugin update area-core@area-core
   ```
 
+- **Commands are refused during an audit, in Claude Code's auto mode.** The message says that a hook changed the command. A tool such as [rtk](https://github.com/rtk-ai/rtk) rewrites shell commands to save tokens, after auto mode has reviewed them. Let the audit go on: the agent runs them again. To avoid most of these refusals with rtk, add this to its `config.toml`:
+
+  ```toml
+  [hooks]
+  exclude_commands = ["cat", "ls", "grep"]
+  ```
+
 - **Claude Code mentions the option `analytics_guard`.** It needs no answer. It is the warning on changed screens, on by default ([below](#3-fix-then-keep-it-right)).
 
 ## 2A. Your app already sends events
@@ -260,10 +267,10 @@ Its score is indicative: it starts from what your agent read in the code. The pa
 
 | | Run once |
 | --- | --- |
-| **npm** | `npx --yes @igniters/area-core@0.9.1 …` |
-| **Yarn** (2 or later) | `yarn dlx @igniters/area-core@0.9.1 …` |
-| **pnpm** | `pnpm dlx @igniters/area-core@0.9.1 …` |
-| **Bun** | `bunx @igniters/area-core@0.9.1 …` |
+| **npm** | `npx --yes @igniters/area-core@0.9.2 …` |
+| **Yarn** (2 or later) | `yarn dlx @igniters/area-core@0.9.2 …` |
+| **pnpm** | `pnpm dlx @igniters/area-core@0.9.2 …` |
+| **Bun** | `bunx @igniters/area-core@0.9.2 …` |
 
 ### The other guides
 

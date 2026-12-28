@@ -8,7 +8,7 @@
 npx area-core <command> [options]
 ```
 
-Ces commandes demandent le package dans l'app : [installez-le avec votre gestionnaire de paquets](getting-started.md#1-installer), puis utilisez sa forme de `npx area-core`. Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.9.1 <command>`.
+Ces commandes demandent le package dans l'app : [installez-le avec votre gestionnaire de paquets](getting-started.md#1-installer), puis utilisez sa forme de `npx area-core`. Sans lui, `npx area-core` cherche sur npm un package nommé `area-core`, qui n'est pas le nôtre, et répond 404. Pour la lancer une fois sans rien installer : `npx --yes @igniters/area-core@0.9.2 <command>`.
 
 Les exemples ci-dessous tournent sur Runlog, l'app fictive de la fixture de test ([`test/fixtures/runlog`](../../test/fixtures/runlog)).
 

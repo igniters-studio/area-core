@@ -77,6 +77,13 @@ Dans les deux cas, votre agent a ensuite les trois mêmes skills : `area-audit`
   claude plugin update area-core@area-core
   ```
 
+- **Des commandes sont refusées pendant l'audit, en mode auto de Claude Code.** Le message dit qu'un hook a modifié la commande. Un outil comme [rtk](https://github.com/rtk-ai/rtk) réécrit les commandes pour économiser des tokens, après leur contrôle par le mode auto. Laissez l'audit continuer : l'agent les relance. Pour éviter la plupart de ces refus avec rtk, ajoutez ceci à son `config.toml` :
+
+  ```toml
+  [hooks]
+  exclude_commands = ["cat", "ls", "grep"]
+  ```
+
 - **Claude Code mentionne l'option `analytics_guard`.** Elle ne demande aucune réponse. C'est l'avertissement sur les écrans modifiés, actif par défaut ([plus bas](#3-corriger-puis-garder-le-tracking-juste)).
 
 ## 2A. Votre app envoie déjà des events
@@ -260,10 +267,10 @@ Son score est indicatif : il part de ce que votre agent a lu dans le code. La p
 
 | | Lancer une fois |
 | --- | --- |
-| **npm** | `npx --yes @igniters/area-core@0.9.1 …` |
-| **Yarn** (2 ou plus) | `yarn dlx @igniters/area-core@0.9.1 …` |
-| **pnpm** | `pnpm dlx @igniters/area-core@0.9.1 …` |
-| **Bun** | `bunx @igniters/area-core@0.9.1 …` |
+| **npm** | `npx --yes @igniters/area-core@0.9.2 …` |
+| **Yarn** (2 ou plus) | `yarn dlx @igniters/area-core@0.9.2 …` |
+| **pnpm** | `pnpm dlx @igniters/area-core@0.9.2 …` |
+| **Bun** | `bunx @igniters/area-core@0.9.2 …` |
 
 ### Les autres guides
 

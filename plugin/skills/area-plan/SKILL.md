@@ -45,6 +45,10 @@ References, read when the step points to them:
 - **Exhaustive searches are counted, then read in full.** Never conclude from truncated output
   (`| head`, `-m 1`): count with `wc -l`, then read every line. A list of call sites read halfway
   produces a wrong plan stated with confidence.
+- **Files are read with the file tool, not with `cat`.** Keep the shell for searches and area-core's commands, one
+  search per command: a tool that rewrites shell commands can get them refused. When a refusal says the command was
+  changed after its review, run it once more as it says, alone. When it is refused for what it does, do not get
+  around it.
 - **An event the app already sends is never renamed to fit AREA.** It enters the legacy list once:
   with the AREA event it fills, or as the app's own (`own: true`). One exception: an event that
   carries an AREA name with another meaning (references/legacy.md).
@@ -82,7 +86,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.9.1 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.9.2 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
