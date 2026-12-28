@@ -6,6 +6,17 @@ version as the notes of its GitHub release, and publishes no version that has no
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-28
+
+This version follows AREA 0.5.0. No verdict changes, and the command line does the same.
+
+### Fixed
+
+- **Fewer commands refused during an audit.** In Claude Code's auto mode, a tool that rewrites shell commands to save
+  tokens, such as rtk, can get them refused, and the audit could end without having read some of the app's documents.
+  The three skills now read files with the agent's file tool, keep each search in a command of its own, and run a
+  command refused for this reason once more. The getting started guide explains the message, and how to avoid it.
+
 ## [0.9.1] - 2026-12-28
 
 This version follows AREA 0.5.0. No verdict changes.
@@ -279,7 +290,8 @@ This version follows AREA 0.5.0.
 - **A read-only MCP server** over the AREA registry.
 - Published on npm as `@igniters/area-core`, with provenance.
 
-[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/igniters-studio/area-core/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/igniters-studio/area-core/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/igniters-studio/area-core/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/igniters-studio/area-core/compare/v0.7.0...v0.8.0
