@@ -15,7 +15,7 @@ import { checkNames } from './check-names.ts';
 import { checkPlan } from './check-plan.ts';
 import { alignmentFindings } from './alignment.ts';
 import { checkLegacyClosure } from './closure.ts';
-import { mvtGaps, numberedActions } from './diagnostic.ts';
+import { mvtGaps, numberedActions, projectionMoves } from './diagnostic.ts';
 import { groupFindings } from './findings.ts';
 import { inventorySkeleton } from './inventory.ts';
 import { mapCatalog, type Mapping } from './mapping.ts';
@@ -217,6 +217,7 @@ function printScore(d: Diagnostic) {
 
 function printProjection(d: Diagnostic) {
   const p = d.projection!;
+  if (!projectionMoves(d)) return console.log(`\nWith ${p.legacy}, not yet validated: no verdict changes.${p.missing.length ? ` Still missing: ${p.missing.join(', ')}` : ''}`);
   console.log(`\nWith ${p.legacy}, not yet validated:`);
   console.log(`  Minimum Viable Tracking: ${d.score.mvt.correct}/${d.score.mvt.expected} → ${p.score.mvt.correct}/${p.score.mvt.expected}`);
   for (const pillar of ['activation', 'retention', 'engagement', 'advocacy'] as const) {

@@ -560,7 +560,11 @@ export async function refreshEnvironment(): Promise<void> {
   if (__DEV__) return;
   if (Platform.OS === 'ios') {
     // StoreKit's app transaction says sandbox for a distributed test build, production for the store.
-    environment = (await readIosAppEnvironment()) === 'production' ? 'production' : 'staging';
+    // A read that fails says nothing: keep the last answer, or a real customer would leave the KPIs.
+    const answer = await readIosAppEnvironment().catch(() => null);
+    if (answer) storage.set('analytics.store_environment', answer);
+    const known = answer ?? storage.getString('analytics.store_environment') ?? 'production';
+    environment = known === 'production' ? 'production' : 'staging';
   } else if (storage.getBoolean('analytics.tester')) {
     environment = 'staging'; // an explicit setting the testers turn on
   }

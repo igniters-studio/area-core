@@ -6,7 +6,7 @@
 
 AREA says what to track and why. area-core checks that an app does it, and tells which KPIs its tracking can read today.
 
-`v0.9.0` · AREA `0.5.0` · [Apache 2.0](LICENSE)
+`v0.9.1` · AREA `0.5.0` · [Apache 2.0](LICENSE)
 
 React Native and Expo first. It comes in three parts:
 
@@ -21,6 +21,8 @@ React Native and Expo first. It comes in three parts:
   - `area-fix` turns the recommendations into code.
 
   An audit's score is indicative, with the model that wrote it.
+
+  They run in your own coding agent, on your own tokens. On an app of about 340 code files, an audit takes **10 to 20 minutes and 6 to 9 million tokens**, about 90% of them read again from the cache ([more](docs/getting-started.md#time-and-tokens)).
 - **A read-only MCP server**, `area-core mcp`. It serves the AREA registry and its naming check to any agent.
 
 area-core reads AREA from the [`area-framework`](https://www.npmjs.com/package/area-framework) package, pinned to an exact version, never from a copy. Each version of area-core follows one version of AREA. `area-core --version` names both.
@@ -64,7 +66,7 @@ The warning is a Stop hook. At the end of a turn, it flags a changed screen that
 
 **In Codex, Cursor or another agent** that reads [Agent Skills](https://agentskills.io):
 - the skills: `npx skills add igniters-studio/area-core`;
-- the MCP server: `npx --yes @igniters/area-core@0.9.0 mcp`, over stdio.
+- the MCP server: `npx --yes @igniters/area-core@0.9.1 mcp`, over stdio.
 
 ## The files of an app
 
@@ -240,7 +242,7 @@ Reasoning stays with the agent: which mechanics a feature has, and what to name 
 Configuration for any MCP client:
 
 ```json
-{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.9.0", "mcp"] } } }
+{ "mcpServers": { "area": { "command": "npx", "args": ["--yes", "@igniters/area-core@0.9.1", "mcp"] } } }
 ```
 
 ## Contributing

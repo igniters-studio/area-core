@@ -2,7 +2,7 @@
  * What the command line and the page both read in a diagnostic: the breakdown of Minimum Viable
  * Tracking, the numbers of the action plan, and the rules between fields a JSON Schema cannot say.
  */
-import type { Diagnostic, EventVerdict } from './types.ts';
+import type { Diagnostic, EventVerdict, Pillar } from './types.ts';
 
 export type GapVerdict = Exclude<EventVerdict, 'correct' | 'not_applicable'>;
 
@@ -52,4 +52,17 @@ export function diagnosticIssues(d: Diagnostic): string[] {
     for (const id of q.unlocked_by ?? []) if (!seen.has(id)) issues.push(`/questions/${i}/unlocked_by ${id} is not an action of the plan`);
   });
   return issues;
+}
+
+/** Whether the proposed mapping changes the score or a verdict: when it does not, showing both says nothing. */
+export function projectionMoves(d: Diagnostic): boolean {
+  const p = d.projection;
+  if (!p) return false;
+  const pillars = Object.keys(p.score.pillars) as Pillar[];
+  return (
+    p.kpis.length > 0 ||
+    p.score.mvt.correct !== d.score.mvt.correct ||
+    p.score.mvt.expected !== d.score.mvt.expected ||
+    pillars.some((x) => p.score.pillars[x].verdict !== d.score.pillars[x].verdict)
+  );
 }

@@ -82,7 +82,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.9.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.9.1 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -108,7 +108,9 @@ If neither source can be read, stop and say which one failed and why. Never plan
 **Sources.** List every file under `.area/sources/` (a PRD, notes, a link to a document) and read
 each one in full. Compute each file's hash (`shasum -a 256 <file>`). When `context.yaml` exists,
 compare with its `sources`: an unchanged hash needs no new distillation; a changed or new file
-calls for one, limited to what that file changes.
+calls for one, limited to what that file changes. The app's own documents (`README.md`, `docs/`, `openspec/`) are
+read too, for its product decisions: quote them with their place, and do not copy them. `sources` lists only the
+files of `.area/sources/`, and stays empty when there are none.
 
 **Code.** Facts only, each with its file and line:
 
@@ -156,6 +158,8 @@ The proposal:
 ```
 AREA 0.5.0 — tracking plan proposal for <app>
 
+App: <persona, platform, frequency> · business model: <summary, tiers, trial>
+Objectives: <objective → KPI> · questions: <what the owner wants to know>
 Core action: <outcome>. core_action_type: <types>        [evidence: <file:line>, <source>]
 Aha moment (hypothesis, aha_version <v1>): <definition>  [why this milestone]
 Goals: activation · retention · engagement · advocacy     [one line each]
@@ -163,10 +167,10 @@ Windows: activation <N> days · recommendation <N> days · core usage per <week>
 Mechanics present: <id → events> · absent: <ids> · skipped events: <event: why>   [facts, from the code: correct me if one is wrong]
 Features to follow: <feature_name values>                [a choice; following none is one]
 Closed lists: <property: values>
-Own events: <name → question>
+Own events: <name → question, and the KPI that reads it when it has one>
 Existing events (legacy): <app event → AREA event, property mappings>   [existing app only; from the audit's draft when there is one]
 Existing own events: <name → the question it answers; keep it as it is, or remove it>
-Expected verdicts: activation <…> · retention <…> · engagement <…> · advocacy <…>
+Expected verdicts, today and once the code is fixed: activation <…> · retention <…> · engagement <…> · advocacy <…>
 To decide: <the questions below>
 ```
 
@@ -178,9 +182,15 @@ To decide: <the questions below>
 | Whether consent is required where the app is distributed | The values the code already sends |
 | A mechanic the code cannot settle (push sent by a server outside the repo, a referral program planned) | |
 | Which features are worth following, and the question behind each own event | |
+| Whether the closed lists suit them (steps, screens, plans), shown as the code sends them: one question for all | |
 | When no code lets users share the app: whether to add a "Share the app" button, without which Advocacy stays not measurable and `invite_shared` counts as missing | |
 | For an existing app: each entry of the proposed mapping, the adoption date, and any event whose meaning looks wrong | |
 | For each existing own event: which question it answers. If none, whether to remove it | |
+
+Write it in the owner's language, and so the texts they validate: the goals, the objectives and the questions
+go in the files as they read them. With many own events, group the ones that answer the same question on one
+numbered line, each event named, so that the owner answers by number. Say which events you propose to remove, and
+why.
 
 ### Facts and choices
 
@@ -198,6 +208,7 @@ Before writing a refusal down, tell the owner what it changes:
 | To analyze flows screen by screen | `navigation: { present: false }`, with a `note` that says it is a choice: AREA defines this mechanic by that choice | `screen_viewed` is not expected. No reference KPI needs it |
 | A "Share the app" button | `referral: { present: false }`: the app does not have it, a fact | Advocacy stays not measurable, and `invite_shared` counts as missing |
 | The events of any other mechanic the app has | `present: true` all the same | Its events count as missing until the app sends them |
+| To say whether consent is required, because they do not know yet | No `consent` entry, and a comment that says so | `check` keeps warning that the mechanic is undeclared, and the consent Foundation stays unchecked |
 | To answer for one of the app's own events | Nothing in `app_events` | `check` keeps warning that the event has no question |
 
 Then compare the refusals with the goals: a goal that names something the owner chose not to follow
@@ -247,6 +258,11 @@ references/plan-template.md.
    core action, and never the end of onboarding. `aha_version` names the definition. Changing the
    definition never edits it in place: the current one moves to `history` with `until`, and the
    new one gets a new `aha_version`, so two definitions never share a curve.
+   **An app that already sends its aha event, without a version,** has a first definition: what the code
+   sends it on today. That one is `v1`, written as the code does it. The owner keeps it: `aha_version: v1`.
+   They choose another: the new one is `v2`, and `v1` goes to `history`, its `until` added the day the app
+   starts sending `v2`. The same holds when only the outcomes that count for the aha change, such as an automatic one added.
+   A new type of the core action that the aha does not count changes no `aha_version`.
 5. **Windows.** From `frequency` and the spec's defaults (references/plan-template.md).
    `power_user_threshold` stays unset until the distribution of core-action days has been looked
    at. A window that changes starts a new series: add a `setup_changes` entry.
@@ -270,7 +286,9 @@ references/plan-template.md.
    does).
 9. **Setup changes**, dated: anything that moves a KPI without a change in users. Where the app
    offers to share it, how often the satisfaction question is asked, a new window, the adoption of AREA in an existing app (cohort
-   KPIs read only on cohorts that entered after that date).
+   KPIs read only on cohorts that entered after that date). An event the app does not send yet is read only from the
+   release that sends it: that release gets its own entry, the day it ships. A change decided but not shipped has no
+   date yet: write it in a comment above `setup_changes`, and in the next steps of the report.
 
 For an update, change only the sections the new sources, answers or code call for, and say which.
 
@@ -294,7 +312,9 @@ than write the list from nothing:
 2. Present it to the owner event by event, in the session of step 4: the app event, the AREA event
    it would fill, its property and value mappings, and the reason written in its comment. Then each
    `own: true` event with the question it answers: the owner keeps it as it is, or removes it from the
-   code if it answers none. Never offer a rename as the only way to keep an event.
+   code if it answers none. Never offer a rename as the only way to keep an event. Tell them that an event they
+   remove cannot enter the list again once it is closed, and that `check` refuses it until the code stops
+   sending it: expected, and work for `area-fix`.
 3. Write `.area/legacy.yaml` with the validated entries, and the comments that still hold.
    `adopted_at` is the day the owner validates it, never the draft's date (the day of the proposal).
 4. Validate it, and fix until it prints no error:
@@ -337,8 +357,8 @@ Every file must print `✔`. Fix each error in the file and run it again.
 `check` and `score` read the catalog the code generates (default `.area/catalog.json`, or the
 plan's `catalog`); without one they cannot run.
 
-- **The app has a generator:** run it, then check that the file changed and lists the events found
-  at step 2.
+- **The app has a generator:** run it, then check that the file lists the events found at step 2. It does
+  not change when it was already up to date, as after an audit.
 - **The app has none:** suggest one to the owner (references/catalog.md); do not impose it. If they
   accept, add it as described there. If they decline, derive the catalog from the code, every
   tracking call read, and say in the report that it is derived by hand, not generated, and goes
@@ -350,19 +370,20 @@ plan's `catalog`); without one they cannot run.
 
 ```sh
 npx area-core check
-npx area-core score
+npx area-core score                                          # no audit yet
+npx area-core score --inventory .area/audit/inventory.json   # when the audit left an inventory
 ```
 
-Exit codes: 0 no error, 1 errors found, 2 cannot run. Read the output, not only the code.
+Run one of the two `score` commands, and report that one. Exit codes: 0 no error, 1 errors found, 2 cannot run. Read the output, not only the code.
 
 Sort the findings in two groups:
 
 | Findings about the plan: fix them now | Findings about the code: leave them for `area-fix` |
 |---|---|
-| `invalid_skip`, `invalid_followed`, `unknown_mechanic`, `mechanic_undeclared` | `event_missing`, `required_property_missing` |
+| `invalid_skip`, `invalid_followed`, `unknown_mechanic`, `mechanic_undeclared` (except `consent`, while the owner does not know) | `event_missing`, `required_property_missing` |
 | `closed_list_undocumented`, `closed_list_differs` when the plan is wrong | `property_type`, `value_outside_closed_list`, `closed_list_open_in_code` |
-| `app_event_undocumented`, `app_event_not_sent` when the plan is wrong | Naming errors on an event newer than `adopted_at`. For an older one, the list lacks it: step 6 |
-| `area_version_differs`, `mechanic_unfollowed_but_sent` | `mechanic_absent_but_sent`: settle with the code, never by flipping the plan blindly |
+| `app_event_undocumented` (except an event the owner removes: the code still sends it), `app_event_not_sent` when the plan is wrong | Naming errors on an event newer than `adopted_at`. For an older one, the list lacks it: step 6, unless the owner chose to remove it from the code |
+| `area_version_differs`, `mechanic_unfollowed_but_sent` | `mechanic_absent_but_sent`: settle with the code, never by flipping the plan blindly. When a flag turns the code off, the warning stays: say so |
 
 Never change the plan to silence a finding about the code: declaring a mechanic absent because
 its events are not sent hides a gap. A `versions_differ` warning is neither: tell the owner the

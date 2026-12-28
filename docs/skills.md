@@ -78,6 +78,8 @@ References inside the skill:
 
 **Ask:** *"Audit the tracking of this app"*, *"can we trust our activation rate?"*, *"what does our tracking measure?"*
 
+**Time and tokens:** 10 to 20 minutes and 6 to 9 million of your tokens on an app of about 340 code files ([more](getting-started.md#time-and-tokens)). The skill says so before it starts.
+
 What it does:
 
 1. **The deterministic part.** It finds the catalog and runs the app's generator, using `--catalog` when the generator writes elsewhere. Without a generator, it runs `area-core catalog`, then completes by hand what the extraction could not read. Then it runs `scan --inventory` and `check`.

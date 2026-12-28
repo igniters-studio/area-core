@@ -8,7 +8,7 @@
 npx area-core <command> [options]
 ```
 
-These commands need the package in the app: [install it with your package manager](getting-started.md#1-install), then use its form of `npx area-core`. Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.9.0 <command>`.
+These commands need the package in the app: [install it with your package manager](getting-started.md#1-install), then use its form of `npx area-core`. Without it, `npx area-core` looks on npm for a package named `area-core`, which is not ours, and answers 404. To run it once without installing: `npx --yes @igniters/area-core@0.9.1 <command>`.
 
 The examples below run on Runlog, the fictional app of the test fixture ([`test/fixtures/runlog`](../test/fixtures/runlog)).
 
@@ -309,7 +309,7 @@ To apply one, in Claude Code: "Fix A1 of the audit" (the area-fix skill).
 - **Then the details, folded:** the events to fix; the KPIs not fully measurable; the Foundations; your events against AREA; the app's own events; the findings; the audit's notes; the divergences of the inventory.
 - **The numbers of the action plan:** `A1`, `A2`…, those of the diagnostic. The `area-fix` skill takes them: "Fix A4 of the audit". A diagnostic written before 0.8.0 may have other ids: its items are then numbered in the order of the plan.
 - **Your events against AREA:** every event of the catalog, grouped by status (AREA, mapped, proposed, the app's own, to rename or map), with the AREA event it fills. It ends with "Still missing": the expected AREA events no event of the app fills, with the proposed mapping when there is one.
-- **With a projection:** a banner says the mapping is a proposal the owner validates. The pillar cards show each verdict "today → with the proposed mapping", Minimum Viable Tracking gets a line with the mapping, and the table of KPIs gets a column for it.
+- **With a projection that changes a verdict:** a banner says the mapping is a proposal the owner validates. The pillar cards show each verdict "today → with the proposed mapping", Minimum Viable Tracking gets a line with the mapping, and the table of KPIs gets a column for it. When the mapping changes no verdict, one line says so and nothing is shown twice.
 - **With an extracted catalog:** a banner says `area-core catalog` wrote it, and counts what it could not read.
 - **With an inventory:** a banner says the score is indicative (« Score indicatif » in French) and names the agent's model, also given in the header line. A diagnostic written before 0.7.0 is indicative too, its model "not named". Without an inventory, the page has neither.
 - **How it is built:** inline CSS, light and dark, no script, no external resource. Every text of the diagnostic is escaped.

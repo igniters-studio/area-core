@@ -6,6 +6,37 @@ version as the notes of its GitHub release, and publishes no version that has no
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-28
+
+This version follows AREA 0.5.0. No verdict changes.
+
+### Added
+
+- **The time and the tokens an audit takes are said before it starts.** The README, the getting started guide, the
+  skills page and `area-audit` itself give what was measured: 10 to 20 minutes and 6 to 9 million tokens on an app of
+  about 340 code files, about 90% of them read again from the cache. The command line uses no tokens.
+
+### Fixed
+
+- **The version of an aha moment the app already sends.** When the app sends `aha_moment_reached` without
+  `aha_version`, what it sends today is `v1`, and a definition the owner chooses instead is `v2`, with `v1` in the
+  plan's history. `area-plan` could give the new definition `v1`, the version `area-audit` suggested for the old one:
+  both would have shared a curve.
+- **A notification or a store review found in the code is no longer lost by `scan --inventory`** when the app also has
+  one of AREA's events for it: the skeleton now says the mechanic is present, with where the call is.
+- **A proposed mapping that changes no verdict no longer shows each verdict twice**, in the page or in `score`: one
+  line says so.
+- **`area-fix`'s example of the environment** keeps the last known answer when the store cannot be read. A real
+  customer could be counted as a tester.
+- **`area-audit` says what to do** when nobody has said whether consent is required, when a mechanic is turned off by a
+  flag, when a review is only asked for from a button, and in which language to write the notes of the inventory.
+- **`area-plan` says what to do** when the owner does not know yet whether consent is required, when they remove an
+  existing event, when the app sets an automation by default, and how to present many events in one session. The
+  proposal now shows the app, its business model, the objectives, the questions and the closed lists, which the owner
+  validates too.
+- **`area-plan` reports the score of the audit** when there is one. Without its inventory, `score` could count as
+  correct an event the audit had found wrong.
+
 ## [0.9.0] - 2026-12-27
 
 This version follows AREA 0.5.0. Every rule was compared with AREA's, and some verdicts change: run `score` again.
@@ -248,7 +279,8 @@ This version follows AREA 0.5.0.
 - **A read-only MCP server** over the AREA registry.
 - Published on npm as `@igniters/area-core`, with provenance.
 
-[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/igniters-studio/area-core/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/igniters-studio/area-core/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/igniters-studio/area-core/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/igniters-studio/area-core/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/igniters-studio/area-core/compare/v0.6.0...v0.7.0

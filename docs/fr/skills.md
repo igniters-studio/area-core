@@ -78,6 +78,8 @@ Références incluses dans le skill :
 
 **Demander :** *« Audite le tracking de cette app »*, *« peut-on se fier à notre taux d'activation ? »*, *« que mesure notre tracking ? »*
 
+**Temps et tokens :** 10 à 20 minutes et 6 à 9 millions de vos tokens sur une app d'environ 340 fichiers de code ([en savoir plus](getting-started.md#temps-et-tokens)). Le skill le dit avant de commencer.
+
 Ce qu'il fait :
 
 1. **La partie déterministe.** Il trouve le catalogue et lance le générateur de l'app, avec `--catalog` quand le générateur écrit ailleurs. Sans générateur, il lance `area-core catalog`, puis complète à la main ce que l'extraction n'a pas pu lire. Il lance ensuite `scan --inventory` et `check`.

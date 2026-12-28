@@ -14,6 +14,13 @@ Find your app in the table, then follow its path from top to bottom. You can ski
 | **has no tracking yet** | [1. Install](#1-install), then [2B. Your app has no tracking yet](#2b-your-app-has-no-tracking-yet) | A tracking plan, then your first events |
 | **has already been audited** | [3. Fix, then keep it right](#3-fix-then-keep-it-right) | The gaps fixed, one at a time |
 
+### Time and tokens
+
+- **The command line** answers in seconds and uses no tokens: it calls no model.
+- **The skills** run in your coding agent, so they use your own tokens, or the limits of your subscription. On an app of about 340 code files, **an audit takes 10 to 20 minutes and 6 to 9 million tokens**. About 90% of them are the agent reading its own context again from the cache, which counts for much less than new tokens.
+
+These figures come from four audits of one app that sends 73 events, with Claude Opus 5.6. Another model gives other figures. Expect more on a larger app, and with an agent that loads many plugins and connectors: it reads them again at every step.
+
 ## 1. Install
 
 area-core comes in two parts, and the paths below use both:
@@ -253,10 +260,10 @@ Its score is indicative: it starts from what your agent read in the code. The pa
 
 | | Run once |
 | --- | --- |
-| **npm** | `npx --yes @igniters/area-core@0.9.0 …` |
-| **Yarn** (2 or later) | `yarn dlx @igniters/area-core@0.9.0 …` |
-| **pnpm** | `pnpm dlx @igniters/area-core@0.9.0 …` |
-| **Bun** | `bunx @igniters/area-core@0.9.0 …` |
+| **npm** | `npx --yes @igniters/area-core@0.9.1 …` |
+| **Yarn** (2 or later) | `yarn dlx @igniters/area-core@0.9.1 …` |
+| **pnpm** | `pnpm dlx @igniters/area-core@0.9.1 …` |
+| **Bun** | `bunx @igniters/area-core@0.9.1 …` |
 
 ### The other guides
 

@@ -46,8 +46,8 @@ export interface MechanicSignal {
 }
 
 /**
- * Presence of each AREA mechanic: the plan decides, then the audit's inventory, then the catalog's
- * events, then the calls the scan read in the code. When none of them shows it, it is unknown.
+ * Presence of each AREA mechanic: the plan decides, then the audit's inventory, then the calls the
+ * scan read in the code, then the catalog's events. When none of them shows it, it is unknown.
  */
 export function mechanicStates(mapping: Mapping, plan?: Plan, inventory?: Inventory, signals: readonly MechanicSignal[] = []): MechanicState[] {
   return areaMechanics.map((m) => {
@@ -58,9 +58,10 @@ export function mechanicStates(mapping: Mapping, plan?: Plan, inventory?: Invent
     const observed = entry?.present ?? null;
     // The code cannot show that consent is not required: it depends on where the app is distributed.
     if (observed !== null && !(m.id === 'consent' && !observed)) return { ...base, present: observed, source: 'inventory', evidence: entry?.evidence };
-    if (areaEvents.some((e) => e.mechanic === m.id && mapping.fills.has(e.name))) return { ...base, present: true, source: 'inferred' };
+    // A call read in the code proves more than an event's name in the catalog.
     const evidence = signals.filter((s) => s.id === m.id).map((s) => s.location);
     if (evidence.length) return { ...base, present: true, source: 'code', evidence };
+    if (areaEvents.some((e) => e.mechanic === m.id && mapping.fills.has(e.name))) return { ...base, present: true, source: 'inferred' };
     return { ...base, present: null, source: 'inferred' };
   });
 }

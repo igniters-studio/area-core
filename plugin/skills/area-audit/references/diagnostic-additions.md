@@ -31,7 +31,8 @@ Ordered fixes. Each item fixes one cause, which may repair several events or KPI
 ### Order
 
 1. **Foundations** (`kind: foundation`): a broken Foundation makes every pillar partial. Consent
-   first when consent is required (data that should not exist), then identity, test data, common
+   first when consent is required, or when nobody has said whether it is: the item then asks the owner,
+   and gives both options (data that should not exist), then identity, test data, common
    properties.
 2. **What moves a reference KPI**: the events whose gap appears in the `reasons` of
    `activation_rate`, `core_retention`, `core_usage_rate` or `recommendation_rate` (read the
@@ -68,7 +69,8 @@ audit". So a number never changes meaning:
 - `events`: the AREA events this fix makes correct (the AREA name, even when the app sends a
   legacy or a proposed name).
 - `kpis`: the KPIs whose verdict it improves, by registry id, taken from the diagnostic's `kpis`
-  and their `reasons`. Only KPIs that are `partial` or `not_measurable` today: one that is
+  and their `reasons`. A KPI that lacks a whole event gives that reason alone: when a property this fix adds
+  would still hold the KPI back once the event is sent, list the KPI too. Only KPIs that are `partial` or `not_measurable` today: one that is
   `measurable` or `not_applicable` has no verdict to improve, and `validate` refuses it. An item that
   adds a mechanic (a "Share the app" button) lists the reference KPI it unlocks, and may say in `fix`
   which other KPIs will then apply. The score names a Foundation only in the reasons of the KPIs that
@@ -124,6 +126,11 @@ A recommendation the owner follows becomes the app's tracking. Take each item in
    on its own only is under AREA's three conditions (notes of `core_action_completed`).
 4. Does it respect the event's notes and the spec's rules for its pillar (the review prompt never
    behind a button or a satisfaction answer, one event per share, no event for a refusal of consent)?
+5. Does the `aha_version` in the code name the definition the event goes out on? Without a plan, `v1` is what
+   the app sends today, and an item that proposes another definition, or one more outcome that counts, sends
+   `v2`. With a plan, it is the plan's.
+6. Does every option it offers exist in AREA? Only `features` and `navigation` can be left out by choice. For any
+   other mechanic the app has, "do not measure it" is not an option of the plan: its events count as missing.
 
 **Against this skill's own list of faults**, [§3 of reading-the-code.md](reading-the-code.md#3-semantic_issues-wired-but-wrong):
 would the audit accuse this code if it read it in the app? In particular:

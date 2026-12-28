@@ -113,6 +113,15 @@ test('without a projection: one verdict per pillar, no mapping column', () => {
   assert.match(html, /The expected AREA events no event of the app fills\./);
 });
 
+test('a projection that changes no verdict: said once, no verdict shown twice', () => {
+  const d = example();
+  d.projection = { ...d.projection!, score: structuredClone(d.score), kpis: [] };
+  const html = renderReport(d);
+  assert.match(html, /the legacy list \.area\/legacy\.proposed\.yaml changes no verdict/);
+  assert.doesNotMatch(html, /<th>with the proposed mapping<\/th>/);
+  assert.doesNotMatch(html, /<span class="small">with the proposed mapping<\/span>/);
+});
+
 test('your events against AREA: grouped by status, then what is still missing', () => {
   const html = renderReport(example());
   const section = html.slice(html.indexOf('<h2>Your events against AREA</h2>'), html.indexOf('<h2>The app&#39;s own events</h2>')).replaceAll('<wbr>', '');
