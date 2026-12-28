@@ -30,6 +30,9 @@ This version follows AREA 0.5.0. No verdict changes.
   customer could be counted as a tester.
 - **`area-audit` says what to do** when nobody has said whether consent is required, when a mechanic is turned off by a
   flag, when a review is only asked for from a button, and in which language to write the notes of the inventory.
+- **`area-plan` says what to do** when the owner does not know yet whether consent is required, when they remove an
+  existing event, when the app sets an automation by default, and how to present many events in one session. The
+  proposal now shows the app, its business model, the objectives and the questions, which the owner validates too.
 
 ## [0.9.0] - 2026-12-27
 

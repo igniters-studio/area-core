@@ -15,6 +15,8 @@ list events' properties or closed lists: read them in the registry (`get_framewo
 - **Present means the app does it, not that it could.** A dependency in `package.json` without a
   call site is not a mechanic. A screen that does it with no dependency is one. Look for the
   dependency **and** the code that executes it, and note both in the `note`.
+- **Turned off by a flag is absent, for now.** Code behind a feature flag that is off in the released app runs for
+  nobody: `present: false`, with a `note` that names the flag, to change with it. `scan` lists the call all the same.
 - **Count, then read every match.** Search the call sites of each API below with `grep -rn`,
   `wc -l` first, then read all of them. One call site found does not prove there is only one.
 - **The code decides what exists; the owner decides what the code cannot show.** A push sent by a
@@ -66,7 +68,9 @@ records them. Leaving these out makes a loyal user look inactive; sending them a
 retention into a measure of openings. An automatic outcome is a type of the core action only when
 **all three** conditions hold (AREA, Engagement, "Automatic outcomes"):
 
-1. **It delivers the value the user set up**: they turned the automation on, or chose its settings.
+1. **It delivers the value the user set up**: they turned the automation on, or chose its settings. When the app
+   sets it by default and the user can change it, the code cannot settle it: ask the owner whether it is the
+   user's setting.
 2. **It has its own `core_action_type`** (`run_detected`), separate from the types the user completes
    themselves. Add it to `core_action.types`.
 3. **It is sent when the user sees new results in the open app**, once for all the results they
@@ -209,7 +213,8 @@ see the results. Say so to the owner, and note it in `core_action.description`.
 ## review_prompt — Review prompt (Advocacy)
 
 - **Present when** the app calls the store's review prompt: `expo-store-review`
-  (`requestReview`), an in-app review library.
+  (`requestReview`), an in-app review library. Called only from a button, the mechanic is still present, and its
+  event is wrong until the app chooses the moment.
 - **Plan:** `review_prompt_triggered` when the app calls it, with the moment chosen. The store
   decides whether to show it: the event never means a rating was left.
 - **Traps:** a "Rate the app" button that calls the prompt is a defect to report (the store may

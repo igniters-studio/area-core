@@ -129,6 +129,8 @@ A recommendation the owner follows becomes the app's tracking. Take each item in
 5. Does the `aha_version` in the code name the definition the event goes out on? Without a plan, `v1` is what
    the app sends today, and an item that proposes another definition, or one more outcome that counts, sends
    `v2`. With a plan, it is the plan's.
+6. Does every option it offers exist in AREA? Only `features` and `navigation` can be left out by choice. For any
+   other mechanic the app has, "do not measure it" is not an option of the plan: its events count as missing.
 
 **Against this skill's own list of faults**, [§3 of reading-the-code.md](reading-the-code.md#3-semantic_issues-wired-but-wrong):
 would the audit accuse this code if it read it in the app? In particular:
