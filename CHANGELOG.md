@@ -22,6 +22,14 @@ This version follows AREA 0.5.0. No verdict changes.
   `aha_version`, what it sends today is `v1`, and a definition the owner chooses instead is `v2`, with `v1` in the
   plan's history. `area-plan` could give the new definition `v1`, the version `area-audit` suggested for the old one:
   both would have shared a curve.
+- **A notification or a store review found in the code is no longer lost by `scan --inventory`** when the app also has
+  one of AREA's events for it: the skeleton now says the mechanic is present, with where the call is.
+- **A proposed mapping that changes no verdict no longer shows each verdict twice**, in the page or in `score`: one
+  line says so.
+- **`area-fix`'s example of the environment** keeps the last known answer when the store cannot be read. A real
+  customer could be counted as a tester.
+- **`area-audit` says what to do** when nobody has said whether consent is required, when a mechanic is turned off by a
+  flag, when a review is only asked for from a button, and in which language to write the notes of the inventory.
 
 ## [0.9.0] - 2026-12-27
 

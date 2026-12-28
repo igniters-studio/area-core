@@ -273,6 +273,13 @@ test('score: a mechanic the code shows is expected, so an app that sends nothing
   assert.equal(verdicts(score({ mapping, named: [], plan, signals }), 'events').permission_granted, 'not_applicable', 'the plan decides');
 });
 
+test('score: a call in the code is the proof of a mechanic, even when the catalog has its event', () => {
+  const mapping = mapCatalog(catalogOf({ name: 'review_prompt_triggered', params: [] }));
+  const signals = [{ id: 'review_prompt', location: { file: 'src/review.ts', line: 7 } }];
+  const d = score({ mapping, named: [], signals });
+  assert.deepEqual(d.mechanics.find((m) => m.id === 'review_prompt'), { id: 'review_prompt', pillar: 'advocacy', present: true, source: 'code', evidence: [signals[0]!.location] });
+});
+
 /** Runlog's inventory with every defect removed, so that each test below adds one. */
 function clean(change: (inv: Inventory) => void = () => undefined) {
   const { named, project } = runlog();

@@ -4,7 +4,7 @@
  * and shows the same thing everywhere. Every string from the diagnostic is escaped: the texts an
  * audit wrote are data, never markup.
  */
-import { improvableKpis, mvtGaps, numberedActions } from './diagnostic.ts';
+import { improvableKpis, mvtGaps, numberedActions, projectionMoves } from './diagnostic.ts';
 import { groupFindings } from './findings.ts';
 import { toFrench } from './messages.ts';
 import { registry } from './registry.ts';
@@ -82,6 +82,7 @@ const LABELS = {
     today: 'today',
     withMapping: 'with the proposed mapping',
     projected: (path: string) => `Proposed mapping: the verdicts "with the proposed mapping" are those the legacy list ${path} would give once the owner validates it (the area-plan skill). Nothing is renamed.`,
+    projectedSame: (path: string) => `Proposed mapping: the legacy list ${path} changes no verdict. Once the owner validates it (the area-plan skill), the existing events it lists keep their names.`,
     extracted: (tool: string, unresolved: number, unreferenced: number, untyped: number) =>
       `The event catalog was extracted from the code${tool ? ` by ${tool}` : ''}: ${unresolved} call(s) it could not resolve, ${unreferenced} event(s) defined in code nothing calls, ${untyped} propert(y/ies) with no visible type.`,
     yourEvents: 'Your events against AREA',
@@ -169,6 +170,7 @@ const LABELS = {
     today: "aujourd'hui",
     withMapping: 'avec le mapping proposé',
     projected: (path: string) => `Mapping proposé\u00a0: les verdicts «\u00a0avec le mapping proposé\u00a0» sont ceux que donnerait la liste legacy ${path}, une fois validée par le propriétaire (skill area-plan). Rien n'est renommé.`,
+    projectedSame: (path: string) => `Mapping proposé\u00a0: la liste legacy ${path} ne change aucun verdict. Une fois validée par le propriétaire (skill area-plan), les events existants qu'elle contient gardent leur nom.`,
     extracted: (tool: string, unresolved: number, unreferenced: number, untyped: number) =>
       `Le catalogue d'events a été extrait du code${tool ? ` par ${tool}` : ''}\u00a0: ${unresolved} appel(s) non résolu(s), ${unreferenced} event(s) défini(s) dans du code que rien n'appelle, ${untyped} propriété(s) sans type visible.`,
     yourEvents: 'Vos events face à AREA',
@@ -302,7 +304,8 @@ export function renderReport(d: Diagnostic, options: ReportOptions = {}): string
   // First screen: what the audit concludes, the score and what it means, what to do.
   parts.push(`<h1>${e(L.title)}${app ? ` · ${e(app)}` : ''}</h1><div class="meta">${meta.map(e).join(' · ')}</div>`);
   if (d.summary) parts.push(`<div class="summary"><strong>${e(L.summary)}.</strong> ${e(d.summary)}</div>`);
-  const p = d.projection;
+  // A mapping that moves no verdict would show every one of them twice.
+  const p = d.projection && projectionMoves(d) ? d.projection : undefined;
 
   // Minimum Viable Tracking: the total, then what the rest is made of.
   const { correct, expected } = d.score.mvt;
@@ -346,7 +349,7 @@ ${ref?.volume ? `<div class="small">${e(L.readWith)}${colon} ${t(ref.volume)}</d
   if (d.unchecked.length) {
     parts.push(`<div class="banner"><strong>${e(L.unchecked)}${colon}</strong> ${d.unchecked.map((u) => e(L.uncheckedItems[u])).join(', ')}. ${e(L.uncheckedNote)}</div>`);
   }
-  if (p) parts.push(`<div class="banner">${e(L.projected(p.legacy))}</div>`);
+  if (d.projection) parts.push(`<div class="banner">${e((p ? L.projected : L.projectedSame)(d.projection.legacy))}</div>`);
 
   // Action plan: every item on one line, with its number; its text one click away.
   const actions = numberedActions(d);

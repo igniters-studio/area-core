@@ -321,10 +321,11 @@ coverage gap, wrong), the pillars with their reference KPI and volume, and what 
 come the action plan, one numbered line per item, and the owner's questions. The details are folded
 below: the events to fix, the KPIs not measurable, the Foundations, "Your events against AREA" (every
 event of the catalog by status, then the AREA events still missing), the app's own events, the
-findings, the notes and the divergences. With a projection, the pillars, Minimum Viable Tracking and
-the KPI table show the verdicts today and with the proposed mapping. The command also prints the
+findings, the notes and the divergences. When the proposed mapping changes a verdict, the
+pillars, Minimum Viable Tracking and the KPI table show the verdicts today and with it; when it changes
+none, one line says so. The command also prints the
 numbered action plan. Never edit the page: change the diagnostic and render it again. Write `summary`, `action_plan`, `questions` and `notes` in the
-owner's language too.
+owner's language too, and in the inventory the `divergences` and the notes, which the page shows.
 
 ## Step 7: runtime check (optional)
 
@@ -346,8 +347,8 @@ Tell the owner, in a few lines:
 
 - that the score is indicative, and the model you ran on;
 - the verdict of each pillar's reference KPI, and Minimum Viable Tracking with its breakdown (how
-  many events are missing, incomplete, with a coverage gap, wrong), today and with the proposed
-  mapping;
+  many events are missing, incomplete, with a coverage gap, wrong), today and, only when it changes one of them,
+  with the proposed mapping;
 - the Foundations that are not met;
 - the first items of the action plan, each with its number;
 - what was not checked;

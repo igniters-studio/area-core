@@ -155,6 +155,9 @@ The skeleton copies the plan. Without one, it sets `present: true` where a call 
 Replace each entry with what the code shows: `present`, and
 `evidence` (the locations that prove it: the API call, the screen, the native target). Absent
 with an empty `evidence` when a full search found nothing: write in `note` what you searched for.
+A mechanic whose code is there but turned off by a flag in the released app is absent for now: `present: false`,
+its events `sent: false`, and a `note` that names the flag. A review requested only from a button is a
+`review_prompt` that is present, with its event wrong.
 Leave `null` a mechanic you did not search for: the score then says it is not known, instead of
 absent. A `scheme` in the app's config does not prove `deep_links`: Expo Router requires one. Look for a
 link given out outside the app that opens it (associated domains, web intent filters, links in its site

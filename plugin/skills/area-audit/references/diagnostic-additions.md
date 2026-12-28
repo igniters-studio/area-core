@@ -31,7 +31,8 @@ Ordered fixes. Each item fixes one cause, which may repair several events or KPI
 ### Order
 
 1. **Foundations** (`kind: foundation`): a broken Foundation makes every pillar partial. Consent
-   first when consent is required (data that should not exist), then identity, test data, common
+   first when consent is required, or when nobody has said whether it is: the item then asks the owner,
+   and gives both options (data that should not exist), then identity, test data, common
    properties.
 2. **What moves a reference KPI**: the events whose gap appears in the `reasons` of
    `activation_rate`, `core_retention`, `core_usage_rate` or `recommendation_rate` (read the
@@ -68,7 +69,8 @@ audit". So a number never changes meaning:
 - `events`: the AREA events this fix makes correct (the AREA name, even when the app sends a
   legacy or a proposed name).
 - `kpis`: the KPIs whose verdict it improves, by registry id, taken from the diagnostic's `kpis`
-  and their `reasons`. Only KPIs that are `partial` or `not_measurable` today: one that is
+  and their `reasons`. A KPI that lacks a whole event gives that reason alone: when a property this fix adds
+  would still hold the KPI back once the event is sent, list the KPI too. Only KPIs that are `partial` or `not_measurable` today: one that is
   `measurable` or `not_applicable` has no verdict to improve, and `validate` refuses it. An item that
   adds a mechanic (a "Share the app" button) lists the reference KPI it unlocks, and may say in `fix`
   which other KPIs will then apply. The score names a Foundation only in the reasons of the KPIs that
