@@ -6,7 +6,7 @@
 
 AREA dit quoi tracker et pourquoi. area-core vérifie qu'une app le fait, et dit quels KPI son tracking permet déjà de lire.
 
-`v0.9.0` · AREA `0.5.0` · [Apache 2.0](LICENSE)
+`v0.9.1` · AREA `0.5.0` · [Apache 2.0](LICENSE)
 
 Pensé d'abord pour React Native et Expo, il a trois parties :
 
@@ -21,6 +21,8 @@ Pensé d'abord pour React Native et Expo, il a trois parties :
   - `area-fix` traduit les recommandations en code.
 
   Le score d'un audit est indicatif, avec le modèle qui l'a écrit.
+
+  Ils tournent dans votre agent de code, avec vos propres tokens. Sur une app d'environ 340 fichiers de code, un audit prend **10 à 20 minutes et 6 à 9 millions de tokens**, dont environ 90 % relus depuis le cache ([en savoir plus](docs/fr/getting-started.md#temps-et-tokens)).
 - **Un serveur MCP en lecture seule**, `area-core mcp`. Il sert à n'importe quel agent le registre AREA et le contrôle de nommage.
 
 area-core lit AREA dans le package [`area-framework`](https://www.npmjs.com/package/area-framework), épinglé sur une version exacte, jamais dans une copie. Chaque version d'area-core suit une version d'AREA, et `area-core --version` affiche les deux.
@@ -64,7 +66,7 @@ L'avertissement est un Stop hook. À la fin d'un tour, il signale un écran modi
 
 **Dans Codex, Cursor ou un autre agent** qui lit les [Agent Skills](https://agentskills.io) :
 - les skills : `npx skills add igniters-studio/area-core` ;
-- le serveur MCP : `npx --yes @igniters/area-core@0.9.0 mcp`, en stdio.
+- le serveur MCP : `npx --yes @igniters/area-core@0.9.1 mcp`, en stdio.
 
 ## Les fichiers d'une app
 

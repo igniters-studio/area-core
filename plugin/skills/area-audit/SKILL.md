@@ -64,7 +64,7 @@ time:
 | the same, with `yarn.lock` | `yarn area-core …` (Yarn Plug'n'Play included) |
 | the same, with `pnpm-lock.yaml` | `pnpm exec area-core …` |
 | the same, with `bun.lock` or `bun.lockb` | `bunx area-core …` |
-| does not have it | `npx --yes @igniters/area-core@0.9.0 …`, the version this plugin pins |
+| does not have it | `npx --yes @igniters/area-core@0.9.1 …`, the version this plugin pins |
 
 `area-core --version` prints the version of AREA it checks against.
 
@@ -73,6 +73,11 @@ time:
 **Not in plan mode.** The audit writes files under `.area/` and runs commands: plan mode refuses both.
 If the session is in plan mode, say so, ask the owner to switch to normal mode, and stop there. The
 app's code is never modified, in any mode.
+
+**Say what it takes, first.** Your first message tells the owner, in one or two sentences, that the
+audit reads the code with their own tokens: on an app of about 340 code files, 10 to 20 minutes and
+6 to 9 million tokens, about 90% of them read again from the cache, and more on a larger app. It is
+an order of magnitude, not a promise, and not a question: go on without waiting for an answer.
 
 Work from the app's repository root, and run area-core as [Running area-core](#running-area-core) says. Exit codes: `0` nothing wrong, `1` errors
 found (a result, not a failure), `2` the command cannot run (stop and say why).
