@@ -126,7 +126,8 @@ It runs AREA's validator on `.area/legacy.yaml`. Fix every error and run it agai
 
 ### 6. Close it
 
-Tell the owner to commit the list in one commit, before or on `adopted_at`. From then on,
+Tell the owner to commit the list in one commit, before or on `adopted_at`. Committed later, the check flags it for
+review, and that first commit is the reference. From then on,
 `npx area-core check legacy-closure` reads the file's git history: a changed header is an error,
 an own event added later is an error, any other added line is flagged for review, a removed line is a
 warning. It needs the full history: in a shallow clone it fails.

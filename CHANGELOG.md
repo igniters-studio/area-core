@@ -32,7 +32,10 @@ This version follows AREA 0.5.0. No verdict changes.
   flag, when a review is only asked for from a button, and in which language to write the notes of the inventory.
 - **`area-plan` says what to do** when the owner does not know yet whether consent is required, when they remove an
   existing event, when the app sets an automation by default, and how to present many events in one session. The
-  proposal now shows the app, its business model, the objectives and the questions, which the owner validates too.
+  proposal now shows the app, its business model, the objectives, the questions and the closed lists, which the owner
+  validates too.
+- **`area-plan` reports the score of the audit** when there is one. Without its inventory, `score` could count as
+  correct an event the audit had found wrong.
 
 ## [0.9.0] - 2026-12-27
 

@@ -48,7 +48,7 @@ core_action:
 aha_moment:
   description: The gardener logs a second task within 7 days of the first.
   aha_version: v2
-  history:                    # earlier definitions, oldest first; never edited, only appended
+  history:                    # earlier definitions, oldest first; only `until` is added later, the day the new one ships
     - aha_version: v1
       description: The gardener logs a first task.
       until: 2027-03-01       # the last day v1 was sent
@@ -168,6 +168,8 @@ setup_changes:
     change: AREA adopted (legacy list closed). Cohort KPIs are read only on users who entered from this date.
     kpis: [activation_rate, core_retention]
 ```
+
+The day a release starts sending the events that were missing, add another entry: the KPIs that read them start there.
 
 ## `.area/context.yaml`
 
